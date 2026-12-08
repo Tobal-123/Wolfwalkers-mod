@@ -141,6 +141,25 @@ public class WolfFormEvents {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             WolfLook.sync(player);
-        }
+    import net.minecraft.world.entity.EntityDimensions;
+import net.minecraftforge.event.entity.EntityEvent;
+            /**
+ * WOLF FORM: reduce the player's hitbox.
+ * Does not affect normal wolves.
+ */
+@SubscribeEvent
+public static void onPlayerSize(EntityEvent.Size event) {
+    if (!(event.getEntity() instanceof Player player)) return;
+
+    if (ModEffects.isWolf(player)) {
+        event.setNewSize(
+            EntityDimensions.scalable(0.6F, 1.0F),
+            false
+        );
+
+        event.setNewEyeHeight(0.65F);
     }
 }
+ }
+    }
+}       
