@@ -1,28 +1,33 @@
+
 package com.example.wolfwalkers.event;
 
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.registry.ModEffects;
+import com.example.wolfwalkers.util.WolfLook;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.Tiers;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
+
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerPlayer;
-import com.example.wolfwalkers.util.WolfLook;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -32,6 +37,20 @@ import java.util.List;
 /** All gameplay rules for wolf form: stealth, pack bonuses, taming, weaknesses. */
 @Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID)
 public class WolfFormEvents {
+
+    /** WOLF FORM: reduce the transformed player's hitbox. */
+    @SubscribeEvent
+    public static void onPlayerSize(EntityEvent.Size event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+
+        if (ModEffects.isWolf(player)) {
+            event.setNewSize(
+                EntityDimensions.scalable(0.6F, 1.0F),
+                false
+            );
+            event.setNewEyeHeight(0.65F);
+        }
+    }
 
     /** STEALTH: mobs notice a wolf from far less away; sneaking makes you nearly invisible to them. */
     @SubscribeEvent
@@ -51,22 +70,37 @@ public class WolfFormEvents {
 
         player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false, false));
 
-        List<Wolf> wolves = player.level().getEntitiesOfClass(Wolf.class, player.getBoundingBox().inflate(12),
-                w -> w.isAlive() && w.isOwnedBy(player));
-        List<Player> packmates = player.level().getEntitiesOfClass(Player.class, player.getBoundingBox().inflate(12),
-                p -> p != player && ModEffects.isWolf(p));
+        List<Wolf> wolves = player.level().getEntitiesOfClass(
+            Wolf.class,
+            player.getBoundingBox().inflate(12),
+            w -> w.isAlive() && w.isOwnedBy(player)
+        );
+
+        List<Player> packmates = player.level().getEntitiesOfClass(
+            Player.class,
+            player.getBoundingBox().inflate(12),
+            p -> p != player && ModEffects.isWolf(p)
+        );
 
         int packSize = wolves.size() + packmates.size();
         if (packSize <= 0) return;
 
-        int amplifier = Math.min(packSize / 2, 2); // Strength I..III
-        MobEffectInstance strength = new MobEffectInstance(MobEffects.DAMAGE_BOOST, 60, amplifier, true, false, true);
+        int amplifier = Math.min(packSize / 2, 2);
+        MobEffectInstance strength = new MobEffectInstance(
+            MobEffects.DAMAGE_BOOST, 60, amplifier, true, false, true
+        );
         player.addEffect(strength);
+
         if (packSize >= 3) {
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, true, false, true));
+            player.addEffect(new MobEffectInstance(
+                MobEffects.DAMAGE_RESISTANCE, 60, 0, true, false, true
+            ));
         }
+
         for (Wolf wolf : wolves) {
-            wolf.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 60, amplifier, true, false, false));
+            wolf.addEffect(new MobEffectInstance(
+                MobEffects.DAMAGE_BOOST, 60, amplifier, true, false, false
+            ));
         }
     }
 
@@ -91,7 +125,9 @@ public class WolfFormEvents {
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent event) {
         if (!ModEffects.isWolf(event.getEntity())) return;
+
         Entity source = event.getSource().getEntity();
+
         if (source instanceof IronGolem) {
             event.setAmount(event.getAmount() * 1.5F);
         } else if (source instanceof LivingEntity attacker
@@ -105,6 +141,7 @@ public class WolfFormEvents {
     @SubscribeEvent
     public static void onInteract(PlayerInteractEvent.EntityInteract event) {
         Player player = event.getEntity();
+
         if (player.level().isClientSide || event.getHand() != InteractionHand.MAIN_HAND) return;
         if (!ModEffects.isWolf(player) || !player.getMainHandItem().isEmpty()) return;
 
@@ -112,7 +149,7 @@ public class WolfFormEvents {
             wolf.tame(player);
             wolf.setTarget(null);
             wolf.setOrderedToSit(false);
-            wolf.level().broadcastEntityEvent(wolf, (byte) 7); // hearts
+            wolf.level().broadcastEntityEvent(wolf, (byte) 7);
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
         }
@@ -128,38 +165,26 @@ public class WolfFormEvents {
         }
     }
 
-    /** Keep the chosen look after dying, and tell the client what it is on login. */
+    /** Keep the chosen look after dying. */
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
         CompoundTag old = event.getOriginal().getPersistentData();
         CompoundTag now = event.getEntity().getPersistentData();
-        if (old.contains(WolfLook.COAT_KEY)) now.putInt(WolfLook.COAT_KEY, old.getInt(WolfLook.COAT_KEY));
-        if (old.contains(WolfLook.EYES_KEY)) now.putInt(WolfLook.EYES_KEY, old.getInt(WolfLook.EYES_KEY));
+
+        if (old.contains(WolfLook.COAT_KEY)) {
+            now.putInt(WolfLook.COAT_KEY, old.getInt(WolfLook.COAT_KEY));
+        }
+
+        if (old.contains(WolfLook.EYES_KEY)) {
+            now.putInt(WolfLook.EYES_KEY, old.getInt(WolfLook.EYES_KEY));
+        }
     }
 
+    /** Tell the client what the chosen look is on login. */
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             WolfLook.sync(player);
-    import net.minecraft.world.entity.EntityDimensions;
-import net.minecraftforge.event.entity.EntityEvent;
-            /**
- * WOLF FORM: reduce the player's hitbox.
- * Does not affect normal wolves.
- */
-@SubscribeEvent
-public static void onPlayerSize(EntityEvent.Size event) {
-    if (!(event.getEntity() instanceof Player player)) return;
-
-    if (ModEffects.isWolf(player)) {
-        event.setNewSize(
-            EntityDimensions.scalable(0.6F, 1.0F),
-            false
-        );
-
-        event.setNewEyeHeight(0.65F);
+        }
     }
 }
- }
-    }
-}       
