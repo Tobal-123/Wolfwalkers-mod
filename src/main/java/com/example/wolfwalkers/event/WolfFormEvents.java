@@ -1,0 +1,115 @@
+package com.example.wolfwalkers.event;
+
+import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.registry.ModEffects;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.Tiers;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.List;
+
+/** All gameplay rules for wolf form: stealth, pack bonuses, taming, weaknesses. */
+@Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID)
+public class WolfFormEvents {
+
+    /** STEALTH: mobs notice a wolf from far less away; sneaking makes you nearly invisible to them. */
+    @SubscribeEvent
+    public static void onVisibility(LivingEvent.LivingVisibilityEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (ModEffects.isWolf(entity)) {
+            event.modifyVisibility(entity.isCrouching() ? 0.15D : 0.7D);
+        }
+    }
+
+    /** Night vision + PACK bonus, refreshed once per second on the server. */
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.side.isClient()) return;
+        Player player = event.player;
+        if (!ModEffects.isWolf(player) || player.tickCount % 20 != 0) return;
+
+        player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false, false));
+
+        List<Wolf> wolves = player.level().getEntitiesOfClass(Wolf.class, player.getBoundingBox().inflate(12),
+                w -> w.isAlive() && w.isOwnedBy(player));
+        List<Player> packmates = player.level().getEntitiesOfClass(Player.class, player.getBoundingBox().inflate(12),
+                p -> p != player && ModEffects.isWolf(p));
+
+        int packSize = wolves.size() + packmates.size();
+        if (packSize <= 0) return;
+
+        int amplifier = Math.min(packSize / 2, 2); // Strength I..III
+        MobEffectInstance strength = new MobEffectInstance(MobEffects.DAMAGE_BOOST, 60, amplifier, true, false, true);
+        player.addEffect(strength);
+        if (packSize >= 3) {
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, true, false, true));
+        }
+        for (Wolf wolf : wolves) {
+            wolf.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 60, amplifier, true, false, false));
+        }
+    }
+
+    /** Wolves land better than people. */
+    @SubscribeEvent
+    public static void onJump(LivingEvent.LivingJumpEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (ModEffects.isWolf(entity)) {
+            Vec3 m = entity.getDeltaMovement();
+            entity.setDeltaMovement(m.x * 1.1D, m.y * 1.3D, m.z * 1.1D);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFall(LivingFallEvent event) {
+        if (ModEffects.isWolf(event.getEntity())) {
+            event.setDamageMultiplier(event.getDamageMultiplier() * 0.4F);
+        }
+    }
+
+    /** WEAKNESS: iron weapons and iron golems hurt a wolf-walker 50% more. */
+    @SubscribeEvent
+    public static void onHurt(LivingHurtEvent event) {
+        if (!ModEffects.isWolf(event.getEntity())) return;
+        Entity source = event.getSource().getEntity();
+        if (source instanceof IronGolem) {
+            event.setAmount(event.getAmount() * 1.5F);
+        } else if (source instanceof LivingEntity attacker
+                && attacker.getMainHandItem().getItem() instanceof TieredItem tiered
+                && tiered.getTier() == Tiers.IRON) {
+            event.setAmount(event.getAmount() * 1.5F);
+        }
+    }
+
+    /** PACK: in wolf form, an empty hand befriends any calm wild wolf. */
+    @SubscribeEvent
+    public static void onInteract(PlayerInteractEvent.EntityInteract event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide || event.getHand() != InteractionHand.MAIN_HAND) return;
+        if (!ModEffects.isWolf(player) || !player.getMainHandItem().isEmpty()) return;
+
+        if (event.getTarget() instanceof Wolf wolf && !wolf.isTame() && !wolf.isAngry()) {
+            wolf.tame(player);
+            wolf.setTarget(null);
+            wolf.setOrderedToSit(false);
+            wolf.level().broadcastEntityEvent(wolf, (byte) 7); // hearts
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+        }
+    }
+}

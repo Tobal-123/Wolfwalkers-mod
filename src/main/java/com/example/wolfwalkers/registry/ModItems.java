@@ -1,0 +1,35 @@
+package com.example.wolfwalkers.registry;
+
+import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.item.HealingSalveItem;
+import com.example.wolfwalkers.item.WolfwalkerBroochItem;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public class ModItems {
+    public static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, WolfwalkersMod.MODID);
+
+    public static final RegistryObject<Item> BROOCH = ITEMS.register("wolfwalker_brooch",
+            () -> new WolfwalkerBroochItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+
+    public static final RegistryObject<Item> HEALING_SALVE = ITEMS.register("healing_salve",
+            () -> new HealingSalveItem(new Item.Properties().food(new FoodProperties.Builder()
+                    .nutrition(2).saturationMod(0.3F).alwaysEat()
+                    .effect(() -> new MobEffectInstance(MobEffects.REGENERATION, 200, 1), 1.0F)
+                    .build())));
+
+    public static final RegistryObject<Item> SPIRIT_BLOOM = ITEMS.register("spirit_bloom",
+            () -> new BlockItem(ModBlocks.SPIRIT_BLOOM.get(), new Item.Properties()));
+
+    public static final RegistryObject<Item> SPIRIT_WOLF_SPAWN_EGG = ITEMS.register("spirit_wolf_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.SPIRIT_WOLF, 0xBFE3FF, 0x3A6EA5, new Item.Properties()));
+}

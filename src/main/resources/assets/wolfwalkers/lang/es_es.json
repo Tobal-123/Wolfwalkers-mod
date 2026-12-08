@@ -1,0 +1,14 @@
+{
+  "itemGroup.wolfwalkers": "Wolfwalkers",
+  "item.wolfwalkers.wolfwalker_brooch": "Broche del Caminante Lobo",
+  "item.wolfwalkers.healing_salve": "Ungüento Curativo",
+  "item.wolfwalkers.spirit_wolf_spawn_egg": "Huevo generador de Lobo Espíritu",
+  "block.wolfwalkers.spirit_bloom": "Flor Espíritu",
+  "entity.wolfwalkers.spirit_wolf": "Lobo Espíritu",
+  "effect.wolfwalkers.wolf_form": "Forma de Lobo",
+  "tooltip.wolfwalkers.brooch.1": "Clic derecho: transformarte en lobo o volver a ser humano",
+  "tooltip.wolfwalkers.brooch.2": "Agachado + clic derecho como lobo: aullar para llamar a tu manada",
+  "message.wolfwalkers.wolf": "El lobo interior despierta...",
+  "message.wolfwalkers.human": "Vuelves a tu forma humana.",
+  "message.wolfwalkers.howl": "Tu aullido resuena. Lobos que responden: %s"
+}

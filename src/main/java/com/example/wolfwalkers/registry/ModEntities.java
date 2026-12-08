@@ -1,0 +1,21 @@
+package com.example.wolfwalkers.registry;
+
+import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.entity.SpiritWolf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public class ModEntities {
+    public static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, WolfwalkersMod.MODID);
+
+    public static final RegistryObject<EntityType<SpiritWolf>> SPIRIT_WOLF = ENTITIES.register("spirit_wolf",
+            () -> EntityType.Builder.of(SpiritWolf::new, MobCategory.CREATURE)
+                    .sized(0.6F, 0.85F)
+                    .clientTrackingRange(10)
+                    .build(new ResourceLocation(WolfwalkersMod.MODID, "spirit_wolf").toString()));
+}

@@ -1,0 +1,14 @@
+{
+  "itemGroup.wolfwalkers": "Wolfwalkers",
+  "item.wolfwalkers.wolfwalker_brooch": "Wolfwalker's Brooch",
+  "item.wolfwalkers.healing_salve": "Healing Salve",
+  "item.wolfwalkers.spirit_wolf_spawn_egg": "Spirit Wolf Spawn Egg",
+  "block.wolfwalkers.spirit_bloom": "Spirit Bloom",
+  "entity.wolfwalkers.spirit_wolf": "Spirit Wolf",
+  "effect.wolfwalkers.wolf_form": "Wolf Form",
+  "tooltip.wolfwalkers.brooch.1": "Right-click: shift into or out of wolf form",
+  "tooltip.wolfwalkers.brooch.2": "Sneak + right-click as a wolf: howl to rally your pack",
+  "message.wolfwalkers.wolf": "The wolf within awakens...",
+  "message.wolfwalkers.human": "You return to your human form.",
+  "message.wolfwalkers.howl": "Your howl echoes. Wolves answering: %s"
+}
