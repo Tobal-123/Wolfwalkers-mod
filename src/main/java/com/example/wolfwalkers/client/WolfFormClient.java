@@ -1,10 +1,12 @@
 package com.example.wolfwalkers.client;
 
 import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.entity.WildWolf;
 import com.example.wolfwalkers.registry.ModEffects;
+import com.example.wolfwalkers.registry.ModEntities;
+import com.example.wolfwalkers.util.WolfLook;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
@@ -24,7 +26,7 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID, value = Dist.CLIENT)
 public class WolfFormClient {
-    private static final Map<UUID, Wolf> PROXIES = new HashMap<>();
+    private static final Map<UUID, WildWolf> PROXIES = new HashMap<>();
 
     @SuppressWarnings("unchecked")
     @SubscribeEvent
@@ -36,12 +38,14 @@ public class WolfFormClient {
         if (player.isInvisible()) return;
 
         if (PROXIES.size() > 64) PROXIES.clear();
-        Wolf wolf = PROXIES.get(player.getUUID());
+        WildWolf wolf = PROXIES.get(player.getUUID());
         if (wolf == null || wolf.level() != player.level()) {
-            wolf = new Wolf(EntityType.WOLF, player.level());
+            wolf = new WildWolf(ModEntities.WILD_WOLF.get(), player.level());
             PROXIES.put(player.getUUID(), wolf);
         }
 
+        wolf.setCoat(WolfLook.coatOf(player));
+        wolf.setEyes(WolfLook.eyesOf(player));
         wolf.setPos(player.getX(), player.getY(), player.getZ());
         wolf.xo = player.xo; wolf.yo = player.yo; wolf.zo = player.zo;
         wolf.setYRot(player.getYRot());           wolf.yRotO = player.yRotO;

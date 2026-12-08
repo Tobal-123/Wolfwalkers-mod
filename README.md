@@ -17,6 +17,14 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
   - Brooch = gold ingot + spirit bloom + bone (shapeless)
   - 2 Healing Salves = 2 spirit blooms + honey bottle (shapeless). Eat it, or right-click an injured creature to heal 4 hearts.
 
+## Version 1.1 additions
+- **Wolf variants:** vanilla wolves are replaced in forests/taigas by 7 coats (Ash, Timber, Snowy, Black, Russet, Spotted, Striped).
+  The biome decides the mix, and wolves from the same chunk mostly share a coat.
+- **Spirit Wolf is golden, and gold is exclusive to it** (no other wolf or wolf form can be golden).
+- **Peace Soup** (bowl + Spirit Bloom + bone + brown mushroom): calms angry wolves nearby and stops wolves from targeting you for 5 minutes.
+- **Customization (press K):** choose your wolf-form fur (7 coats) and glowing eye colour (7). Other players see it too.
+- **Art:** the brooch and Spirit Bloom use your pixel art; the title-screen panorama uses your autumn-forest image.
+
 ## Build
 1. Install JDK 17.
 2. This repo has no Gradle wrapper. Download the Forge 1.20.1 MDK (47.x) from files.minecraftforge.net and copy
@@ -26,6 +34,5 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 ## Notes
 - "Wolfwood" is not a standalone biome: that needs TerraBlender. Instead, a biome tag
   (`data/wolfwalkers/tags/worldgen/biome/wolfwood_biomes.json`) adds the flowers and wolves to forests and taigas.
-- Textures are generated placeholders: run `python3 generate_textures.py` or replace the PNGs with your own art
-  (spirit wolf uses the vanilla 64x32 wolf layout).
+- `generate_textures.py` regenerates the wolf coats, eyes, soup and effect icons. Brooch, flower and panorama come from your own art.
 - The hitbox stays player-sized in wolf form (only the visuals change).

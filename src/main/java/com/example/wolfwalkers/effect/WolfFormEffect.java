@@ -15,4 +15,10 @@ public class WolfFormEffect extends MobEffect {
         addAttributeModifier(Attributes.ATTACK_SPEED, "c4d9a7e3-6b18-4f25-a0c1-8e7b5d3f9a03",
                 0.15D, AttributeModifier.Operation.MULTIPLY_TOTAL);
     }
+
+    /** The amplifier only stores the look, so it must NOT scale the bonuses. */
+    @Override
+    public double getAttributeModifierValue(int amplifier, AttributeModifier modifier) {
+        return modifier.getAmount();
+    }
 }

@@ -15,7 +15,12 @@ import net.minecraft.world.item.Tiers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import com.example.wolfwalkers.util.WolfLook;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -110,6 +115,32 @@ public class WolfFormEvents {
             wolf.level().broadcastEntityEvent(wolf, (byte) 7); // hearts
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
+        }
+    }
+
+    /** PEACE SOUP: wolves will not pick you as a target while the effect lasts. */
+    @SubscribeEvent
+    public static void onChangeTarget(LivingChangeTargetEvent event) {
+        if (event.getEntity() instanceof Wolf
+                && event.getNewTarget() instanceof Player player
+                && ModEffects.hasPeace(player)) {
+            event.setNewTarget(null);
+        }
+    }
+
+    /** Keep the chosen look after dying, and tell the client what it is on login. */
+    @SubscribeEvent
+    public static void onClone(PlayerEvent.Clone event) {
+        CompoundTag old = event.getOriginal().getPersistentData();
+        CompoundTag now = event.getEntity().getPersistentData();
+        if (old.contains(WolfLook.COAT_KEY)) now.putInt(WolfLook.COAT_KEY, old.getInt(WolfLook.COAT_KEY));
+        if (old.contains(WolfLook.EYES_KEY)) now.putInt(WolfLook.EYES_KEY, old.getInt(WolfLook.EYES_KEY));
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            WolfLook.sync(player);
         }
     }
 }

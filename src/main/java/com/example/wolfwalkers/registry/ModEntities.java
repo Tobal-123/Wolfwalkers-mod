@@ -2,6 +2,7 @@ package com.example.wolfwalkers.registry;
 
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.entity.SpiritWolf;
+import com.example.wolfwalkers.entity.WildWolf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -18,4 +19,10 @@ public class ModEntities {
                     .sized(0.6F, 0.85F)
                     .clientTrackingRange(10)
                     .build(new ResourceLocation(WolfwalkersMod.MODID, "spirit_wolf").toString()));
+
+    public static final RegistryObject<EntityType<WildWolf>> WILD_WOLF = ENTITIES.register("wild_wolf",
+            () -> EntityType.Builder.of(WildWolf::new, MobCategory.CREATURE)
+                    .sized(0.6F, 0.85F)
+                    .clientTrackingRange(10)
+                    .build(new ResourceLocation(WolfwalkersMod.MODID, "wild_wolf").toString()));
 }

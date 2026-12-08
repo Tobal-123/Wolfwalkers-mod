@@ -20,6 +20,8 @@ public class ModCreativeTabs {
                         out.accept(ModItems.BROOCH.get());
                         out.accept(ModItems.HEALING_SALVE.get());
                         out.accept(ModItems.SPIRIT_BLOOM.get());
+                        out.accept(ModItems.PEACE_SOUP.get());
+                        out.accept(ModItems.WILD_WOLF_SPAWN_EGG.get());
                         out.accept(ModItems.SPIRIT_WOLF_SPAWN_EGG.get());
                     })
                     .build());

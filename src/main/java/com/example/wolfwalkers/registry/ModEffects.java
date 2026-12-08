@@ -1,6 +1,7 @@
 package com.example.wolfwalkers.registry;
 
 import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.effect.PeaceEffect;
 import com.example.wolfwalkers.effect.WolfFormEffect;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,10 +13,17 @@ public class ModEffects {
     public static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, WolfwalkersMod.MODID);
 
-    /** Marker effect: being in wolf form. Effects sync to clients automatically, so no custom packets are needed. */
+    /** Marker effect: being in wolf form. Its amplifier encodes the chosen look (see WolfLook). */
     public static final RegistryObject<MobEffect> WOLF_FORM = EFFECTS.register("wolf_form", WolfFormEffect::new);
+
+    /** Wolves will not pick you as a target while this lasts. */
+    public static final RegistryObject<MobEffect> PEACE = EFFECTS.register("peace", PeaceEffect::new);
 
     public static boolean isWolf(LivingEntity entity) {
         return entity.hasEffect(WOLF_FORM.get());
+    }
+
+    public static boolean hasPeace(LivingEntity entity) {
+        return entity.hasEffect(PEACE.get());
     }
 }

@@ -16,11 +16,15 @@ public class ModBusEvents {
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(ModEntities.SPIRIT_WOLF.get(), Wolf.createAttributes().build());
+        event.put(ModEntities.WILD_WOLF.get(), Wolf.createAttributes().build());
     }
 
     @SubscribeEvent
     public static void spawnPlacements(SpawnPlacementRegisterEvent event) {
         event.register(ModEntities.SPIRIT_WOLF.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.WILD_WOLF.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.OR);
     }

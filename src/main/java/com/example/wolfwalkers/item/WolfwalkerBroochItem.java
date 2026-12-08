@@ -1,6 +1,7 @@
 package com.example.wolfwalkers.item;
 
 import com.example.wolfwalkers.registry.ModEffects;
+import com.example.wolfwalkers.util.WolfLook;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.particles.ParticleTypes;
@@ -51,7 +52,7 @@ public class WolfwalkerBroochItem extends Item {
                 player.displayClientMessage(Component.translatable("message.wolfwalkers.human"), true);
             } else {
                 player.addEffect(new MobEffectInstance(ModEffects.WOLF_FORM.get(),
-                        MobEffectInstance.INFINITE_DURATION, 0, false, false, true));
+                        MobEffectInstance.INFINITE_DURATION, WolfLook.amplifier(player), false, false, true));
                 player.displayClientMessage(Component.translatable("message.wolfwalkers.wolf"), true);
             }
             server.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.8, player.getZ(),
@@ -90,5 +91,6 @@ public class WolfwalkerBroochItem extends Item {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.wolfwalkers.brooch.1"));
         tooltip.add(Component.translatable("tooltip.wolfwalkers.brooch.2"));
+        tooltip.add(Component.translatable("tooltip.wolfwalkers.brooch.3"));
     }
 }

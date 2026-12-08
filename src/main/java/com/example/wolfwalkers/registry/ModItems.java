@@ -2,6 +2,7 @@ package com.example.wolfwalkers.registry;
 
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.item.HealingSalveItem;
+import com.example.wolfwalkers.item.PeaceSoupItem;
 import com.example.wolfwalkers.item.WolfwalkerBroochItem;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -32,4 +33,11 @@ public class ModItems {
 
     public static final RegistryObject<Item> SPIRIT_WOLF_SPAWN_EGG = ITEMS.register("spirit_wolf_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.SPIRIT_WOLF, 0xBFE3FF, 0x3A6EA5, new Item.Properties()));
+
+    public static final RegistryObject<Item> PEACE_SOUP = ITEMS.register("peace_soup",
+            () -> new PeaceSoupItem(new Item.Properties().stacksTo(1).food(new FoodProperties.Builder()
+                    .nutrition(6).saturationMod(0.6F).alwaysEat().build())));
+
+    public static final RegistryObject<Item> WILD_WOLF_SPAWN_EGG = ITEMS.register("wild_wolf_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.WILD_WOLF, 0x8C7355, 0xE0D2B4, new Item.Properties()));
 }
