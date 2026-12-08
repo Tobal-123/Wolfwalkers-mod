@@ -1,3 +1,4 @@
+
 package com.example.wolfwalkers.event;
 
 import com.example.wolfwalkers.WolfwalkersMod;
@@ -6,6 +7,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.animal.IronGolem;
@@ -15,6 +17,7 @@ import net.minecraft.world.item.Tiers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -32,6 +35,20 @@ import java.util.List;
 /** All gameplay rules for wolf form: stealth, pack bonuses, taming, weaknesses. */
 @Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID)
 public class WolfFormEvents {
+
+    /** WOLF FORM: reduce the transformed player's hitbox. */
+    @SubscribeEvent
+    public static void onPlayerSize(EntityEvent.Size event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+
+        if (ModEffects.isWolf(player)) {
+            event.setNewSize(
+                EntityDimensions.scalable(0.6F, 1.0F),
+                false
+            );
+            event.setNewEyeHeight(0.65F);
+        }
+    }
 
     /** STEALTH: mobs notice a wolf from far less away; sneaking makes you nearly invisible to them. */
     @SubscribeEvent
@@ -136,6 +153,15 @@ public class WolfFormEvents {
         if (old.contains(WolfLook.COAT_KEY)) now.putInt(WolfLook.COAT_KEY, old.getInt(WolfLook.COAT_KEY));
         if (old.contains(WolfLook.EYES_KEY)) now.putInt(WolfLook.EYES_KEY, old.getInt(WolfLook.EYES_KEY));
     }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            WolfLook.sync(player);
+        }
+    }
+}
+
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
