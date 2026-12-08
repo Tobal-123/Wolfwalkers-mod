@@ -13,13 +13,18 @@ import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 /**
  * Wolf form visuals: instead of drawing the player model, we draw a (client-only) wolf
- * that copies the player's rotation and walk animation. Works for you and for other players.
+ * that copies the player's rotation and animates its legs from the player's movement.
+ * Works for you and for other players.
  */
 @Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID, value = Dist.CLIENT)
 public class WolfFormClient {
-    private static Wolf proxy;
+    private static final Map<UUID, Wolf> PROXIES = new HashMap<>();
 
     @SuppressWarnings("unchecked")
     @SubscribeEvent
@@ -30,10 +35,12 @@ public class WolfFormClient {
         event.setCanceled(true);
         if (player.isInvisible()) return;
 
-        if (proxy == null || proxy.level() != player.level()) {
-            proxy = new Wolf(EntityType.WOLF, player.level());
+        if (PROXIES.size() > 64) PROXIES.clear();
+        Wolf wolf = PROXIES.get(player.getUUID());
+        if (wolf == null || wolf.level() != player.level()) {
+            wolf = new Wolf(EntityType.WOLF, player.level());
+            PROXIES.put(player.getUUID(), wolf);
         }
-        Wolf wolf = proxy;
 
         wolf.setPos(player.getX(), player.getY(), player.getZ());
         wolf.xo = player.xo; wolf.yo = player.yo; wolf.zo = player.zo;
@@ -41,14 +48,19 @@ public class WolfFormClient {
         wolf.setXRot(player.getXRot());           wolf.xRotO = player.xRotO;
         wolf.yBodyRot = player.yBodyRot;          wolf.yBodyRotO = player.yBodyRotO;
         wolf.yHeadRot = player.yHeadRot;          wolf.yHeadRotO = player.yHeadRotO;
-        wolf.tickCount = player.tickCount;
-        wolf.animationPosition = player.animationPosition;
-        wolf.animationSpeed = player.animationSpeed;
-        wolf.animationSpeedOld = player.animationSpeedOld;
         wolf.hurtTime = player.hurtTime;
         wolf.deathTime = player.deathTime;
         wolf.setOnGround(player.onGround());
         wolf.setHealth(Math.max(1.0F, player.getHealth()));
+
+        // Advance the leg animation once per game tick, based on how far the player moved.
+        if (wolf.tickCount != player.tickCount) {
+            wolf.tickCount = player.tickCount;
+            double dx = player.getX() - player.xo;
+            double dz = player.getZ() - player.zo;
+            float speed = (float) Math.min(Math.sqrt(dx * dx + dz * dz) * 4.0D, 1.0D);
+            wolf.walkAnimation.update(speed, 0.4F);
+        }
 
         EntityRenderer<Wolf> renderer = (EntityRenderer<Wolf>) (EntityRenderer<?>)
                 Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(wolf);
