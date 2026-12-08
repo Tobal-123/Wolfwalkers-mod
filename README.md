@@ -35,4 +35,4 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - "Wolfwood" is not a standalone biome: that needs TerraBlender. Instead, a biome tag
   (`data/wolfwalkers/tags/worldgen/biome/wolfwood_biomes.json`) adds the flowers and wolves to forests and taigas.
 - `generate_textures.py` regenerates the wolf coats, eyes, soup and effect icons. Brooch, flower and panorama come from your own art.
-- The hitbox stays player-sized in wolf form (only the visuals change).
+- In wolf form, the player's collision box is 0.6 blocks wide and 1.0 block tall, with a lowered eye height to match the wolf form.
