@@ -1,0 +1,178 @@
+package com.example.wolfwalkers.event;
+
+import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.registry.ModEffects;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.Tiers;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
+import net.minecraftforge.event.entity.EntityEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import com.example.wolfwalkers.util.Season;
+import com.example.wolfwalkers.util.WolfLook;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.List;
+
+/** All gameplay rules for wolf form: stealth, pack bonuses, taming, weaknesses. */
+@Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID)
+public class WolfFormEvents {
+    /** A wolf is 0.6 wide and 0.85 tall. */
+    private static final EntityDimensions WOLF_SIZE = EntityDimensions.scalable(0.6F, 0.85F);
+
+
+    /** STEALTH: mobs notice a wolf from far less away; sneaking makes you nearly invisible to them. */
+    @SubscribeEvent
+    public static void onVisibility(LivingEvent.LivingVisibilityEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (ModEffects.isWolf(entity)) {
+            event.modifyVisibility(entity.isCrouching() ? 0.15D : 0.7D);
+        }
+    }
+
+    /** Night vision + PACK bonus, refreshed once per second on the server. */
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.side.isClient()) return;
+        Player player = event.player;
+        if (!ModEffects.isWolf(player) || player.tickCount % 20 != 0) return;
+
+        player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false, false));
+        // Christmas edition: a little snow follows the wolf.
+        if (Season.isChristmas() && player.level() instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 0.5D, player.getZ(),
+                    6, 0.4D, 0.3D, 0.4D, 0.01D);
+        }
+
+        List<Wolf> wolves = player.level().getEntitiesOfClass(Wolf.class, player.getBoundingBox().inflate(12),
+                w -> w.isAlive() && w.isOwnedBy(player));
+        List<Player> packmates = player.level().getEntitiesOfClass(Player.class, player.getBoundingBox().inflate(12),
+                p -> p != player && ModEffects.isWolf(p));
+
+        int packSize = wolves.size() + packmates.size();
+        if (packSize <= 0) return;
+
+        int amplifier = Math.min(packSize / 2, 2); // Strength I..III
+        MobEffectInstance strength = new MobEffectInstance(MobEffects.DAMAGE_BOOST, 60, amplifier, true, false, true);
+        player.addEffect(strength);
+        if (packSize >= 3) {
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, true, false, true));
+        }
+        for (Wolf wolf : wolves) {
+            wolf.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 60, amplifier, true, false, false));
+        }
+    }
+
+    /** Wolves land better than people. */
+    @SubscribeEvent
+    public static void onJump(LivingEvent.LivingJumpEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (ModEffects.isWolf(entity)) {
+            Vec3 m = entity.getDeltaMovement();
+            entity.setDeltaMovement(m.x * 1.1D, m.y * 1.3D, m.z * 1.1D);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFall(LivingFallEvent event) {
+        if (ModEffects.isWolf(event.getEntity())) {
+            event.setDamageMultiplier(event.getDamageMultiplier() * 0.4F);
+        }
+    }
+
+    /** WEAKNESS: iron weapons and iron golems hurt a wolf-walker 50% more. */
+    @SubscribeEvent
+    public static void onHurt(LivingHurtEvent event) {
+        if (!ModEffects.isWolf(event.getEntity())) return;
+        Entity source = event.getSource().getEntity();
+        if (source instanceof IronGolem) {
+            event.setAmount(event.getAmount() * 1.5F);
+        } else if (source instanceof LivingEntity attacker
+                && attacker.getMainHandItem().getItem() instanceof TieredItem tiered
+                && tiered.getTier() == Tiers.IRON) {
+            event.setAmount(event.getAmount() * 1.5F);
+        }
+    }
+
+    /** PACK: in wolf form, an empty hand befriends any calm wild wolf. */
+    @SubscribeEvent
+    public static void onInteract(PlayerInteractEvent.EntityInteract event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide || event.getHand() != InteractionHand.MAIN_HAND) return;
+        if (!ModEffects.isWolf(player) || !player.getMainHandItem().isEmpty()) return;
+
+        if (event.getTarget() instanceof Wolf wolf && !wolf.isTame() && !wolf.isAngry()) {
+            wolf.tame(player);
+            wolf.setTarget(null);
+            wolf.setOrderedToSit(false);
+            wolf.level().broadcastEntityEvent(wolf, (byte) 7); // hearts
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+        }
+    }
+
+    /** HITBOX: in wolf form the player is exactly as big as a wolf (and the camera sits at wolf eye height). */
+    @SubscribeEvent
+    public static void onSize(EntityEvent.Size event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        Pose pose = event.getPose();
+        if (pose != Pose.STANDING && pose != Pose.CROUCHING) return;
+        boolean wolf;
+        try {
+            wolf = ModEffects.isWolf(player);
+        } catch (NullPointerException e) {
+            return; // the player is still being constructed, effects do not exist yet
+        }
+        if (!wolf) return;
+        event.setNewSize(WOLF_SIZE);
+        event.setNewEyeHeight(pose == Pose.CROUCHING ? 0.6F : 0.68F);
+    }
+
+    /** PEACE SOUP: wolves will not pick you as a target while the effect lasts. */
+    @SubscribeEvent
+    public static void onChangeTarget(LivingChangeTargetEvent event) {
+        if (event.getEntity() instanceof Wolf
+                && event.getNewTarget() instanceof Player player
+                && ModEffects.hasPeace(player)) {
+            event.setNewTarget(null);
+        }
+    }
+
+    /** Keep the chosen look after dying, and tell the client what it is on login. */
+    @SubscribeEvent
+    public static void onClone(PlayerEvent.Clone event) {
+        CompoundTag old = event.getOriginal().getPersistentData();
+        CompoundTag now = event.getEntity().getPersistentData();
+        if (old.contains(WolfLook.COAT_KEY)) now.putInt(WolfLook.COAT_KEY, old.getInt(WolfLook.COAT_KEY));
+        if (old.contains(WolfLook.EYES_KEY)) now.putInt(WolfLook.EYES_KEY, old.getInt(WolfLook.EYES_KEY));
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            WolfLook.sync(player);
+            player.refreshDimensions(); // wolf form saved from a previous session
+        }
+    }
+}
