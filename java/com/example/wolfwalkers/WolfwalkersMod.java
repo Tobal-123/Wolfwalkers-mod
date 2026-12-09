@@ -2,6 +2,8 @@ package com.example.wolfwalkers;
 
 import com.example.wolfwalkers.network.ModNetwork;
 import com.example.wolfwalkers.registry.*;
+import com.example.wolfwalkers.util.DecemberCondition;
+import net.minecraftforge.common.crafting.CraftingHelper;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -23,5 +25,7 @@ public class WolfwalkersMod {
 
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(ModNetwork::register);
+        // Christmas recipes carry {"type": "wolfwalkers:december"}: they exist only in December.
+        event.enqueueWork(() -> CraftingHelper.register(DecemberCondition.Serializer.INSTANCE));
     }
 }

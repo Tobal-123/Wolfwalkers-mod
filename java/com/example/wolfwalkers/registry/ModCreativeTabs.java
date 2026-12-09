@@ -26,6 +26,18 @@ public class ModCreativeTabs {
                             out.accept(ModItems.CANDY_CANE.get());
                             out.accept(ModItems.GINGERBREAD_WOLF.get());
                             out.accept(ModItems.GIFT_BOX.get());
+                            out.accept(ModItems.PAN_DE_PASCUA.get());
+                            out.accept(ModItems.BAUBLE_RED.get());
+                            out.accept(ModItems.BAUBLE_GOLD.get());
+                            out.accept(ModItems.BAUBLE_BLUE.get());
+                            out.accept(ModItems.CHRISTMAS_CANDLES.get());
+                            out.accept(ModItems.CHRISTMAS_GARLAND.get());
+                            out.accept(ModItems.STOCKING_RED.get());
+                            out.accept(ModItems.STOCKING_GREEN.get());
+                            out.accept(ModItems.NUTCRACKER.get());
+                            out.accept(ModItems.WOODEN_HORSE.get());
+                            out.accept(ModItems.WOODEN_TRAIN.get());
+                            out.accept(ModItems.WOODEN_BLOCKS.get());
                         }
                         out.accept(ModItems.WILD_WOLF_SPAWN_EGG.get());
                         out.accept(ModItems.WOLFWALKER_SPAWN_EGG.get());

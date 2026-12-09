@@ -19,7 +19,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * An invisible, intangible slot baked into the Wild Village. In December {@link com.example.wolfwalkers.event.FestiveDecorEvents}
- * swaps it for a Christmas decoration (nativity scene, tree, door tree); the rest of the year it simply sits there unseen.
+ * swaps it for a Christmas decoration (nativity scene, tree, door tree, door garland, house interior); the rest of the year it simply sits there unseen.
  * "facing" is rotated together with the village, so the decoration always matches how the village was generated.
  */
 public class FestiveMarkerBlock extends Block {
@@ -27,11 +27,19 @@ public class FestiveMarkerBlock extends Block {
     public static final EnumProperty<Kind> KIND = EnumProperty.create("kind", Kind.class);
 
     public enum Kind implements StringRepresentable {
-        NATIVITY("nativity"), TREE("tree"), DOOR_TREE("door_tree");
+        // Plaza templates are written looking SOUTH; the house templates (door at the north) are written looking NORTH.
+        NATIVITY("nativity", Direction.SOUTH), TREE("tree", Direction.SOUTH), DOOR_TREE("door_tree", Direction.SOUTH),
+        DOOR_GARLAND("door_garland", Direction.NORTH),
+        HOUSE_FORAGER("house_forager", Direction.NORTH), HOUSE_SHAMAN("house_shaman", Direction.NORTH),
+        HOUSE_HUNTER("house_hunter", Direction.NORTH), HOUSE_WOODSMAN("house_woodsman", Direction.NORTH),
+        HOUSE_SHEPHERD("house_shepherd", Direction.NORTH), HOUSE_HERMIT("house_hermit", Direction.NORTH);
 
         private final String name;
-        Kind(String name) { this.name = name; }
+        private final Direction base;
+        Kind(String name, Direction base) { this.name = name; this.base = base; }
         @Override public String getSerializedName() { return name; }
+        /** The direction the template looks at when it is placed without rotation. */
+        public Direction base() { return base; }
     }
 
     public FestiveMarkerBlock(Properties properties) {

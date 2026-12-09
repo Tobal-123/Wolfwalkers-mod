@@ -303,6 +303,7 @@ public class WolfwalkerNpc extends AbstractVillager {
                 offer(offers, emerald.copy(), new ItemStack(ModItems.HEALING_SALVE.get(), 2), 12);
                 offer(offers, emerald.copy(), new ItemStack(ModItems.SPIRIT_BLOOM.get(), 3), 12);
                 if (Season.isChristmas()) offer(offers, emerald.copy(), new ItemStack(ModItems.CANDY_CANE.get(), 4), 16);
+                if (Season.isChristmas()) offer(offers, new ItemStack(Items.EMERALD, 3), new ItemStack(ModItems.PAN_DE_PASCUA.get()), 6);
             }
             case SHAMAN -> {
                 offer(offers, new ItemStack(Items.BONE, 6), emerald.copy(), 12);
@@ -310,18 +311,35 @@ public class WolfwalkerNpc extends AbstractVillager {
                 offer(offers, new ItemStack(Items.EMERALD, 4), new ItemStack(Items.EXPERIENCE_BOTTLE, 3), 8);
                 offers.add(new MerchantOffer(new ItemStack(Items.EMERALD, 8), new ItemStack(Items.GOLD_INGOT),
                         new ItemStack(ModItems.BROOCH.get()), 3, 10, 0.05F));
+                if (Season.isChristmas()) {
+                    offer(offers, emerald.copy(), new ItemStack(ModItems.CHRISTMAS_CANDLES.get(), 2), 12);
+                    offer(offers, emerald.copy(), new ItemStack(ModItems.BAUBLE_RED.get(), 4), 12);
+                    offer(offers, emerald.copy(), new ItemStack(ModItems.BAUBLE_GOLD.get(), 4), 12);
+                    offer(offers, emerald.copy(), new ItemStack(ModItems.BAUBLE_BLUE.get(), 4), 12);
+                }
             }
             case HUNTER -> {
                 offer(offers, new ItemStack(Items.LEATHER, 6), emerald.copy(), 12);
                 offer(offers, emerald.copy(), new ItemStack(Items.ARROW, 12), 16);
                 offer(offers, emerald.copy(), new ItemStack(Items.COOKED_PORKCHOP, 4), 12);
                 offer(offers, new ItemStack(Items.EMERALD, 4), new ItemStack(Items.BOW), 6);
+                if (Season.isChristmas()) {
+                    offer(offers, emerald.copy(), new ItemStack(ModItems.STOCKING_RED.get(), 2), 12);
+                    offer(offers, emerald.copy(), new ItemStack(ModItems.STOCKING_GREEN.get(), 2), 12);
+                    offer(offers, emerald.copy(), new ItemStack(ModItems.CHRISTMAS_GARLAND.get(), 3), 12);
+                }
             }
             case WOODSMAN -> {
                 offer(offers, new ItemStack(Items.OAK_LOG, 16), emerald.copy(), 16);
                 offer(offers, emerald.copy(), new ItemStack(Items.STICK, 16), 16);
                 offer(offers, new ItemStack(Items.EMERALD, 2), new ItemStack(Items.CAMPFIRE), 6);
                 offer(offers, new ItemStack(Items.EMERALD, 6), new ItemStack(Items.IRON_AXE), 4);
+                if (Season.isChristmas()) {
+                    offer(offers, new ItemStack(Items.EMERALD, 2), new ItemStack(ModItems.WOODEN_HORSE.get()), 8);
+                    offer(offers, new ItemStack(Items.EMERALD, 2), new ItemStack(ModItems.WOODEN_TRAIN.get()), 8);
+                    offer(offers, new ItemStack(Items.EMERALD, 2), new ItemStack(ModItems.WOODEN_BLOCKS.get()), 8);
+                    offer(offers, new ItemStack(Items.EMERALD, 4), new ItemStack(ModItems.NUTCRACKER.get()), 6);
+                }
             }
             case SHEPHERD -> {
                 offer(offers, new ItemStack(Items.WHITE_WOOL, 12), emerald.copy(), 12);

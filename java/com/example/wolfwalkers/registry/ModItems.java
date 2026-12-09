@@ -10,6 +10,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -59,4 +60,22 @@ public class ModItems {
 
     public static final RegistryObject<Item> GIFT_BOX = ITEMS.register("gift_box",
             () -> new BlockItem(ModBlocks.GIFT_BOX.get(), new Item.Properties()));
+
+    // ---- Christmas decoration (v1.6) ----
+    private static RegistryObject<Item> blockItem(String name, RegistryObject<Block> block) {
+        return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+    }
+
+    public static final RegistryObject<Item> BAUBLE_RED = blockItem("christmas_bauble_red", ModBlocks.BAUBLE_RED);
+    public static final RegistryObject<Item> BAUBLE_GOLD = blockItem("christmas_bauble_gold", ModBlocks.BAUBLE_GOLD);
+    public static final RegistryObject<Item> BAUBLE_BLUE = blockItem("christmas_bauble_blue", ModBlocks.BAUBLE_BLUE);
+    public static final RegistryObject<Item> CHRISTMAS_CANDLES = blockItem("christmas_candles", ModBlocks.CHRISTMAS_CANDLES);
+    public static final RegistryObject<Item> WOODEN_HORSE = blockItem("wooden_horse", ModBlocks.WOODEN_HORSE);
+    public static final RegistryObject<Item> WOODEN_TRAIN = blockItem("wooden_train", ModBlocks.WOODEN_TRAIN);
+    public static final RegistryObject<Item> WOODEN_BLOCKS = blockItem("wooden_blocks", ModBlocks.WOODEN_BLOCKS);
+    public static final RegistryObject<Item> NUTCRACKER = blockItem("nutcracker", ModBlocks.NUTCRACKER);
+    public static final RegistryObject<Item> STOCKING_RED = blockItem("stocking_red", ModBlocks.STOCKING_RED);
+    public static final RegistryObject<Item> STOCKING_GREEN = blockItem("stocking_green", ModBlocks.STOCKING_GREEN);
+    public static final RegistryObject<Item> CHRISTMAS_GARLAND = blockItem("christmas_garland", ModBlocks.CHRISTMAS_GARLAND);
+    public static final RegistryObject<Item> PAN_DE_PASCUA = blockItem("pan_de_pascua", ModBlocks.PAN_DE_PASCUA);
 }

@@ -64,6 +64,35 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - Art: after `generate_textures.py` / `generate_villager_skins.py`, run `python3 generate_christmas.py` (needs Pillow). It never edits the plain art, it writes the `festive/` copies.
   `generate_structures.py` also writes the Christmas templates.
 
+## Version 1.6: more Christmas (still December only)
+Everything below follows the same rule as v1.5: **it exists only in December** (machine date; `-Dwolfwalkers.christmas=on|off` to test).
+Crafting recipes carry the condition `wolfwalkers:december` (checked when the world loads or on `/reload`), the items show in the creative tab,
+villagers sell them and the village decorations are placed only in December. What you already own stays in your inventory the rest of the year.
+
+| What | Block / item id | How you get it |
+|---|---|---|
+| Nativity scene (pesebre) | (village decoration) | Centre of every Wild Village, now with candles on the fence posts, a garland on the back wall and baubles under the roof |
+| Decorated tree | (village decoration) | Plaza: now also baubles hanging from the lowest branches, wooden toys and two nutcrackers at its foot |
+| Baubles (esferas) | `christmas_bauble_red / _gold / _blue` | Glass + dye + gold nugget -> 4. Stand as a trio on a floor, hang from a golden cord under a ceiling or tree leaves. Shaman sells them |
+| Candle decoration | `christmas_candles` | Spruce wreath with three lit candles (light 12, flame particles). Red candle + candle + spruce leaves + sweet berries. Shaman sells them |
+| Wooden toys | `wooden_horse`, `wooden_train`, `wooden_blocks` | Rocking horse, toy train, letter blocks. Planks/sticks/coal/iron nuggets or dyes (see recipes). Woodsman sells them |
+| Nutcracker (cascanueces) | `nutcracker` | Black wool + 2 red wool + planks + stick. Woodsman sells it. Two guard the inside of every house door |
+| Stockings (calcetines) | `stocking_red`, `stocking_green` | Wool recipe -> 2. Hang on the side of a solid block. Huntress sells them. Hung by the hearth in every house |
+| Garlands (guirnaldas) | `christmas_garland` | 3 spruce leaves + 2 sweet berries + glowstone dust -> 2. Hang on a wall. Over every door and inside the houses |
+| Pan de Pascua (fruitcake) | `pan_de_pascua` | 3 wheat + sugar + honey bottle + sweet berries + cocoa beans. A 4-slice loaf: right-click to eat a slice (4 hunger + short Regeneration). Forager sells it |
+
+- **Inside the houses:** each Wild Village house gets a small table with a pan de pascua, candles and toys on the floor, nutcrackers at the door,
+  baubles on the furniture, stockings by the hearth and garlands. Only free cells are used, nothing replaces furniture.
+- **Gift Box** now sometimes also gives a toy, a bauble or a pan de pascua.
+- Old v1.5 recipes (candy cane, gingerbread wolf) are now December-only too.
+- **How it is built:** `generate_decor.py` writes all models, blockstates, loot tables, recipes, language entries and the shared
+  colour-swatch texture `block/decor_palette.png` (no hand-painted textures; edit the boxes in the script and run it again).
+  `generate_structures.py` writes the village and Christmas templates. New marker kinds: `door_garland`, `house_<role>`.
+- **Existing worlds:** only villages generated with this version contain the new door and house markers. Villages already generated and
+  already decorated keep their v1.5 decoration. Use a new or unexplored area (`/locate structure wolfwalkers:wild_village`).
+- Quick test: `-Dwolfwalkers.christmas=on`, then `/give @s wolfwalkers:nutcracker` (any id in the table) or open the Wolfwalkers creative tab.
+- Not compiled here: this version was checked for syntax and resources only. Run `./gradlew build` and tell me about any error.
+
 ## Build
 1. Install JDK 17.
 2. This repo has no Gradle wrapper. Download the Forge 1.20.1 MDK (47.x) from files.minecraftforge.net and copy

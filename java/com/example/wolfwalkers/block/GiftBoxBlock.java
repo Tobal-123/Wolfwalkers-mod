@@ -10,6 +10,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -52,6 +53,13 @@ public class GiftBoxBlock extends Block {
             popResource(level, pos, new ItemStack(ModItems.SPIRIT_BLOOM.get()));
         } else if (roll < 0.80F) {
             popResource(level, pos, new ItemStack(ModItems.HEALING_SALVE.get()));
+        }
+
+        // Sometimes a small decoration or a loaf of pan de pascua (cheap on purpose, like the rest).
+        if (random.nextFloat() < 0.4F) {
+            Item[] extras = {ModItems.WOODEN_HORSE.get(), ModItems.WOODEN_TRAIN.get(), ModItems.WOODEN_BLOCKS.get(),
+                    ModItems.BAUBLE_RED.get(), ModItems.BAUBLE_GOLD.get(), ModItems.BAUBLE_BLUE.get(), ModItems.PAN_DE_PASCUA.get()};
+            popResource(level, pos, new ItemStack(extras[random.nextInt(extras.length)]));
         }
 
         server.sendParticles(ParticleTypes.FIREWORK, pos.getX() + 0.5D, pos.getY() + 0.6D, pos.getZ() + 0.5D,

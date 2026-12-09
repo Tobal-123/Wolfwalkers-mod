@@ -73,6 +73,16 @@ public class FestiveDecorEvents {
         }
     }
 
+    private static Rotation rotationFor(Direction base, Direction facing) {
+        int steps = (facing.get2DDataValue() - base.get2DDataValue() + 4) % 4;   // 2D values: S=0, W=1, N=2, E=3
+        return switch (steps) {
+            case 1 -> Rotation.CLOCKWISE_90;
+            case 2 -> Rotation.CLOCKWISE_180;
+            case 3 -> Rotation.COUNTERCLOCKWISE_90;
+            default -> Rotation.NONE;
+        };
+    }
+
     private static void decorate(ServerLevel level, BlockPos marker) {
         BlockState state = level.getBlockState(marker);
         if (!state.is(ModBlocks.FESTIVE_MARKER.get())) return;
@@ -99,13 +109,8 @@ public class FestiveDecorEvents {
             }
         }
 
-        // The template's front is south; turn it to match the marker, keeping the template's centre on the marker.
-        Rotation rotation = switch (facing) {
-            case WEST -> Rotation.CLOCKWISE_90;
-            case NORTH -> Rotation.CLOCKWISE_180;
-            case EAST -> Rotation.COUNTERCLOCKWISE_90;
-            default -> Rotation.NONE;
-        };
+        // Turn the template from the direction it was written for to the marker's direction, keeping its centre on the marker.
+        Rotation rotation = rotationFor(kind.base(), facing);
         Vec3i size = template.getSize();
         BlockPos pivot = new BlockPos(size.getX() / 2, 0, size.getZ() / 2);
         StructurePlaceSettings settings = new StructurePlaceSettings()

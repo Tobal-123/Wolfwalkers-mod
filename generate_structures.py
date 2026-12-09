@@ -154,6 +154,54 @@ def furnish(t, role, x0, x1, D, st, rnd):
         for (x, z) in [(3, 2), (3, 4), (xi1, D - 2)]:
             if x != 3 or z != 3: t.set(x, 1, z, M('moss_carpet'))
 
+XM = lambda n: 'wolfwalkers:' + n
+SOLID_TOPS = {M('hay_block'), M('barrel'), M('bookshelf'), M('crafting_table'), M('fletching_table'), M('target'),
+              M('loom'), M('furnace'), M('white_wool'), M('amethyst_block'), M('stripped_oak_log')}
+
+def build_house_decor(role, st, t, x0, x1, D):
+    """The December interior of a house, written in the HOUSE frame (door at the north) and saved as
+    christmas/house_<role>.nbt. The template is as wide as a house and its y 0 is the house's y 1; the mod puts
+    its centre column on the marker at (3, 2, (D+1)//2). Only free cells are used, so furniture is never replaced
+    (carpets are the one exception: a toy on a carpet simply replaces that piece)."""
+    cx = 3; xi0, xi1 = x0 + 1, x1 - 1
+    d = Tpl(7, 4, D + 1)
+    rnd = random.Random(500 + st['role'])
+    def free(x, y, z):
+        b = t.b.get((x, y, z))
+        return (b is None or b[0].endswith('_carpet')) and (x, y - 1, z) not in d.b     # not already used by the decoration (template y = house y - 1)
+    def inside(x, y, z): return xi0 <= x <= xi1 and 2 <= z <= D - 1 and 1 <= y <= 3
+    def put(x, y, z, name, **props):
+        if inside(x, y, z) and free(x, y, z):
+            d.set(x, y - 1, z, name, **props); return True
+        return False
+    # a little table (a barrel) with the pan de pascua, toys and candles on the floor around it
+    if put(cx, 1, 4, M('barrel'), facing='up', open=False):
+        d.set(cx, 1, 4, XM('pan_de_pascua'), slices=4)
+    toys = [XM('wooden_horse'), XM('wooden_train'), XM('wooden_blocks')]; rnd.shuffle(toys)
+    ring = [(cx - 1, 4), (cx + 1, 4), (cx - 1, 5), (cx + 1, 5), (cx - 1, 3), (cx + 1, 3)]
+    things = [XM('christmas_candles')] + toys + [XM('christmas_candles')]
+    for (x, z), name in zip(ring, things):
+        put(x, 1, z, name, facing=rnd.choice(['north', 'east', 'south', 'west']))
+    # two nutcrackers guard the door from the inside
+    for x in (cx - 1, cx + 1): put(x, 1, 2, XM('nutcracker'), facing='north')
+    # baubles on top of the furniture
+    colours = ['red', 'gold', 'blue']; placed = 0
+    for z in range(2, D):
+        for x in range(xi0, xi1 + 1):
+            for y in (2, 3):
+                below = t.b.get((x, y - 1, z))
+                if placed < 3 and below and below[0] in SOLID_TOPS and put(x, y, z, XM('christmas_bauble_' + colours[placed]), hanging=False):
+                    placed += 1
+    # stockings along the back wall by the hearth, garlands on the back wall and over the door
+    for i, x in enumerate((xi1, xi1 - 1, xi1 - 2)):
+        if x >= xi0 and (x, 2, D) in t.b:
+            put(x, 2, D - 1, XM('stocking_red' if i % 2 == 0 else 'stocking_green'), facing='north')
+    for x in range(xi0, xi1 + 1):
+        if (x, 3, D) in t.b: put(x, 3, D - 1, XM('christmas_garland'), facing='north')
+    for x in (cx - 1, cx, cx + 1):
+        if (x, 3, 1) in t.b: put(x, 3, 2, XM('christmas_garland'), facing='south')
+    d.save('house_' + role, XMAS)
+
 def build_house(role, seed):
     st = STYLES[role]; rnd = random.Random(seed)
     W, D = st['width'], st['depth']; x0 = (7 - W) // 2; x1 = x0 + W - 1; cx = 3
@@ -202,6 +250,10 @@ def build_house(role, seed):
     if left == right:
         for z in range(1, D + 1): t.set(left, y, z, st['ridge'])
     furnish(t, role, x0, x1, D, st, rnd)
+    # invisible Christmas slots (December only): a garland over the door and the decorated interior
+    t.set(cx, 4, 0, MARKER, kind='door_garland', facing='north')
+    t.set(cx, 2, (D + 1) // 2, MARKER, kind='house_' + role, facing='north')
+    build_house_decor(role, st, t, x0, x1, D)
     t.entity(cx, 1, 3, {'id': ('string', 'wolfwalkers:wolfwalker'), 'Role': ('int', st['role']),
                         'PersistenceRequired': ('byte', 1)})
     t.save('house_' + role)
@@ -279,6 +331,13 @@ def build_tree():
     t.set(2, 5, 2, M('spruce_leaves'), persistent=True)
     t.set(2, 6, 2, M('glowstone'))                                  # the star
     for (x, z) in [(1, 2), (3, 2), (2, 1), (3, 3), (1, 3)]: t.set(x, 0, z, 'wolfwalkers:gift_box')
+    # wooden toys and two nutcrackers at the foot of the tree, baubles hanging from the lowest branches
+    t.set(0, 0, 2, 'wolfwalkers:nutcracker', facing='east'); t.set(4, 0, 2, 'wolfwalkers:nutcracker', facing='west')
+    t.set(0, 0, 0, 'wolfwalkers:wooden_horse', facing='south'); t.set(4, 0, 4, 'wolfwalkers:wooden_train', facing='north')
+    t.set(4, 0, 0, 'wolfwalkers:wooden_blocks', facing='west'); t.set(0, 0, 4, 'wolfwalkers:christmas_candles', facing='north')
+    outer = [(0, 1), (0, 3), (4, 1), (4, 3), (1, 0), (3, 0), (1, 4), (3, 4), (2, 0), (2, 4)]
+    for i, (x, z) in enumerate(outer):
+        t.set(x, 0, z, 'wolfwalkers:christmas_bauble_' + ['red', 'gold', 'blue'][i % 3], hanging=True)
     t.save('tree', XMAS)
 
 def villager(x, z, yaw, name):
@@ -315,6 +374,9 @@ def build_nativity():
     t.set(3, 0, 2, M('hay_block'), axis='y')                                                     # the manger
     t.set(3, 1, 2, M('yellow_candle'), candles=1, lit=True, waterlogged=False)                   # the light of the child
     t.set(3, 2, 3, M('lantern'), hanging=True)
+    t.set(1, 1, 2, 'wolfwalkers:christmas_candles', facing='south'); t.set(5, 1, 2, 'wolfwalkers:christmas_candles', facing='south')
+    for x in (2, 3, 4): t.set(x, 2, 2, 'wolfwalkers:christmas_garland', facing='south')
+    for x, c in [(2, 'red'), (3, 'gold'), (4, 'blue')]: t.set(x, 2, 4, 'wolfwalkers:christmas_bauble_' + c, hanging=True)
     t.set(6, 0, 6, M('campfire'), lit=True, facing='north', signal_fire=False, waterlogged=False)
     v = villager(2, 3, -135, 'María'); t.entity(2, 0, 3, v['nbt'])
     v = villager(4, 3, 135, 'José');  t.entity(4, 0, 3, v['nbt'])
@@ -322,5 +384,11 @@ def build_nativity():
     for (x, z) in [(2, 5), (4, 5), (3, 6)]: t.entity(x, 0, z, animal('sheep', 0))
     t.save('nativity', XMAS)
 
-build_door_tree(); build_tree(); build_nativity()
+def build_door_garland():
+    """Three garland blocks on the front wall above the door (house frame: the garland looks NORTH, away from the wall)."""
+    t = Tpl(3, 1, 1)
+    for x in range(3): t.set(x, 0, 0, 'wolfwalkers:christmas_garland', facing='north')
+    t.save('door_garland', XMAS)
+
+build_door_tree(); build_tree(); build_nativity(); build_door_garland()
 print("structures written to", OUT)
