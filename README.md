@@ -1,4 +1,4 @@
-# Wolfwalkers: Spirit of the Wolfwood (Forge 1.20.1)
+# Wolfwalkers: Spirit of the Wolfwood — Christmas Edition (Forge 1.20.1)
 
 Fan-made mod inspired by the wolfwalker folklore. All names, code and textures are original
 (no assets from the film).
@@ -43,6 +43,26 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 ## Version 1.4
 - Fixed villagers rendering without a head (the renderer was hiding the whole head model).
 - Villager skins repainted: hood and hair layers, straw hat with brim, pelt cloak, quiver, fur trims.
+
+## Version 1.5: Christmas Edition (December only)
+- **Easter eggs removed** (the name-tag secrets, their textures and their network packet are gone; vanilla wolves and cats are untouched again).
+- **Everything festive is active only in December** (checked against the date of the machine: the server for gameplay and
+  decoration, the client for textures). Outside December the mod plays exactly as before.
+  For testing start the game with `-Dwolfwalkers.christmas=on` (always) or `=off` (never).
+- **Nativity scene (pesebre) at the centre of every Wild Village:** a thatched stable with a manger and a glowing candle,
+  Mary, Joseph, an ox, a donkey, three sheep, a star on the roof and a campfire. It replaces the plain fire pit.
+  A Christmas tree with ornaments, a star and presents stands on the plaza, and a little spruce with a candle beside every door.
+  How it works: the village templates contain invisible `festive_marker` blocks; in December, when a player is near,
+  `FestiveDecorEvents` swaps each marker for a template from `data/wolfwalkers/structures/christmas/`.
+  Decorations stay once placed. Villages you visit in December get them, whenever they were generated.
+- **Scarves:** every wolf coat, the Spirit Wolf and every wolf-form player wear a red-and-white scarf. **Santa hats** on the Huntress, the Woodsman and the Shepherd.
+- **Dialogue:** a Yule set of lines (EN/ES, keys `dialogue.wolfwalkers.xmas.*`) replaces the normal one.
+- **Snow and bells:** wolf form leaves a trail of snowflakes and your howl is answered by sleigh bells.
+- **New items:** Candy Cane (2 sugar + red dye -> 2, Speed I), Gingerbread Wolf (2 wheat + sugar + cocoa beans -> 2, Regeneration),
+  Gift Box (right-click to open; no recipe on purpose; found under the tree). Foragers sell candy canes, Shepherds gingerbread,
+  Hermits gift boxes (5 emeralds), in December. The items show in the creative tab only in December.
+- Art: after `generate_textures.py` / `generate_villager_skins.py`, run `python3 generate_christmas.py` (needs Pillow). It never edits the plain art, it writes the `festive/` copies.
+  `generate_structures.py` also writes the Christmas templates.
 
 ## Build
 1. Install JDK 17.

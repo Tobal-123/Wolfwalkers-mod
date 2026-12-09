@@ -6,6 +6,8 @@ import gzip, os, random, struct, math
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    "src/main/resources/data/wolfwalkers/structures/wild_village")
 os.makedirs(OUT, exist_ok=True)
+XMAS = os.path.join(os.path.dirname(OUT), 'christmas')   # templates the mod places only in December
+MARKER = 'wolfwalkers:festive_marker'
 
 # ---------------- minimal NBT writer ----------------
 TYPE = {'byte': 1, 'short': 2, 'int': 3, 'long': 4, 'float': 5, 'double': 6, 'string': 8, 'list': 9, 'compound': 10}
@@ -13,6 +15,7 @@ def _s(s): b = s.encode('utf-8'); return struct.pack('>H', len(b)) + b
 def _p(t, v):
     if t == 'byte': return struct.pack('>b', v)
     if t == 'int': return struct.pack('>i', v)
+    if t == 'float': return struct.pack('>f', v)
     if t == 'double': return struct.pack('>d', v)
     if t == 'string': return _s(v)
     if t == 'list':
@@ -36,7 +39,7 @@ class Tpl:
         if nbt: self.nbt[(x, y, z)] = nbt
     def entity(self, x, y, z, nbt):
         self.ents.append(((x + 0.5, float(y), z + 0.5), (x, y, z), nbt))
-    def save(self, name):
+    def save(self, name, folder=None):
         palette, index, blocks = [], {}, []
         for pos, key in sorted(self.b.items()):
             if key not in index: index[key] = len(palette); palette.append(key)
@@ -54,7 +57,8 @@ class Tpl:
                 'palette': ('list', ('compound', pal)), 'blocks': ('list', ('compound', blocks)),
                 'entities': ('list', ('compound', ents))}
         data = bytes([10]) + _s('') + _p('compound', root)
-        with gzip.open(os.path.join(OUT, name + '.nbt'), 'wb') as f: f.write(data)
+        target = os.path.join(folder or OUT, name + '.nbt'); os.makedirs(os.path.dirname(target), exist_ok=True)
+        with gzip.open(target, 'wb') as f: f.write(data)
 
 def pick(rnd, items):
     total = sum(w for w, _ in items); r = rnd.random() * total
@@ -183,6 +187,7 @@ def build_house(role, seed):
     t.set(x0, 2, mid, M('glass')); t.set(x1, 2, mid, M('glass'))
     # lantern post by the door
     t.set(cx + 2, 1, 0, M('spruce_fence')); t.set(cx + 2, 2, 0, M('lantern'), hanging=False)
+    t.set(cx - 2, 2, 0, MARKER, kind='door_tree', facing='north')   # invisible; Christmas decoration slot
     for x in (cx - 1, cx + 1):
         if rnd.random() < 0.6: t.set(x, 1, 0, rnd.choice(CARPETS))
     # roof (gable ridge along z)
@@ -231,6 +236,9 @@ def build_plaza():
             if (x, z) in [(c, c)] or not t.b.get((x, 0, z)): continue
             if (x, 1, z) in t.b: continue
             if math.hypot(x - c, z - c) <= 7.2 and rnd.random() < 0.22: t.set(x, 1, z, rnd.choice(CARPETS))
+    # invisible Christmas slots: the nativity scene at the centre, a tree on the east side (see FestiveDecorEvents)
+    t.set(c, 2, c, MARKER, kind='nativity', facing='south')
+    t.set(14, 2, c, MARKER, kind='tree', facing='south')
     # jigsaw slots: 2 per side
     slots = [(16, 4, 'east_up'), (16, 12, 'east_up'), (0, 4, 'west_up'), (0, 12, 'west_up'),
              (4, 0, 'north_up'), (12, 0, 'north_up'), (4, 16, 'south_up'), (12, 16, 'south_up')]
@@ -243,4 +251,76 @@ def build_plaza():
 
 for i, role in enumerate(STYLES): build_house(role, 1000 + i * 31)
 build_plaza()
+
+# ---------------- Christmas templates (placed by the mod only in December) ----------------
+def build_door_tree():
+    t = Tpl(1, 3, 1)
+    t.set(0, 0, 0, M('spruce_leaves'), persistent=True); t.set(0, 1, 0, M('spruce_leaves'), persistent=True)
+    t.set(0, 2, 0, M('red_candle'), candles=1, lit=True, waterlogged=False)
+    t.save('door_tree', XMAS)
+
+def build_tree():
+    rnd = random.Random(404); t = Tpl(5, 8, 5)
+    for y in range(0, 5): t.set(2, y, 2, M('spruce_log'), axis='y')
+    ornaments = [(6, M('shroomlight')), (3, M('red_wool')), (2, M('gold_block'))]
+    def leaf(x, y, z):
+        if rnd.random() < 0.16: t.set(x, y, z, pick(rnd, ornaments))
+        else: t.set(x, y, z, M('spruce_leaves'), persistent=True)
+    for y in (1, 2):
+        for x in range(5):
+            for z in range(5):
+                if abs(x - 2) == 2 and abs(z - 2) == 2: continue
+                if (x, z) == (2, 2): continue
+                leaf(x, y, z)
+    for y in (3, 4):
+        for x in (1, 2, 3):
+            for z in (1, 2, 3):
+                if (x, z) != (2, 2): leaf(x, y, z)
+    t.set(2, 5, 2, M('spruce_leaves'), persistent=True)
+    t.set(2, 6, 2, M('glowstone'))                                  # the star
+    for (x, z) in [(1, 2), (3, 2), (2, 1), (3, 3), (1, 3)]: t.set(x, 0, z, 'wolfwalkers:gift_box')
+    t.save('tree', XMAS)
+
+def villager(x, z, yaw, name):
+    return dict(x=x, z=z, nbt={'id': ('string', 'minecraft:villager'), 'NoAI': ('byte', 1), 'Silent': ('byte', 1),
+        'Invulnerable': ('byte', 1), 'PersistenceRequired': ('byte', 1),
+        'CustomName': ('string', '{"text":"%s"}' % name),
+        'VillagerData': ('compound', {'type': ('string', 'minecraft:plains'), 'profession': ('string', 'minecraft:none'), 'level': ('int', 1)}),
+        'Rotation': ('list', ('float', [float(yaw), 0.0]))})
+
+def animal(kind, yaw):
+    return {'id': ('string', 'minecraft:' + kind), 'NoAI': ('byte', 1), 'Silent': ('byte', 1),
+            'Invulnerable': ('byte', 1), 'PersistenceRequired': ('byte', 1),
+            'Rotation': ('list', ('float', [float(yaw), 0.0]))}
+
+def build_nativity():
+    """A small open stable (front = +z / south): straw, a manger with a glowing candle, Mary, Joseph, an ox,
+    a donkey, three sheep, a star on the thatch and a campfire."""
+    t = Tpl(7, 6, 7)
+    for (x, z) in [(1, 1), (5, 1), (1, 4), (5, 4)]:
+        for y in range(3): t.set(x, y, z, M('spruce_log'), axis='y')
+    for x in (2, 3, 4):
+        for y in range(3): t.set(x, y, 1, M('spruce_planks'))
+    for z in (2, 3):
+        t.set(1, 0, z, M('spruce_fence'), north=False, south=False, east=False, west=False, waterlogged=False)
+        t.set(5, 0, z, M('spruce_fence'), north=False, south=False, east=False, west=False, waterlogged=False)
+    for x in range(7):
+        for z in range(6): t.set(x, 3, z, M('spruce_slab'), type='bottom', waterlogged=False)
+    for x in range(1, 6):
+        for z in range(1, 5): t.set(x, 4, z, M('hay_block'), axis='y')
+    for (x, z) in [(3, 2), (2, 2), (4, 2), (3, 1), (3, 3)]: t.set(x, 5, z, M('glowstone'))       # the star
+    for x in (2, 3, 4):                                                                          # straw on the floor
+        for z in (3, 4):
+            t.set(x, 0, z, M('yellow_carpet'))
+    t.set(3, 0, 2, M('hay_block'), axis='y')                                                     # the manger
+    t.set(3, 1, 2, M('yellow_candle'), candles=1, lit=True, waterlogged=False)                   # the light of the child
+    t.set(3, 2, 3, M('lantern'), hanging=True)
+    t.set(6, 0, 6, M('campfire'), lit=True, facing='north', signal_fire=False, waterlogged=False)
+    v = villager(2, 3, -135, 'María'); t.entity(2, 0, 3, v['nbt'])
+    v = villager(4, 3, 135, 'José');  t.entity(4, 0, 3, v['nbt'])
+    t.entity(2, 0, 2, animal('cow', -90)); t.entity(4, 0, 2, animal('donkey', 90))
+    for (x, z) in [(2, 5), (4, 5), (3, 6)]: t.entity(x, 0, z, animal('sheep', 0))
+    t.save('nativity', XMAS)
+
+build_door_tree(); build_tree(); build_nativity()
 print("structures written to", OUT)
