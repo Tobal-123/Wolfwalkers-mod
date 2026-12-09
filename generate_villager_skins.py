@@ -17,7 +17,8 @@ def shade(c, k): return tuple(clamp(v * k) for v in c)
 
 # name, u, v, w, h, d   (vanilla 1.20.1 VillagerModel)
 BOXES = [("head", 0, 0, 8, 10, 8), ("nose", 24, 0, 2, 4, 2), ("body", 16, 20, 8, 12, 6),
-         ("jacket", 0, 38, 8, 20, 6), ("arm", 44, 22, 4, 8, 4), ("armmid", 40, 38, 8, 4, 4), ("leg", 0, 22, 4, 12, 4)]
+         ("jacket", 0, 38, 8, 20, 6), ("arm", 44, 22, 4, 8, 4), ("armmid", 40, 38, 8, 4, 4), ("leg", 0, 22, 4, 12, 4),
+         ("hat", 32, 0, 8, 10, 8), ("rim", 30, 47, 16, 16, 1)]
 def face_rects(u, v, w, h, d):
     return {"top": (u + d, v, w, d), "bottom": (u + d + w, v, w, d), "left": (u, v + d, d, h),
             "front": (u + d, v + d, w, h), "right": (u + d + w, v + d, d, h), "back": (u + 2 * d + w, v + d, w, h)}
@@ -46,6 +47,49 @@ ROLES = {
 
 def colour(role, p, box, face, lx, ly, fw, fh, rnd):
     k = p["kind"]; skin = p["skin"]
+    if box == "rim":
+        if k != "hat" or face not in ("front", "back"): return None
+        edge = lx in (0, 15) or ly in (0, 15)
+        c = p["hat"]
+        if edge: c = shade(c, 0.82)
+        if (lx + ly) % 5 == 0: c = shade(c, 0.92)
+        return c
+    if box == "hat":
+        if face == "bottom": return None
+        if k in ("hood", "hermit"):
+            hood = p["hood"]
+            if face == "front":
+                window = 1 <= lx <= 6 and ly >= 3
+                if window: return None
+                c = shade(hood, 1.12) if (lx in (0, 7) or ly == 0) else hood
+            else:
+                c = hood
+            if k == "hermit" and rnd.random() < 0.25: c = p["robe2"]
+            if k == "hood" and face == "top" and (lx in (1, 6) and ly in (1, 6)): c = shade(hood, 1.25)
+            return c
+        if k == "hat":
+            if face == "top": return p["hat"]
+            if ly <= 3:
+                if ly == 3: return p["band"]
+                if face == "front" and ly == 2 and lx in (1, 5): return (200, 90, 170)   # flowers in the band
+                if face == "left" and ly == 2 and lx == 6: return (240, 240, 250)
+                return p["hat"]
+            hair = p["hair"]
+            if face == "back" and 3 <= lx <= 4 and ly <= 9: return shade(hair, 0.9 if ly % 2 else 1.1)   # braid
+            if face in ("left", "right") and ly <= 9 and (lx in (2, 3) if face == "left" else lx in (4, 5)): return hair
+            return None
+        # bare-headed roles: hair gives the head some volume
+        hair = p.get("hair", skin)
+        if face == "top": return hair
+        if face == "back": return hair if ly <= 8 else None
+        if face in ("left", "right"):
+            if ly <= 4: return hair
+            if ly <= 7 and (lx <= 3 if face == "left" else lx >= 4): return hair
+            return None
+        if face == "front":
+            if ly == 0: return hair
+            if ly == 1 and lx not in (3, 4): return hair
+            return None
     if box == "nose": return skin
     if box == "head":
         c = skin
@@ -84,18 +128,28 @@ def colour(role, p, box, face, lx, ly, fw, fh, rnd):
     if box == "jacket":
         c = p["robe"]
         if ly >= 17: c = shade(c, 0.8)
-        if k == "shaman":
-            if ly <= 1 or ly >= 18: c = p["robe2"]
+        if role == "shaman":
+            c = p["robe"]
+            if face == "back": c = (150, 142, 132) if ly < 16 else p["robe"]          # wolf-pelt cloak
+            if ly <= 3 and face != "back": c = (150, 142, 132)
+            if face == "front" and ly in (2, 3) and lx in (2, 3, 4, 5) and (lx + ly) % 2 == 0: c = (240, 235, 220)  # tooth necklace
+            if ly <= 1 or ly >= 18: c = p["robe2"] if face != "back" else c
             if face == "front" and lx in (3, 4) and 2 <= ly <= 17: c = shade(p["robe"], 1.25)
         if k == "shepherd":
             if ly <= 3: c = p["robe2"]
+            if ly <= 2 and face in ("left", "right"): c = p["fox"]
             if face == "back" and 1 <= ly <= 7 and 1 <= lx <= 6: c = p["fox"]
         if k == "band":
             if ly <= 2: c = p["robe2"]
+            if face == "back" and 2 <= lx <= 4 and 2 <= ly <= 11: c = (110, 76, 44)   # quiver
+            if face == "back" and lx in (3,) and ly in (1, 2): c = (235, 235, 225)      # arrow feathers
             if face == "front" and lx == min(6, ly // 2 + 1) and ly <= 14: c = (84, 58, 36)
         if k == "beard" and face == "front" and 3 <= lx <= 4 and 0 <= ly <= 6: c = p["robe2"]
+        if k == "beard" and face in ("left", "right") and ly <= 3: c = p["robe2"]   # fur trim on the shoulders
         if k == "beard" and face == "front" and 1 <= lx <= 6 and 6 <= ly <= 16: c = p["robe2"]
         if k == "hat" and face == "front" and ly in (9, 10): c = p["robe2"]
+        if k == "hat" and face == "front" and lx == min(6, ly // 2 + 1) and ly <= 12: c = (96, 66, 40)   # bag strap
+        if k == "hat" and ly <= 2: c = shade(p["robe2"], 1.05)                                          # fur trim
         if k == "hat" and face == "front" and ly == 12 and lx in (1, 5): c = (120, 50, 150)  # berries in the pouch
         if k == "hermit" and rnd.random() < 0.22: c = p["robe2"]
         if ly in (8, 9) and k != "hermit": c = shade(c, 0.78)
@@ -106,6 +160,8 @@ def colour(role, p, box, face, lx, ly, fw, fh, rnd):
         return c
     if box in ("arm", "armmid"):
         c = p["arm"]
+        if k == "beard": c = skin
+        if k == "beard" and box == "arm" and ly in (3, 4): c = (225, 215, 195)   # fur cuff
         if box == "arm" and ly >= 6: c = skin
         if box == "armmid" and face in ("front", "back") and (lx <= 1 or lx >= 6): c = skin
         return c
@@ -120,6 +176,7 @@ for role, p in ROLES.items():
     img = [[(0, 0, 0, 0)] * 64 for _ in range(64)]
     for (x, y), (box, face, lx, ly, fw, fh) in OWNER.items():
         c = colour(role, p, box, face, lx, ly, fw, fh, rnd)
+        if c is None: continue
         n = rnd.randint(-7, 7)
         img[y][x] = (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255)
     write_png(OUT + f"/{role}.png", 64, 64, img)

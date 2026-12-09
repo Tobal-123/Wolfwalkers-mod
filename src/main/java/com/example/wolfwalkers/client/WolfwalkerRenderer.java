@@ -23,7 +23,6 @@ public class WolfwalkerRenderer extends MobRenderer<WolfwalkerNpc, VillagerModel
 
     public WolfwalkerRenderer(EntityRendererProvider.Context context) {
         super(context, new VillagerModel<>(context.bakeLayer(ModelLayers.VILLAGER)), 0.5F);
-        this.model.hatVisible(false);
         this.wolfRenderer = new WildWolfRenderer(context);
     }
 
