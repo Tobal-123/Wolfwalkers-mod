@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LLL",
+    "BGB"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:spruce_leaves"
+    },
+    "B": {
+      "item": "minecraft:sweet_berries"
+    },
+    "G": {
+      "item": "minecraft:glowstone_dust"
+    }
+  },
+  "result": {
+    "item": "wolfwalkers:christmas_garland",
+    "count": 2
+  },
+  "forge:conditions": [
+    {
+      "type": "wolfwalkers:december"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "wolfwalkers:december"
+    }
+  ]
+}

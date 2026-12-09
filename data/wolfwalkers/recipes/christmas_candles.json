@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:red_candle"
+    },
+    {
+      "item": "minecraft:candle"
+    },
+    {
+      "item": "minecraft:spruce_leaves"
+    },
+    {
+      "item": "minecraft:sweet_berries"
+    }
+  ],
+  "result": {
+    "item": "wolfwalkers:christmas_candles",
+    "count": 1
+  },
+  "forge:conditions": [
+    {
+      "type": "wolfwalkers:december"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "wolfwalkers:december"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "PPP",
+    "S S"
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "item": "wolfwalkers:wooden_horse",
+    "count": 1
+  },
+  "forge:conditions": [
+    {
+      "type": "wolfwalkers:december"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "wolfwalkers:december"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "PPP",
+    "N N"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:coal"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "N": {
+      "item": "minecraft:iron_nugget"
+    }
+  },
+  "result": {
+    "item": "wolfwalkers:wooden_train",
+    "count": 1
+  },
+  "forge:conditions": [
+    {
+      "type": "wolfwalkers:december"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "wolfwalkers:december"
+    }
+  ]
+}
