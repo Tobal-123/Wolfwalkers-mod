@@ -25,6 +25,17 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - **Customization (press K):** choose your wolf-form fur (7 coats) and glowing eye colour (7). Other players see it too.
 - **Art:** the brooch and Spirit Bloom use your pixel art; the title-screen panorama uses your autumn-forest image.
 
+## Version 1.2: the Wild Village
+- **Wild Village** generates in forests (use `/locate structure wolfwalkers:wild_village` in a NEW or unexplored area):
+  a stone-and-dirt plaza with a fire pit and standing stones, ringed by up to 8 irregular wood-and-stone houses.
+- **6 villagers** (Forager, Shaman, Huntress, Woodsman, Shepherd, Hermit), each with their own skin, wolf form and trades.
+- **They are wolfwalkers:** at night they turn into wolves (at dawn they turn back and restock their goods).
+  As wolves they defend the village against monsters.
+- **Talk:** sneak + right-click (what they say depends on their form, your form and their job).
+- **Trade:** right-click, in either form. As a wolf-form player you get better prices.
+- Spawn egg: *Wolfwalker Spawn Egg* in the Wolfwalkers creative tab. Try `/time set night`.
+- `generate_structures.py` and `generate_villager_skins.py` regenerate the village files and skins.
+
 ## Build
 1. Install JDK 17.
 2. This repo has no Gradle wrapper. Download the Forge 1.20.1 MDK (47.x) from files.minecraftforge.net and copy
@@ -35,4 +46,4 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - "Wolfwood" is not a standalone biome: that needs TerraBlender. Instead, a biome tag
   (`data/wolfwalkers/tags/worldgen/biome/wolfwood_biomes.json`) adds the flowers and wolves to forests and taigas.
 - `generate_textures.py` regenerates the wolf coats, eyes, soup and effect icons. Brooch, flower and panorama come from your own art.
-- In wolf form, the player's collision box is 0.6 blocks wide and 1.0 block tall, with a lowered eye height to match the wolf form.
+- The hitbox stays player-sized in wolf form (only the visuals change).

@@ -1,6 +1,7 @@
 package com.example.wolfwalkers.event;
 
 import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.entity.WolfwalkerNpc;
 import com.example.wolfwalkers.registry.ModEntities;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.Animal;
@@ -17,6 +18,7 @@ public class ModBusEvents {
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(ModEntities.SPIRIT_WOLF.get(), Wolf.createAttributes().build());
         event.put(ModEntities.WILD_WOLF.get(), Wolf.createAttributes().build());
+        event.put(ModEntities.WOLFWALKER.get(), WolfwalkerNpc.createAttributes().build());
     }
 
     @SubscribeEvent

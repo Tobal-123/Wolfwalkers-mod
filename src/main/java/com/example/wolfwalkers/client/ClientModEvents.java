@@ -14,6 +14,7 @@ public class ClientModEvents {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.SPIRIT_WOLF.get(), SpiritWolfRenderer::new);
         event.registerEntityRenderer(ModEntities.WILD_WOLF.get(), WildWolfRenderer::new);
+        event.registerEntityRenderer(ModEntities.WOLFWALKER.get(), WolfwalkerRenderer::new);
     }
 
     @SubscribeEvent
