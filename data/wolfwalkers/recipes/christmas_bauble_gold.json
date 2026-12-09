@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:glass"
+    },
+    {
+      "item": "minecraft:yellow_dye"
+    },
+    {
+      "item": "minecraft:gold_nugget"
+    }
+  ],
+  "result": {
+    "item": "wolfwalkers:christmas_bauble_gold",
+    "count": 4
+  },
+  "forge:conditions": [
+    {
+      "type": "wolfwalkers:december"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "wolfwalkers:december"
+    }
+  ]
+}
