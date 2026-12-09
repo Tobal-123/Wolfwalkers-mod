@@ -1,0 +1,1 @@
+{ "type": "forge:remove_spawns", "biomes": "#wolfwalkers:wolfwood_biomes", "entity_types": "minecraft:wolf" }
