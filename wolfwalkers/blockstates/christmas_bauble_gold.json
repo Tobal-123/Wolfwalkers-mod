@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "wolfwalkers:block/christmas_bauble_gold"
+    },
+    "hanging=true": {
+      "model": "wolfwalkers:block/christmas_bauble_gold_hanging"
+    }
+  }
+}
