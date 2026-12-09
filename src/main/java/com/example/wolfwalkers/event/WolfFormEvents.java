@@ -15,6 +15,9 @@ import net.minecraft.world.item.Tiers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
+import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -32,6 +35,9 @@ import java.util.List;
 /** All gameplay rules for wolf form: stealth, pack bonuses, taming, weaknesses. */
 @Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID)
 public class WolfFormEvents {
+    /** A wolf is 0.6 wide and 0.85 tall. */
+    private static final EntityDimensions WOLF_SIZE = EntityDimensions.scalable(0.6F, 0.85F);
+
 
     /** STEALTH: mobs notice a wolf from far less away; sneaking makes you nearly invisible to them. */
     @SubscribeEvent
@@ -118,6 +124,23 @@ public class WolfFormEvents {
         }
     }
 
+    /** HITBOX: in wolf form the player is exactly as big as a wolf (and the camera sits at wolf eye height). */
+    @SubscribeEvent
+    public static void onSize(EntityEvent.Size event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        Pose pose = event.getPose();
+        if (pose != Pose.STANDING && pose != Pose.CROUCHING) return;
+        boolean wolf;
+        try {
+            wolf = ModEffects.isWolf(player);
+        } catch (NullPointerException e) {
+            return; // the player is still being constructed, effects do not exist yet
+        }
+        if (!wolf) return;
+        event.setNewSize(WOLF_SIZE);
+        event.setNewEyeHeight(pose == Pose.CROUCHING ? 0.6F : 0.68F);
+    }
+
     /** PEACE SOUP: wolves will not pick you as a target while the effect lasts. */
     @SubscribeEvent
     public static void onChangeTarget(LivingChangeTargetEvent event) {
@@ -141,6 +164,7 @@ public class WolfFormEvents {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             WolfLook.sync(player);
+            player.refreshDimensions(); // wolf form saved from a previous session
         }
     }
 }

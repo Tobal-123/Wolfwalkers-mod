@@ -18,18 +18,18 @@ public class ModEntities {
     public static final RegistryObject<EntityType<SpiritWolf>> SPIRIT_WOLF = ENTITIES.register("spirit_wolf",
             () -> EntityType.Builder.of(SpiritWolf::new, MobCategory.CREATURE)
                     .sized(0.6F, 0.85F)
-                    .clientTrackingRange(10)
+                    .clientTrackingRange(8)
                     .build(new ResourceLocation(WolfwalkersMod.MODID, "spirit_wolf").toString()));
 
     public static final RegistryObject<EntityType<WildWolf>> WILD_WOLF = ENTITIES.register("wild_wolf",
             () -> EntityType.Builder.of(WildWolf::new, MobCategory.CREATURE)
                     .sized(0.6F, 0.85F)
-                    .clientTrackingRange(10)
+                    .clientTrackingRange(8)
                     .build(new ResourceLocation(WolfwalkersMod.MODID, "wild_wolf").toString()));
 
     public static final RegistryObject<EntityType<WolfwalkerNpc>> WOLFWALKER = ENTITIES.register("wolfwalker",
             () -> EntityType.Builder.of(WolfwalkerNpc::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F)
-                    .clientTrackingRange(10)
+                    .clientTrackingRange(8)
                     .build(new ResourceLocation(WolfwalkersMod.MODID, "wolfwalker").toString()));
 }

@@ -45,7 +45,7 @@ COATS = {
     "russet":  ((186,102, 52), (242,208,162), (128, 64, 30), (230,200, 60), (60, 36, 24)),
     "spotted": ((236,230,220), (255,252,244), (38, 34, 36), (225,165, 45), (38, 34, 36)),
     "striped": ((216,190,140), (246,236,206), (108, 84, 54), (200,140, 40), (90, 70, 46)),
-    "golden":  ((232,182, 52), (255,238,165), (190,136, 26), (200,235,255), (255,246,200)),
+    "golden":  ((232,182, 52), (255,238,165), (190,136, 26), (90,190,255), (255,246,200)),
 }
 
 def paint(name, seed):
@@ -79,10 +79,17 @@ def paint(name, seed):
     for y in range(32):
         for x in range(64):
             if img[y][x] == T: img[y][x] = (base[0], base[1], base[2], 255)
-    # eyes (head front face starts at x=4,y=4): pixels (5,6) and (8,6)
-    for ex in (5, 8):
-        img[6][ex] = (eye[0], eye[1], eye[2], 255)
-        img[5][ex] = (clamp(dark[0] * 0.8), clamp(dark[1] * 0.8), clamp(dark[2] * 0.8), 255)
+    # eyes, in the 2-pixel-tall design: [dark frame][white][iris] on each side of the face
+    # (head front face starts at x=4,y=4; the frame sits on the side faces at x=3 and x=10)
+    brow_k = 0.5 if name == "snowy" else 0.8
+    brow = (clamp(dark[0] * brow_k), clamp(dark[1] * brow_k), clamp(dark[2] * brow_k), 255)
+    for (iris_x, white_x, frame_x) in ((5, 4, 3), (8, 9, 10)):
+        for ey in (6, 7):
+            img[ey][frame_x] = brow
+            img[ey][white_x] = (255, 255, 255, 255)
+            img[ey][iris_x] = (eye[0], eye[1], eye[2], 255)
+        img[5][white_x] = brow
+        img[5][iris_x] = brow
     # nose (front face at x=4..6, y=14..16)
     for (nx, ny) in [(4, 14), (5, 14), (6, 14), (5, 15)]:
         img[ny][nx] = (28, 24, 24, 255)
@@ -95,7 +102,9 @@ write_png(OUT + "/entity/spirit_wolf.png", 64, 32, paint("golden", 11 + 7 * 7))
 
 # eye glow overlay (tinted in code)
 eyes = blank(64, 32)
-for ex in (5, 8): eyes[6][ex] = (255, 255, 255, 255)
+for ex in (5, 8):
+    eyes[6][ex] = (255, 255, 255, 255)
+    eyes[7][ex] = (255, 255, 255, 255)
 write_png(OUT + "/entity/wolf/eyes.png", 64, 32, eyes)
 
 # ---------------- items / icons ----------------

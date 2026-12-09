@@ -17,7 +17,8 @@ public enum WolfCoat {
 
     WolfCoat(String id) {
         this.id = id;
-        this.texture = new ResourceLocation(WolfwalkersMod.MODID, "textures/entity/wolf/" + id + ".png");
+        this.texture = new ResourceLocation(WolfwalkersMod.MODID,
+                id.equals("golden") ? "textures/entity/spirit_wolf.png" : "textures/entity/wolf/" + id + ".png");
     }
 
     public String id() { return id; }

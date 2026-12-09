@@ -36,6 +36,10 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - Spawn egg: *Wolfwalker Spawn Egg* in the Wolfwalkers creative tab. Try `/time set night`.
 - `generate_structures.py` and `generate_villager_skins.py` regenerate the village files and skins.
 
+## Version 1.3
+- Wolf-form hitbox is now wolf-sized (0.6 x 0.85) with wolf eye height.
+- New 2-pixel-tall eye design applied to every coat. Performance notes in `RENDIMIENTO.md`.
+
 ## Build
 1. Install JDK 17.
 2. This repo has no Gradle wrapper. Download the Forge 1.20.1 MDK (47.x) from files.minecraftforge.net and copy

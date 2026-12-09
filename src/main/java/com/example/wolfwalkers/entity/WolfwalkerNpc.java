@@ -82,7 +82,7 @@ public class WolfwalkerNpc extends AbstractVillager {
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MOVEMENT_SPEED, 0.5D)
-                .add(Attributes.FOLLOW_RANGE, 48.0D)
+                .add(Attributes.FOLLOW_RANGE, 24.0D)
                 .add(Attributes.ATTACK_DAMAGE, 4.0D);
     }
 
@@ -100,7 +100,7 @@ public class WolfwalkerNpc extends AbstractVillager {
         this.goalSelector.addGoal(10, new LookAtPlayerGoal(this, Mob.class, 8.0F));
         this.goalSelector.addGoal(11, new RandomLookAroundGoal(this));
         // Only as wolves: defend the village from monsters.
-        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Monster.class, 20, true, false,
                 target -> this.isWolfForm()));
     }
 
