@@ -4,14 +4,14 @@ import java.time.LocalDate;
 import java.time.Month;
 
 /**
- * The Christmas content is only active in December (by the date of the machine that asks: the server for
- * gameplay and world decoration, the client for textures).
- * For testing, start the game with  -Dwolfwalkers.christmas=on  (always) or  =off  (never).
+ * The December date restriction is DISABLED: the Christmas content is active all year by default.
+ * Start the game with  -Dwolfwalkers.christmas=off  (never),  =auto  (December only, by the date of the
+ * machine that asks) or  =on  (always, the default).
  */
 public final class Season {
     private Season() {}
 
-    private static final String OVERRIDE = System.getProperty("wolfwalkers.christmas", "auto");
+    private static final String OVERRIDE = System.getProperty("wolfwalkers.christmas", "on");
     private static long checkedAt = 0L;
     private static boolean cached = false;
 
