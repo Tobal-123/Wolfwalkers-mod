@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wolfwalkers:block/christmas_candles"
+    },
+    "facing=east": {
+      "model": "wolfwalkers:block/christmas_candles",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wolfwalkers:block/christmas_candles",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wolfwalkers:block/christmas_candles",
+      "y": 270
+    }
+  }
+}

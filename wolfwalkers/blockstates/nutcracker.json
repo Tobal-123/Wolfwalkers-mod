@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wolfwalkers:block/nutcracker"
+    },
+    "facing=east": {
+      "model": "wolfwalkers:block/nutcracker",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wolfwalkers:block/nutcracker",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wolfwalkers:block/nutcracker",
+      "y": 270
+    }
+  }
+}
