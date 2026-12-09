@@ -104,3 +104,9 @@ villagers sell them and the village decorations are placed only in December. Wha
   (`data/wolfwalkers/tags/worldgen/biome/wolfwood_biomes.json`) adds the flowers and wolves to forests and taigas.
 - `generate_textures.py` regenerates the wolf coats, eyes, soup and effect icons. Brooch, flower and panorama come from your own art.
 - The hitbox stays player-sized in wolf form (only the visuals change).
+
+
+## Version 1.6.1: December date disabled
+The December-only restriction is turned off: all Christmas content (recipes, trades, decorations, textures, dialogue) is
+active all year. To get the old behaviour back, start the game with `-Dwolfwalkers.christmas=auto` (December only)
+or `-Dwolfwalkers.christmas=off` (never).
