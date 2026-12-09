@@ -1,0 +1,24 @@
+package com.example.wolfwalkers.registry;
+
+import com.example.wolfwalkers.WolfwalkersMod;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public class ModBlocks {
+    public static final DeferredRegister<Block> BLOCKS =
+            DeferredRegister.create(ForgeRegistries.BLOCKS, WolfwalkersMod.MODID);
+
+    /** A softly glowing forest flower; the base ingredient for the brooch and the salve. */
+    public static final RegistryObject<Block> SPIRIT_BLOOM = BLOCKS.register("spirit_bloom",
+            () -> new FlowerBlock(() -> MobEffects.NIGHT_VISION, 5,
+                    BlockBehaviour.Properties.copy(Blocks.DANDELION)
+                            .lightLevel(state -> 9)
+                            .sound(SoundType.GRASS)));
+}

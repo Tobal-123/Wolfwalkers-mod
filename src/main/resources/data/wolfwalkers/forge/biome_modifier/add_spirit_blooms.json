@@ -1,0 +1,2 @@
+{ "type": "forge:add_features", "biomes": "#wolfwalkers:wolfwood_biomes",
+  "features": "wolfwalkers:spirit_bloom_patch", "step": "vegetal_decoration" }
