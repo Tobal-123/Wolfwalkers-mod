@@ -42,3 +42,32 @@ for x, y, i in [(3, 9, 0), (6, 8, 1), (9, 10, 2), (12, 8, 3), (5, 11, 3), (10, 7
 for y in range(8, 13): put(14, y, CRUMB)
 write_png(OUT, 16, 16, img)
 print("pan_de_pascua.png written")
+
+# ---- block textures (16x16): the loaf placed like a cake ----
+BLK = os.path.dirname(OUT).replace("textures/item", "textures/block")
+def tex(fn):
+    im = [[(0, 0, 0, 255)] * 16 for _ in range(16)]
+    for y in range(16):
+        for x in range(16):
+            im[y][x] = (*fn(x, y), 255)
+    return im
+def jit(c, k=6): n = rnd.randint(-k, k); return tuple(max(0, min(255, v + n)) for v in c)
+def top(x, y):
+    if x in (0, 15) or y in (0, 15): return jit(CRUST_D)
+    if (x + 2 * y) % 7 in (0, 1) and 2 <= x <= 13 and 2 <= y <= 13: return jit(GLAZE, 3)
+    if (x * 5 + y * 3) % 11 == 0: return FRUIT[(x + y) % 4]
+    return jit(CRUST)
+def side(x, y):
+    if y < 3: return jit(GLAZE, 4) if (x + y) % 3 else jit(CRUST_L)
+    if y >= 14: return jit(CRUST_D)
+    if (x * 7 + y * 5) % 13 == 0: return FRUIT[(x + y) % 4]
+    return jit(CRUST_L if y < 6 else CRUST)
+def inner(x, y):
+    if (x * 3 + y * 7) % 10 == 0: return FRUIT[(x * y) % 4]
+    return jit(CRUMB, 8)
+os.makedirs(BLK, exist_ok=True)
+write_png(BLK + "/pan_de_pascua_top.png", 16, 16, tex(top))
+write_png(BLK + "/pan_de_pascua_side.png", 16, 16, tex(side))
+write_png(BLK + "/pan_de_pascua_bottom.png", 16, 16, tex(lambda x, y: jit(CRUST_D)))
+write_png(BLK + "/pan_de_pascua_inner.png", 16, 16, tex(inner))
+print("pan de pascua block textures written")

@@ -92,7 +92,10 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - **Dialogues:** every personality now has 8 lines (6 for anybody, 2 for a wolf-form player) and never repeats the same line twice in a row.
   Lines live in `dialogue_extra.py` + `generate_dialogues.py`; run `python3 generate_dialogues.py` to rewrite the language files.
   Latin-American Spanish (es_cl, es_mx, es_ar, es_uy, es_ve, es_ec) now has its own copy, because Minecraft only falls back to English.
-- **The Baker really bakes:** by day, every minute he takes a batch out of the oven: 2-3 loaves of Bread, and a Pan de Pascua every second batch
+- **The Baker really bakes:** by day, every minute he takes a batch out of the oven: 2-3 loaves of Bread, and a whole Pan de Pascua every second batch
   (dropped next to him; he stops when 8 loaves are lying around). The first batch comes out at sunrise. His trades are restocked too.
 - **Villager faces and hats:** eyes and brows moved down (eyes now level with the top of the nose, with a forehead above), beards and face paint start below the eyes,
   the straw hat and the baker's cap got a proper weave / pleats. `python3 generate_villager_skins.py` redraws all skins.
+- **Pan de Pascua is now a cake-like block:** the whole loaf (6 slices) is ONE item that takes one slot (stack of 1, like a cake). Place it and right-click to eat one slice
+  (2 hunger + short Regeneration); the 6th slice removes it. Recipe gives 1 loaf; the baker sells 1 loaf for 2 emeralds. `generate_pan_de_pascua.py` redraws the textures.
+- **The Book of the Moon** (guide book): craft with a bone + a book (shapeless). Right-click to read 11 pages about the brooch, wolf form, the pack, howl, talking, personalities, the village, the baker and the recipes. Pages are the language keys `book.wolfwalkers.moon.N`.
