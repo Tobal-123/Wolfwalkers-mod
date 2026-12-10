@@ -715,5 +715,11 @@
   "dialogue.wolfwalkers.pers.h.humble.6": "Qué honor hablar con un caminante lobo. Perdona si no tengo mucho que ofrecer.",
   "dialogue.wolfwalkers.pers.h.humble.7": "Un honor conocerte, caminante. Perdona mi ropa; no me avisaron que hoy vendría alguien tan especial.",
   "command.wolfwalkers.pack.summary": "Packs in this dimension: %s (loaded wolves without a pack: %s)",
-  "command.wolfwalkers.pack.entry": "Pack %s: %s members (%s loaded), %s, %s, territory at %s %s %s"
+  "command.wolfwalkers.pack.entry": "Pack %s: %s members (%s loaded), %s, %s, territory at %s %s %s",
+  "item.wolfwalkers.music_disc_stones_beneath_the_brook": "Music Disc",
+  "item.wolfwalkers.music_disc_stones_beneath_the_brook.desc": "Wolfwalkers - Stones Beneath The Brook",
+  "item.wolfwalkers.music_disc_tales_by_the_hearth": "Music Disc",
+  "item.wolfwalkers.music_disc_tales_by_the_hearth.desc": "Wolfwalkers - Tales by the Hearth",
+  "item.wolfwalkers.music_disc_breath_of_the_ancient_grove": "Music Disc",
+  "item.wolfwalkers.music_disc_breath_of_the_ancient_grove.desc": "Wolfwalkers - Breath of the Ancient Grove"
 }

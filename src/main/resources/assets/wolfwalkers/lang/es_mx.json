@@ -712,5 +712,11 @@
   "dialogue.wolfwalkers.pers.h.humble.6": "Qué honor hablar con un caminante lobo. Perdona si no tengo mucho que ofrecer.",
   "dialogue.wolfwalkers.pers.h.humble.7": "Un honor conocerte, caminante. Perdona mi ropa; no me avisaron que hoy vendría alguien tan especial.",
   "command.wolfwalkers.pack.summary": "Manadas en esta dimensión: %s (lobos cargados sin manada: %s)",
-  "command.wolfwalkers.pack.entry": "Manada %s: %s miembros (%s cargados), %s, %s, territorio en %s %s %s"
+  "command.wolfwalkers.pack.entry": "Manada %s: %s miembros (%s cargados), %s, %s, territorio en %s %s %s",
+  "item.wolfwalkers.music_disc_stones_beneath_the_brook": "Disco de música",
+  "item.wolfwalkers.music_disc_stones_beneath_the_brook.desc": "Wolfwalkers - Piedras bajo el arroyo",
+  "item.wolfwalkers.music_disc_tales_by_the_hearth": "Disco de música",
+  "item.wolfwalkers.music_disc_tales_by_the_hearth.desc": "Wolfwalkers - Cuentos junto al hogar",
+  "item.wolfwalkers.music_disc_breath_of_the_ancient_grove": "Disco de música",
+  "item.wolfwalkers.music_disc_breath_of_the_ancient_grove.desc": "Wolfwalkers - Aliento de la arboleda ancestral"
 }
