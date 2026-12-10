@@ -111,3 +111,9 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - In wolf form the player hitbox is 0.6 x 0.7 (lower than a vanilla wolf), with a matching camera height.
 
 > Integration note: the earlier `wolfpack` manager from 1.7 was replaced by the more complete `pack` system from the manadas archive. The old manager was removed to prevent duplicate pack tracking and event handling. The 1.7.0 mod version is retained as the base version label; this combined source should be treated as a development build until tested in-game.
+
+## Music discs (ambient music)
+- Three jukebox discs: `music_disc_stones_beneath_the_brook`, `music_disc_tales_by_the_hearth`, `music_disc_breath_of_the_ancient_grove`.
+- Audio: `assets/wolfwalkers/sounds/records/*.ogg` (Ogg Vorbis, converted from the original MP3s), declared in `sounds.json` with `stream: true`.
+- Code: `registry/ModSounds.java` (sound events) and three `RecordItem`s in `ModItems.java`, also shown in the creative tab.
+- Survival: added to `minecraft:music_discs` and `minecraft:creeper_drop_music_discs`, so creepers killed by skeletons can drop them.
