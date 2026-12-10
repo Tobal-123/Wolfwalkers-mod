@@ -79,5 +79,9 @@
   "nativity.wolfwalkers.joseph": "José",
   "nativity.wolfwalkers.child": "El Niño",
   "dialogue.wolfwalkers.role.baker.human": "Los hornos están encendidos desde antes del amanecer. Es Navidad y nadie se va con hambre de mi puesto.",
-  "dialogue.wolfwalkers.role.baker.wolf": "*Huele a pan caliente y jengibre.* «Hasta los lobos quieren un poco de galleta. No se lo digas a la manada.»"
+  "dialogue.wolfwalkers.role.baker.wolf": "*Huele a pan caliente y jengibre.* «Hasta los lobos quieren un poco de galleta. No se lo digas a la manada.»",
+  "screen.wolfwalkers.npc.prompt": "¿Qué quieres hacer?",
+  "screen.wolfwalkers.npc.talk": "Hablar",
+  "screen.wolfwalkers.npc.trade": "Comerciar",
+  "screen.wolfwalkers.npc.leave": "Irse"
 }

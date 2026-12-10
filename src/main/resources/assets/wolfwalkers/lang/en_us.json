@@ -79,5 +79,9 @@
   "nativity.wolfwalkers.joseph": "Joseph",
   "nativity.wolfwalkers.child": "The Child",
   "dialogue.wolfwalkers.role.baker.human": "The ovens have been lit since before dawn. It is Christmas, and nobody leaves my stall hungry.",
-  "dialogue.wolfwalkers.role.baker.wolf": "*It smells of warm bread and ginger.* \"Even wolves like a little gingerbread. Do not tell the pack.\""
+  "dialogue.wolfwalkers.role.baker.wolf": "*It smells of warm bread and ginger.* \"Even wolves like a little gingerbread. Do not tell the pack.\"",
+  "screen.wolfwalkers.npc.prompt": "What do you want to do?",
+  "screen.wolfwalkers.npc.talk": "Talk",
+  "screen.wolfwalkers.npc.trade": "Trade",
+  "screen.wolfwalkers.npc.leave": "Leave"
 }
