@@ -710,5 +710,7 @@
   "dialogue.wolfwalkers.pers.h.humble.4": "No necesito aplausos. Una sonrisa me alcanza.",
   "dialogue.wolfwalkers.pers.h.humble.5": "Si hice algo bien, fue gracias a quienes me ayudaron.",
   "dialogue.wolfwalkers.pers.h.humble.6": "Qué honor hablar con un caminante lobo. Perdona si no tengo mucho que ofrecer.",
-  "dialogue.wolfwalkers.pers.h.humble.7": "Un honor conocerte, caminante. Perdona mi ropa; no me avisaron que hoy vendría alguien tan especial."
+  "dialogue.wolfwalkers.pers.h.humble.7": "Un honor conocerte, caminante. Perdona mi ropa; no me avisaron que hoy vendría alguien tan especial.",
+  "command.wolfwalkers.pack.summary": "Manadas en esta dimensión: %s (lobos cargados sin manada: %s)",
+  "command.wolfwalkers.pack.entry": "Manada %s: %s miembros (%s cargados), %s, %s, territorio en %s %s %s"
 }
