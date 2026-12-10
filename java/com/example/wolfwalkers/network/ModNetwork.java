@@ -1,0 +1,20 @@
+package com.example.wolfwalkers.network;
+
+import com.example.wolfwalkers.WolfwalkersMod;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+public class ModNetwork {
+    private static final String PROTOCOL = "2";
+
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(WolfwalkersMod.MODID, "main"),
+            () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
+
+    public static void register() {
+        CHANNEL.registerMessage(0, SetLookPacket.class, SetLookPacket::encode, SetLookPacket::decode, SetLookPacket::handle);
+        CHANNEL.registerMessage(1, SyncLookPacket.class, SyncLookPacket::encode, SyncLookPacket::decode, SyncLookPacket::handle);
+        CHANNEL.registerMessage(2, NpcActionPacket.class, NpcActionPacket::encode, NpcActionPacket::decode, NpcActionPacket::handle);
+    }
+}

@@ -1,0 +1,71 @@
+package com.example.wolfwalkers.client;
+
+import com.example.wolfwalkers.entity.WildWolf;
+import com.example.wolfwalkers.entity.WolfwalkerNpc;
+import com.example.wolfwalkers.entity.WolfwalkerRole;
+import com.example.wolfwalkers.registry.ModEntities;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.VillagerModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** Draws a wolfwalker as a villager-shaped person by day and as a wolf at night. */
+public class WolfwalkerRenderer extends MobRenderer<WolfwalkerNpc, VillagerModel<WolfwalkerNpc>> {
+    private final WildWolfRenderer wolfRenderer;
+    private final Map<UUID, WildWolf> proxies = new HashMap<>();
+
+    public WolfwalkerRenderer(EntityRendererProvider.Context context) {
+        super(context, new VillagerModel<>(context.bakeLayer(ModelLayers.VILLAGER)), 0.5F);
+        this.wolfRenderer = new WildWolfRenderer(context);
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(WolfwalkerNpc npc) {
+        return npc.getRole().texture();
+    }
+
+    @Override
+    public void render(WolfwalkerNpc npc, float yaw, float partialTick, PoseStack poseStack,
+                       MultiBufferSource buffer, int light) {
+        if (!npc.isWolfForm()) {
+            super.render(npc, yaw, partialTick, poseStack, buffer, light);
+            return;
+        }
+        if (this.proxies.size() > 128) this.proxies.clear();
+        WildWolf wolf = this.proxies.get(npc.getUUID());
+        if (wolf == null || wolf.level() != npc.level()) {
+            wolf = new WildWolf(ModEntities.WILD_WOLF.get(), npc.level());
+            this.proxies.put(npc.getUUID(), wolf);
+        }
+        WolfwalkerRole role = npc.getRole();
+        wolf.setCoat(role.coat().ordinal());
+        wolf.setEyes(role.eyes());
+
+        wolf.setPos(npc.getX(), npc.getY(), npc.getZ());
+        wolf.xo = npc.xo; wolf.yo = npc.yo; wolf.zo = npc.zo;
+        wolf.setYRot(npc.getYRot());           wolf.yRotO = npc.yRotO;
+        wolf.setXRot(npc.getXRot());           wolf.xRotO = npc.xRotO;
+        wolf.yBodyRot = npc.yBodyRot;          wolf.yBodyRotO = npc.yBodyRotO;
+        wolf.yHeadRot = npc.yHeadRot;          wolf.yHeadRotO = npc.yHeadRotO;
+        wolf.hurtTime = npc.hurtTime;
+        wolf.deathTime = npc.deathTime;
+        wolf.setOnGround(npc.onGround());
+        wolf.setHealth(Math.max(1.0F, npc.getHealth()));
+
+        if (wolf.tickCount != npc.tickCount) {
+            wolf.tickCount = npc.tickCount;
+            double dx = npc.getX() - npc.xo;
+            double dz = npc.getZ() - npc.zo;
+            float speed = (float) Math.min(Math.sqrt(dx * dx + dz * dz) * 4.0D, 1.0D);
+            wolf.walkAnimation.update(speed, 0.4F);
+        }
+        this.wolfRenderer.render(wolf, yaw, partialTick, poseStack, buffer, light);
+    }
+}
