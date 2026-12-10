@@ -69,6 +69,15 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - **Gingerbread Cookie recipe:** a vanilla cookie in the centre and a sweet berry in two opposite corners (diagonal) -> 2 Gingerbread Cookies.
 - **Skins:** eyes lowered to sit just above the nose (they were at brim height), brows added, beards moved down, and the floating hair strips on the hat layer removed (the hat is now just the crown + brim). `generate_villager_skins.py` regenerates them; `generate_pan_de_pascua.py` draws the new item.
 
+## Version 1.7 (en desarrollo): ecosistema de lobos
+### Etapa 1: manadas y comportamientos (`pack/`)
+- **Manadas** de cualquier `Wolf` (vanilla, Wild Wolf, Spirit Wolf): los lobos sueltos cercanos (16 bloques) forman manadas de hasta 20. Los lobos domesticados solo se agrupan con los del mismo dueño. Se guardan con el mundo (`WolfPackData`, SavedData por dimensión).
+- **Individualidad:** las 30 personalidades existentes se traducen a 5 rasgos (sociabilidad, descanso, vagabundeo, voz, valentía) en `WolfTraits`. Los muy solitarios (solitary, independent) nunca se unen a una manada.
+- **Comportamientos (manadas salvajes):** sentarse (`PackRestGoal` ligero), descansar en un lugar resguardado (`PackRestGoal` profundo, más probable de noche, junto a su compañero), deambular por el territorio (`PackWanderGoal`), comunicarse (aullidos y respuestas, los demás acuden al llamado) y proteger (si hieren a un miembro, los valientes cercanos atacan al agresor; no ataca al dueño ni con Paz).
+- **Relaciones:** cada lobo tiene un compañero (el que más tiempo pasa cerca); lo sigue y descansa a su lado.
+- **Rendimiento:** un solo pase por segundo por dimensión, sin buscar entidades en el mundo; la protección es por evento.
+- `/wolfpack` (op) lista las manadas de la dimensión, útil para probar.
+
 ## Build
 1. Install JDK 17.
 2. This repo has no Gradle wrapper. Download the Forge 1.20.1 MDK (47.x) from files.minecraftforge.net and copy
