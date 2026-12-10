@@ -53,8 +53,10 @@ def colour(role, p, box, face, lx, ly, fw, fh, rnd):
         if k != "hat" or face not in ("front", "back"): return None
         edge = lx in (0, 15) or ly in (0, 15)
         c = p["hat"]
-        if edge: c = shade(c, 0.82)
-        if (lx + ly) % 5 == 0: c = shade(c, 0.92)
+        if (lx // 2 + ly // 2) % 2 == 0: c = shade(c, 0.93)          # woven straw
+        if (lx + ly) % 5 == 0: c = shade(c, 0.95)
+        if edge: c = shade(c, 0.78)                                   # darker rolled edge
+        elif lx in (1, 14) or ly in (1, 14): c = shade(c, 1.06)
         return c
     if box == "hat":
         if face == "bottom": return None
@@ -70,16 +72,20 @@ def colour(role, p, box, face, lx, ly, fw, fh, rnd):
             if k == "hood" and face == "top" and (lx in (1, 6) and ly in (1, 6)): c = shade(hood, 1.25)
             return c
         if k in ("hat", "cap"):
-            if face == "top": return p["hat"]
+            if face == "top":
+                top = p["hat"]
+                if k == "hat": top = shade(top, 0.94 if (lx // 2 + ly // 2) % 2 else 1.04)   # woven crown
+                if k == "cap" and (lx in (3, 4) or ly in (3, 4)): top = shade(top, 0.96)        # puffy cap, soft folds
+                return top
             if ly <= 3:
                 if ly == 3: return p["band"]
+                if k == "cap" and lx % 2 == 1: return shade(p["hat"], 0.95)                      # pleats of the cap
+                if k == "hat" and ly == 0: return shade(p["hat"], 0.9)                           # straw crown shading
+                if k == "hat" and (lx // 2 + ly // 2) % 2 == 0: return shade(p["hat"], 0.95)
                 if k == "hat" and face == "front" and ly == 2 and lx in (1, 5): return (200, 90, 170)   # flowers in the band
                 if k == "hat" and face == "left" and ly == 2 and lx == 6: return (240, 240, 250)
                 return p["hat"]
-            hair = p["hair"]
-            if face == "back" and 3 <= lx <= 4 and ly <= 9: return shade(hair, 0.9 if ly % 2 else 1.1)   # braid
-            if face in ("left", "right") and ly <= 9 and (lx in (2, 3) if face == "left" else lx in (4, 5)): return hair
-            return None
+            return None   # hair lives on the head layer; strips on this inflated layer floated away from the head
         # bare-headed roles: hair gives the head some volume
         hair = p.get("hair", skin)
         if face == "top": return hair
@@ -115,17 +121,20 @@ def colour(role, p, box, face, lx, ly, fw, fh, rnd):
         # beards
         if "beard" in p and face != "top" and face != "bottom":
             b = p["beard"]
-            if front and ly >= (7 if k == "shepherd" else 6) and not (ly == 7 and lx in (3, 4) and k != "shepherd"):
+            if front and ly >= 8:
                 if not (k == "shepherd" and lx in (0, 7)): c = b
-            if face == "left" and lx >= 5 and ly >= 6: c = b
-            if face == "right" and lx <= 2 and ly >= 6: c = b
-        if k == "hermit" and front and ly >= 6 and 1 <= lx <= 6: c = p["beard"]
+            if face == "left" and lx >= 5 and ly >= 7: c = b
+            if face == "right" and lx <= 2 and ly >= 7: c = b
+        if k == "hermit" and front and ly >= 8 and 1 <= lx <= 6: c = p["beard"]
         if front:
-            if ly == 4 and lx in (1, 2, 5, 6): c = (240, 240, 240)
-            if ly == 4 and lx in (2, 5): c = (50, 80, 60)
-            if ly == 3 and lx in (1, 2, 5, 6) and k not in ("hood", "hermit"): c = shade(hair_c, 0.9)
-            if ly == 5 and k == "hood" and role == "shaman" and lx in (1, 2, 5, 6): c = p["paint"]
-            if ly == 8 and lx in (3, 4) and "beard" not in p and k != "hermit": c = shade(skin, 0.7)
+            # Face proportions: forehead rows 2-5, brows row 6, eyes row 7 (level with the top of the nose box),
+            # cheeks and mouth rows 8-9. The hat brim sits on row 4, so there is room between brim and brows.
+            if ly == 7 and lx in (1, 2, 5, 6): c = (240, 240, 240)          # eyes
+            if ly == 7 and lx in (2, 5): c = (50, 80, 60)                    # pupils
+            if ly == 6 and lx in (1, 2, 5, 6) and k not in ("hood", "hermit"): c = shade(hair_c, 0.9)   # brows
+            if ly == 6 and lx in (1, 2, 5, 6) and k in ("hood", "hermit"): c = shade(skin, 0.8)         # soft brow shadow under the hood
+            if ly == 8 and k == "hood" and role == "shaman" and lx in (1, 6): c = p["paint"]            # face paint on the cheeks
+            if ly == 9 and lx in (2, 3, 4, 5) and "beard" not in p and k != "hermit": c = shade(skin, 0.82) if lx in (2, 5) else shade(skin, 0.7)   # mouth
         return c
     if box == "jacket":
         c = p["robe"]

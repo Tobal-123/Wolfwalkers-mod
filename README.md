@@ -59,6 +59,16 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - **Fast healing:** in wolf form, superficial wounds (health at 40% or more) heal about half a heart per second (a little hunger cost for players; needs food 6+). Deep wounds do not. Wolfwalker villagers do it too.
 - Only `plaza.nbt` changed in the structures; to see it, explore a NEW village. `generate_villager_skins.py baker` redraws just the baker skin.
 
+## Version 1.6
+- **Many more villages:** the Wild Village now uses `spacing 14 / separation 5` (was 20 / 8) and also generates in taigas, meadows and groves, not only forests. Use `/locate structure wolfwalkers:wild_village`. Needs NEW chunks to appear.
+- **Personalities:** 30 wolf personalities and 40 human personalities (`entity/Personalities.java`). Wolfwalker villagers have one of each and alternate between them with their form (human personality by day, wolf personality at night). Vanilla wolves, wild wolves and spirit wolves get a fixed wolf personality from their UUID. The speaker's personality is shown in chat: `<Baker (Kind)> ...`.
+- **New dialogue:** every personality has 4 lines (3 for anybody, 1 for a player in wolf form). One time in four a villager talks about its job instead. Lines live in `generate_dialogues.py` (edit and run it to rewrite the language files; `en_us` keeps the Spanish lines until they are translated).
+- **Talking to wolves:** in wolf form, **sneak + right-click with an empty hand** on any wolf (vanilla, wild, spirit) to talk to it normally. A plain right-click with an empty hand still befriends a calm wild wolf. Wolf-form villagers keep the Talk / Trade menu.
+- **Gingerbread Cookie recipe:** a vanilla cookie in the centre with a sweet berry in two opposite corners (the pattern can be mirrored) -> 2 cookies.
+- **Baker:** new **Pan de Pascua** (Christmas fruit bread: food, short Regeneration; also craftable: 2 wheat + sugar + honey bottle + sweet berries + egg -> 2). The baker sells bread (8) and Pan de Pascua (2 for 2 emeralds), buys sugar, and bakes a fresh batch every minute by day (smoke, arm swing, bread/Pan de Pascua/gingerbread restocked). Existing bakers keep their saved trades; new ones get the new list.
+- **Gingerbread Cookie recipe:** a vanilla cookie in the centre and a sweet berry in two opposite corners (diagonal) -> 2 Gingerbread Cookies.
+- **Skins:** eyes lowered to sit just above the nose (they were at brim height), brows added, beards moved down, and the floating hair strips on the hat layer removed (the hat is now just the crown + brim). `generate_villager_skins.py` regenerates them; `generate_pan_de_pascua.py` draws the new item.
+
 ## Build
 1. Install JDK 17.
 2. This repo has no Gradle wrapper. Download the Forge 1.20.1 MDK (47.x) from files.minecraftforge.net and copy
@@ -70,3 +80,19 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
   (`data/wolfwalkers/tags/worldgen/biome/wolfwood_biomes.json`) adds the flowers and wolves to forests and taigas.
 - `generate_textures.py` regenerates the wolf coats, eyes, soup and effect icons. Brooch, flower and panorama come from your own art.
 - In wolf form the player hitbox is 0.6 x 0.7 (lower than a vanilla wolf), with a matching camera height.
+
+## Version 1.6: talking, baking and faces
+- **Wolf-form players talk to wolves "normally".** With an empty hand: right-click a calm wild wolf (it becomes your friend and greets you),
+  right-click a wolf that is not yours (angry, or tamed by someone else) to talk, or sneak + right-click any wolf, including your own.
+  This works with vanilla wolves, wild wolves, spirit wolves and wolfwalker villagers.
+- **Chat:** when you write in the chat in wolf form, the 2 closest wolves / wolfwalkers within 16 blocks answer in their own personality
+  (short delay, 3 s cooldown). In human form nobody answers.
+- **Personalities:** wolves and wolf-form villagers use the 30 wolf personalities, villagers in human form use the 40 human ones. Each villager has one of each
+  and alternates between them when it changes form (night = wolf personality, day = human personality). New villagers avoid the personalities their neighbours already have.
+- **Dialogues:** every personality now has 8 lines (6 for anybody, 2 for a wolf-form player) and never repeats the same line twice in a row.
+  Lines live in `dialogue_extra.py` + `generate_dialogues.py`; run `python3 generate_dialogues.py` to rewrite the language files.
+  Latin-American Spanish (es_cl, es_mx, es_ar, es_uy, es_ve, es_ec) now has its own copy, because Minecraft only falls back to English.
+- **The Baker really bakes:** by day, every minute he takes a batch out of the oven: 2-3 loaves of Bread, and a Pan de Pascua every second batch
+  (dropped next to him; he stops when 8 loaves are lying around). The first batch comes out at sunrise. His trades are restocked too.
+- **Villager faces and hats:** eyes and brows moved down (eyes now level with the top of the nose, with a forehead above), beards and face paint start below the eyes,
+  the straw hat and the baker's cap got a proper weave / pleats. `python3 generate_villager_skins.py` redraws all skins.
