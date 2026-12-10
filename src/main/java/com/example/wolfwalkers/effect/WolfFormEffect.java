@@ -16,6 +16,9 @@ public class WolfFormEffect extends MobEffect {
                 2.0D, AttributeModifier.Operation.ADDITION);
         addAttributeModifier(Attributes.ATTACK_SPEED, "c4d9a7e3-6b18-4f25-a0c1-8e7b5d3f9a03",
                 0.15D, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        // +10 max health (5 hearts): a wolf survives a creeper blast
+        addAttributeModifier(Attributes.MAX_HEALTH, "9b2d7c64-1e53-4a8f-b7d0-5c6e3a1f8d04",
+                10.0D, AttributeModifier.Operation.ADDITION);
     }
 
     /** The amplifier only stores the look, so it must NOT scale the bonuses. */
@@ -27,13 +30,24 @@ public class WolfFormEffect extends MobEffect {
     /** Re-measure the hitbox when wolf form starts or ends. */
     @Override
     public void addAttributeModifiers(LivingEntity entity, AttributeMap attributes, int amplifier) {
+        float ratio = entity.getHealth() / Math.max(1.0F, entity.getMaxHealth());
         super.addAttributeModifiers(entity, attributes, amplifier);
+        keepHealthRatio(entity, ratio);
         entity.refreshDimensions();
     }
 
     @Override
     public void removeAttributeModifiers(LivingEntity entity, AttributeMap attributes, int amplifier) {
+        float ratio = entity.getHealth() / Math.max(1.0F, entity.getMaxHealth());
         super.removeAttributeModifiers(entity, attributes, amplifier);
+        keepHealthRatio(entity, ratio);
         entity.refreshDimensions();
+    }
+
+    /** Health scales with the new maximum (10/20 becomes 15/30 and back), so shifting can't be used to heal. */
+    private static void keepHealthRatio(LivingEntity entity, float ratio) {
+        if (!entity.level().isClientSide) {
+            entity.setHealth(Math.max(1.0F, ratio * entity.getMaxHealth()));
+        }
     }
 }

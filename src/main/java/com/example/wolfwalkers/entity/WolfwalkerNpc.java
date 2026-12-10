@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.entity;
 
+import com.example.wolfwalkers.client.NpcMenuScreen;
 import com.example.wolfwalkers.registry.ModEffects;
 import com.example.wolfwalkers.registry.ModItems;
 import net.minecraft.core.BlockPos;
@@ -52,6 +53,8 @@ import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -65,7 +68,8 @@ public class WolfwalkerNpc extends AbstractVillager {
             SynchedEntityData.defineId(WolfwalkerNpc.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> WOLF_FORM =
             SynchedEntityData.defineId(WolfwalkerNpc.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDimensions WOLF_DIMENSIONS = EntityDimensions.scalable(0.6F, 0.85F);
+    private static final EntityDimensions WOLF_DIMENSIONS = EntityDimensions.scalable(0.6F, 0.7F);
+    private static final UUID WOLF_HEALTH_ID = UUID.fromString("0c8e4f7b-3a21-4d5e-9f60-b2a1d7c3e805");
     private static final UUID WOLF_SPEED_ID = UUID.fromString("5b3f8e1a-2c7d-4a96-b1e0-9d4c6a7f2e11");
 
     @Nullable
@@ -168,6 +172,7 @@ public class WolfwalkerNpc extends AbstractVillager {
         this.home = this.blockPosition();
         this.restrictTo(this.home, 28);
         this.applyForm(isNightNow());
+        this.setHealth(this.getMaxHealth());
         return result;
     }
 
@@ -199,11 +204,25 @@ public class WolfwalkerNpc extends AbstractVillager {
                         0.45D, AttributeModifier.Operation.MULTIPLY_TOTAL));
             }
         }
+        // wolves are tougher: +10 max health (saved with the entity, so a reload does not lose it)
+        AttributeInstance health = this.getAttribute(Attributes.MAX_HEALTH);
+        if (health != null) {
+            boolean has = health.getModifier(WOLF_HEALTH_ID) != null;
+            if (wolf && !has) {
+                health.addPermanentModifier(new AttributeModifier(WOLF_HEALTH_ID, "Wolfwalker health",
+                        10.0D, AttributeModifier.Operation.ADDITION));
+            } else if (!wolf && has) {
+                health.removeModifier(WOLF_HEALTH_ID);
+                if (this.getHealth() > this.getMaxHealth()) this.setHealth(this.getMaxHealth());
+            }
+        }
         this.refreshDimensions();
     }
 
     private void transform(boolean wolf) {
+        float ratio = this.getHealth() / Math.max(1.0F, this.getMaxHealth());
         this.applyForm(wolf);
+        this.setHealth(Math.max(1.0F, ratio * this.getMaxHealth()));
         if (this.level() instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.POOF, this.getX(), this.getY() + 0.5D, this.getZ(),
                     14, 0.3D, 0.4D, 0.3D, 0.04D);
@@ -230,6 +249,10 @@ public class WolfwalkerNpc extends AbstractVillager {
         if (!this.hasRestriction()) {
             this.restrictTo(this.home, 28);
         }
+        if (this.tickCount % 20 == 0 && this.isWolfForm() && this.getHealth() < this.getMaxHealth()
+                && this.getHealth() >= this.getMaxHealth() * 0.4F) {
+            this.heal(1.0F);   // superficial wounds close fast
+        }
         if (this.tickCount % 20 == 0 && !this.isTrading()) {
             boolean night = isNightNow();
             if (night != this.isWolfForm()) {
@@ -249,23 +272,32 @@ public class WolfwalkerNpc extends AbstractVillager {
             return InteractionResult.PASS;
         }
         if (this.level().isClientSide) {
+            if (!player.isShiftKeyDown()) {
+                // right-click opens a small menu: Talk or Trade (sneak + right-click still talks directly)
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> NpcMenuScreen.open(this));
+            }
             return InteractionResult.SUCCESS;
         }
-        if (player.isShiftKeyDown() || this.getOffers().isEmpty()) {
+        if (player.isShiftKeyDown()) {
             this.talk(player);
-            return InteractionResult.CONSUME;
         }
-        if (this.random.nextInt(4) == 0) {
+        return InteractionResult.CONSUME;
+    }
+
+    /** Called by the menu (through NpcActionPacket) when the player picks "Trade". */
+    public void startTrading(Player player) {
+        if (!this.isAlive() || this.isTrading() || this.isBaby()) return;
+        if (this.getOffers().isEmpty()) {
             this.talk(player);
+            return;
         }
         this.applyDiscounts(player);
         this.setTradingPlayer(player);
         this.openTradingScreen(player, this.getDisplayName(), 1);
-        return InteractionResult.CONSUME;
     }
 
     /** What is said depends on this villager's form, your form, and its job. */
-    private void talk(Player player) {
+    public void talk(Player player) {
         boolean npcWolf = this.isWolfForm();
         boolean playerWolf = ModEffects.isWolf(player);
         Component line;

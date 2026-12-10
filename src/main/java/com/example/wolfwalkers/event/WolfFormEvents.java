@@ -2,6 +2,9 @@ package com.example.wolfwalkers.event;
 
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.registry.ModEffects;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -35,8 +38,11 @@ import java.util.List;
 /** All gameplay rules for wolf form: stealth, pack bonuses, taming, weaknesses. */
 @Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID)
 public class WolfFormEvents {
-    /** A wolf is 0.6 wide and 0.85 tall. */
-    private static final EntityDimensions WOLF_SIZE = EntityDimensions.scalable(0.6F, 0.85F);
+    /** Wounds above this share of max health count as superficial and heal fast in wolf form. */
+    public static final float SUPERFICIAL = 0.4F;
+
+    /** Wolf form is low to the ground: 0.6 wide and 0.7 tall (a vanilla wolf is 0.85 tall). */
+    private static final EntityDimensions WOLF_SIZE = EntityDimensions.scalable(0.6F, 0.7F);
 
 
     /** STEALTH: mobs notice a wolf from far less away; sneaking makes you nearly invisible to them. */
@@ -56,6 +62,18 @@ public class WolfFormEvents {
         if (!ModEffects.isWolf(player) || player.tickCount % 20 != 0) return;
 
         player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false, false));
+
+        // FAST HEALING: superficial wounds (health at 40% or more) close quickly; deep wounds do not.
+        float max = player.getMaxHealth();
+        float hp = player.getHealth();
+        if (hp < max && hp >= max * SUPERFICIAL && player.getFoodData().getFoodLevel() >= 6) {
+            player.heal(1.0F);
+            player.causeFoodExhaustion(0.25F);
+            if (player.level() instanceof ServerLevel server) {
+                server.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 0.4D, player.getZ(),
+                        3, 0.25D, 0.2D, 0.25D, 0.0D);
+            }
+        }
 
         List<Wolf> wolves = player.level().getEntitiesOfClass(Wolf.class, player.getBoundingBox().inflate(12),
                 w -> w.isAlive() && w.isOwnedBy(player));
@@ -97,6 +115,9 @@ public class WolfFormEvents {
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent event) {
         if (!ModEffects.isWolf(event.getEntity())) return;
+        if (event.getSource().is(DamageTypeTags.IS_EXPLOSION)) {
+            event.setAmount(event.getAmount() * 0.75F);     // tougher against creeper blasts
+        }
         Entity source = event.getSource().getEntity();
         if (source instanceof IronGolem) {
             event.setAmount(event.getAmount() * 1.5F);
@@ -138,7 +159,7 @@ public class WolfFormEvents {
         }
         if (!wolf) return;
         event.setNewSize(WOLF_SIZE);
-        event.setNewEyeHeight(pose == Pose.CROUCHING ? 0.6F : 0.68F);
+        event.setNewEyeHeight(pose == Pose.CROUCHING ? 0.45F : 0.56F);
     }
 
     /** PEACE SOUP: wolves will not pick you as a target while the effect lasts. */
