@@ -1,0 +1,4 @@
+{ "type": "minecraft:crafting_shaped", "category": "food",
+  "pattern": [ "B  ", " C ", "  B" ],
+  "key": { "C": { "item": "minecraft:cookie" }, "B": { "item": "minecraft:sweet_berries" } },
+  "result": { "item": "wolfwalkers:gingerbread_cookie", "count": 2 } }

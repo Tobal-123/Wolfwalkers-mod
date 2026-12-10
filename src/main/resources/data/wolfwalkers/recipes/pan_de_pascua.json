@@ -1,0 +1,4 @@
+{ "type": "minecraft:crafting_shapeless", "category": "food",
+  "ingredients": [ { "item": "minecraft:wheat" }, { "item": "minecraft:wheat" }, { "item": "minecraft:sugar" },
+                   { "item": "minecraft:honey_bottle" }, { "item": "minecraft:sweet_berries" }, { "item": "minecraft:egg" } ],
+  "result": { "item": "wolfwalkers:pan_de_pascua", "count": 2 } }

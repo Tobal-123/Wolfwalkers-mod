@@ -1,4 +1,4 @@
 {
   "structures": [ { "structure": "wolfwalkers:wild_village", "weight": 1 } ],
-  "placement": { "type": "minecraft:random_spread", "spacing": 20, "separation": 8, "salt": 84726171 }
+  "placement": { "type": "minecraft:random_spread", "spacing": 14, "separation": 6, "salt": 84726171 }
 }
