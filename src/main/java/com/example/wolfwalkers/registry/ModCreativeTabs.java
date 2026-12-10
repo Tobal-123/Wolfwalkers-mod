@@ -27,6 +27,9 @@ public class ModCreativeTabs {
                         out.accept(ModItems.WILD_WOLF_SPAWN_EGG.get());
                         out.accept(ModItems.WOLFWALKER_SPAWN_EGG.get());
                         out.accept(ModItems.SPIRIT_WOLF_SPAWN_EGG.get());
+                        out.accept(ModItems.DISC_STONES_BENEATH_THE_BROOK.get());
+                        out.accept(ModItems.DISC_TALES_BY_THE_HEARTH.get());
+                        out.accept(ModItems.DISC_BREATH_OF_THE_ANCIENT_GROVE.get());
                     })
                     .build());
 }

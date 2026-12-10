@@ -17,6 +17,7 @@ public class WolfwalkersMod {
         ModEffects.EFFECTS.register(bus);
         ModEntities.ENTITIES.register(bus);
         ModItems.ITEMS.register(bus);
+        ModSounds.SOUNDS.register(bus);
         ModCreativeTabs.TABS.register(bus);
         bus.addListener(this::commonSetup);
     }
