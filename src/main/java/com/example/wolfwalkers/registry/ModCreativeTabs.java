@@ -17,6 +17,7 @@ public class ModCreativeTabs {
                     .title(Component.translatable("itemGroup.wolfwalkers"))
                     .icon(() -> new ItemStack(ModItems.BROOCH.get()))
                     .displayItems((params, out) -> {
+                        out.accept(ModItems.MOON_BOOK.get());
                         out.accept(ModItems.BROOCH.get());
                         out.accept(ModItems.HEALING_SALVE.get());
                         out.accept(ModItems.SPIRIT_BLOOM.get());

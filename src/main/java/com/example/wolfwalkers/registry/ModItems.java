@@ -2,6 +2,7 @@ package com.example.wolfwalkers.registry;
 
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.item.HealingSalveItem;
+import com.example.wolfwalkers.item.MoonBookItem;
 import com.example.wolfwalkers.item.PeaceSoupItem;
 import com.example.wolfwalkers.item.WolfwalkerBroochItem;
 import net.minecraft.world.food.FoodProperties;
@@ -45,12 +46,13 @@ public class ModItems {
                     .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 0), 1.0F)
                     .build())));
 
-    /** Pan de Pascua: the Christmas fruit bread, sold (and baked) by the baker. */
+    /** Pan de Pascua: the whole loaf (6 slices) is one item in one slot; place it and eat it slice by slice like a cake. */
     public static final RegistryObject<Item> PAN_DE_PASCUA = ITEMS.register("pan_de_pascua",
-            () -> new Item(new Item.Properties().food(new FoodProperties.Builder()
-                    .nutrition(6).saturationMod(0.7F)
-                    .effect(() -> new MobEffectInstance(MobEffects.REGENERATION, 100, 0), 1.0F)
-                    .build())));
+            () -> new BlockItem(ModBlocks.PAN_DE_PASCUA.get(), new Item.Properties().stacksTo(1)));
+
+    /** Guide book. Craft: bone + book. */
+    public static final RegistryObject<Item> MOON_BOOK = ITEMS.register("moon_book",
+            () -> new MoonBookItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
     public static final RegistryObject<Item> WILD_WOLF_SPAWN_EGG = ITEMS.register("wild_wolf_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.WILD_WOLF, 0x8C7355, 0xE0D2B4, new Item.Properties()));

@@ -473,7 +473,7 @@ public class WolfwalkerNpc extends AbstractVillager {
                 offer(offers, new ItemStack(Items.WHEAT, 12), emerald.copy(), 16);
                 offer(offers, new ItemStack(Items.SUGAR, 8), emerald.copy(), 12);
                 offer(offers, emerald.copy(), new ItemStack(Items.BREAD, 8), 24);                          // daily bread
-                offer(offers, new ItemStack(Items.EMERALD, 2), new ItemStack(ModItems.PAN_DE_PASCUA.get(), 2), 16);   // Christmas fruit bread
+                offer(offers, new ItemStack(Items.EMERALD, 2), new ItemStack(ModItems.PAN_DE_PASCUA.get()), 16);   // Christmas fruit bread (a whole 6-slice loaf)
                 offer(offers, emerald.copy(), new ItemStack(ModItems.GINGERBREAD_COOKIE.get(), 6), 16);
                 offer(offers, new ItemStack(Items.EMERALD, 3), new ItemStack(Items.CAKE), 4);
             }

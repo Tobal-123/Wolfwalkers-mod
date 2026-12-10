@@ -1,6 +1,7 @@
 package com.example.wolfwalkers.registry;
 
 import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.block.PanDePascuaBlock;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -21,4 +22,8 @@ public class ModBlocks {
                     BlockBehaviour.Properties.copy(Blocks.DANDELION)
                             .lightLevel(state -> 9)
                             .sound(SoundType.GRASS)));
+
+    /** The Christmas fruit bread, placed like a cake with 6 slices. */
+    public static final RegistryObject<Block> PAN_DE_PASCUA = BLOCKS.register("pan_de_pascua",
+            () -> new PanDePascuaBlock(BlockBehaviour.Properties.copy(Blocks.CAKE)));
 }
