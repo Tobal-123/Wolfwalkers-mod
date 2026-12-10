@@ -31,7 +31,7 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - **6 villagers** (Forager, Shaman, Huntress, Woodsman, Shepherd, Hermit), each with their own skin, wolf form and trades.
 - **They are wolfwalkers:** at night they turn into wolves (at dawn they turn back and restock their goods).
   As wolves they defend the village against monsters.
-- **Talk:** sneak + right-click (what they say depends on their form, your form and their job).
+- **Talk:** right-click opens a small menu (Talk / Trade / Leave); sneak + right-click still talks directly (what they say depends on their form, your form and their job).
 - **Trade:** right-click, in either form. As a wolf-form player you get better prices.
 - Spawn egg: *Wolfwalker Spawn Egg* in the Wolfwalkers creative tab. Try `/time set night`.
 - `generate_structures.py` and `generate_villager_skins.py` regenerate the village files and skins.
@@ -53,6 +53,10 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - New villager: the **Baker** (7th role, always in the plaza stall). Sells wheat -> emerald, bread, **Gingerbread Cookies**, cake.
 - New item: **Gingerbread Cookie** (food, short Speed boost).
 - Fix: villagers placed by a structure now keep their job (before, it was re-rolled).
+- **Bigger village:** the plaza is now 25 x 25 (was 17 x 17) with up to 9 houses, so the nativity, tree and stall have room.
+- **Villager menu:** right-click a villager to choose Talk or Trade.
+- **Tougher wolves:** wolf form gives +10 max health (5 hearts) and 25% less explosion damage; wolfwalker villagers get +10 max health at night. Hitbox is lower (0.6 x 0.7).
+- **Fast healing:** in wolf form, superficial wounds (health at 40% or more) heal about half a heart per second (a little hunger cost for players; needs food 6+). Deep wounds do not. Wolfwalker villagers do it too.
 - Only `plaza.nbt` changed in the structures; to see it, explore a NEW village. `generate_villager_skins.py baker` redraws just the baker skin.
 
 ## Build
@@ -65,4 +69,4 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - "Wolfwood" is not a standalone biome: that needs TerraBlender. Instead, a biome tag
   (`data/wolfwalkers/tags/worldgen/biome/wolfwood_biomes.json`) adds the flowers and wolves to forests and taigas.
 - `generate_textures.py` regenerates the wolf coats, eyes, soup and effect icons. Brooch, flower and panorama come from your own art.
-- The hitbox stays player-sized in wolf form (only the visuals change).
+- In wolf form the player hitbox is 0.6 x 0.7 (lower than a vanilla wolf), with a matching camera height.

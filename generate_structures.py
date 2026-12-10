@@ -301,13 +301,19 @@ def add_baker_stall(t):
     t.entity(13, 1, 8, {'id': ('string', 'wolfwalkers:wolfwalker'), 'Role': ('int', 6),
                         'PersistenceRequired': ('byte', 1), 'Rotation': ('list', ('float', [90.0, 0.0]))})
 
+class Shift:
+    """Lets the Christmas builders (written around x=8) be dropped anywhere in the plaza."""
+    def __init__(self, t, ox, oz): self.t, self.ox, self.oz = t, ox, oz
+    def set(self, x, y, z, name, nbt=None, **props): self.t.set(x + self.ox, y, z + self.oz, name, nbt, **props)
+    def entity(self, x, y, z, nbt): self.t.entity(x + self.ox, y, z + self.oz, nbt)
+
 def build_plaza():
-    rnd = random.Random(77); S = 17; c = 8
+    rnd = random.Random(77); S = 25; c = 12            # 25 x 25 (was 17 x 17): room for the nativity, tree and stall
     t = Tpl(S, 10, S)
     floor = [(45, M('dirt_path')), (25, M('coarse_dirt')), (15, M('podzol')), (10, M('cobblestone')), (5, M('mossy_cobblestone'))]
     for x in range(S):
         for z in range(S):
-            if math.hypot(x - c, z - c) <= 8.6: t.set(x, 0, z, pick(rnd, floor))
+            if math.hypot(x - c, z - c) <= 12.6: t.set(x, 0, z, pick(rnd, floor))
     # fire pit
     t.set(c, 0, c, M('cobblestone'))
     t.set(c, 1, c, M('campfire'), lit=True, facing='north', signal_fire=False, waterlogged=False)
@@ -318,30 +324,28 @@ def build_plaza():
     for (x, z, ax) in [(c - 4, c + 1, 'z'), (c + 4, c - 1, 'z'), (c + 1, c - 4, 'x'), (c - 1, c + 4, 'x')]:
         t.set(x, 1, z, M('spruce_log'), axis=ax)
     # standing stones
-    for (x, z) in [(3, 3), (13, 3), (3, 13), (13, 13)]:
+    for (x, z) in [(4, 4), (20, 4), (4, 20), (20, 20)]:
         for y in range(1, rnd.choice([3, 4]) + 1): t.set(x, y, z, M('mossy_cobblestone_wall'))
         t.set(x + 1, 1, z, M('moss_carpet'))
-    # lantern posts
-    for (x, z) in [(5, 5), (11, 5), (5, 11), (11, 11)]:
+    # lantern posts around the fire
+    for (x, z) in [(c - 3, c - 3), (c + 3, c - 3), (c - 3, c + 3), (c + 3, c + 3)]:
         t.set(x, 1, z, M('spruce_fence')); t.set(x, 2, z, M('lantern'), hanging=False)
-    # Christmas: nativity scene (north), tree (south), baker's stall (east). The benches in the way are removed.
-    for p in [(9, 1, 4), (7, 1, 12), (12, 1, 7)]: t.b.pop(p, None)
-    add_nativity(t); add_tree(t); add_baker_stall(t)
-    reserved = lambda x, z: (5 <= x <= 11 and 1 <= z <= 6) or (5 <= x <= 11 and 10 <= z <= 16) or (11 <= x <= 15 and 5 <= z <= 11)
+    # Christmas: nativity scene (north), tree (south), baker's stall (east)
+    add_nativity(Shift(t, 4, 0)); add_tree(Shift(t, 4, 6)); add_baker_stall(Shift(t, 6, 4))
+    reserved = lambda x, z: (9 <= x <= 15 and 1 <= z <= 6) or (9 <= x <= 15 and 16 <= z <= 22) or (17 <= x <= 21 and 9 <= z <= 15)
     # fallen autumn leaves
     for x in range(S):
         for z in range(S):
             if (x, z) in [(c, c)] or not t.b.get((x, 0, z)): continue
             if (x, 1, z) in t.b: continue
             roll = rnd.random() < 0.22; leaf = rnd.choice(CARPETS)
-            if roll and not reserved(x, z) and math.hypot(x - c, z - c) <= 7.2: t.set(x, 1, z, leaf)
-    # jigsaw slots: 2 per side
-    slots = [(16, 4, 'east_up'), (16, 12, 'east_up'), (0, 4, 'west_up'), (0, 12, 'west_up'),
-             (4, 0, 'north_up'), (12, 0, 'north_up'), (4, 16, 'south_up'), (12, 16, 'south_up')]
+            if roll and not reserved(x, z) and math.hypot(x - c, z - c) <= 11.2: t.set(x, 1, z, leaf)
+    # jigsaw slots: 9 houses (2 north, 2 south, 2 east, 3 west)
+    slots = [(4, 0, 'north_up'), (20, 0, 'north_up'), (4, S - 1, 'south_up'), (20, S - 1, 'south_up'),
+             (S - 1, 4, 'east_up'), (S - 1, 20, 'east_up'), (0, 4, 'west_up'), (0, 12, 'west_up'), (0, 20, 'west_up')]
     for (x, z, o) in slots:
         nbt, orient = jig('wolfwalkers:plaza_slot', 'wolfwalkers:house_door', 'wolfwalkers:wild_village/houses', M('dirt_path'), o)
         t.set(x, 0, z, M('jigsaw'), nbt=nbt, orientation=orient)
-        # clear carpets that would sit on a slot
         t.b.pop((x, 1, z), None)
     t.save('plaza')
 
