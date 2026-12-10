@@ -24,6 +24,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -57,6 +58,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -74,6 +77,9 @@ public class WolfwalkerNpc extends AbstractVillager {
 
     @Nullable
     private BlockPos home;
+    /** Two personalities: one used in human form, one in wolf form (see Personalities). -1 = not rolled yet. */
+    private int humanPersonality = -1;
+    private int wolfPersonality = -1;
 
     public WolfwalkerNpc(EntityType<? extends AbstractVillager> type, Level level) {
         super(type, level);
@@ -133,11 +139,49 @@ public class WolfwalkerNpc extends AbstractVillager {
         return this.isWolfForm() ? WOLF_DIMENSIONS : super.getDimensions(pose);
     }
 
+    private void rollPersonalities() {
+        if (this.humanPersonality < 0) this.humanPersonality = Personalities.randomHuman(this.random);
+        if (this.wolfPersonality < 0) this.wolfPersonality = Personalities.randomWolf(this.random);
+    }
+
+    /**
+     * Gives a freshly spawned villager personalities that its neighbours do not have, so a village does not
+     * repeat itself. When no neighbour is visible (structure generation cannot see other entities) the choice
+     * is spread by job and by village area instead, which keeps the 7 jobs of one village all different.
+     */
+    private void assignPersonalities(ServerLevelAccessor level) {
+        if (this.humanPersonality >= 0 && this.wolfPersonality >= 0) return;
+        Set<Integer> usedHuman = new HashSet<>();
+        Set<Integer> usedWolf = new HashSet<>();
+        for (WolfwalkerNpc other : level.getEntitiesOfClass(WolfwalkerNpc.class,
+                this.getBoundingBox().inflate(64.0D), o -> o != this)) {
+            usedHuman.add(other.humanPersonality);
+            usedWolf.add(other.wolfPersonality);
+        }
+        if (usedHuman.isEmpty() && usedWolf.isEmpty()) {
+            BlockPos pos = this.blockPosition();
+            int area = Math.floorMod(Math.floorDiv(pos.getX(), 96) * 73856093 ^ Math.floorDiv(pos.getZ(), 96) * 19349663, 1 << 20);
+            int job = this.getRole().ordinal();
+            // 7 and 11 are coprime with 40 and 30, so different jobs never land on the same personality
+            this.humanPersonality = Math.floorMod(area + job * 7 + this.random.nextInt(2), Personalities.HUMAN.length);
+            this.wolfPersonality = Math.floorMod(area / 3 + job * 11 + this.random.nextInt(2), Personalities.WOLF.length);
+        } else {
+            this.humanPersonality = Personalities.pickUnused(false, usedHuman, this.random);
+            this.wolfPersonality = Personalities.pickUnused(true, usedWolf, this.random);
+        }
+    }
+
+    public int getHumanPersonality() { rollPersonalities(); return this.humanPersonality; }
+    public int getWolfPersonality() { rollPersonalities(); return this.wolfPersonality; }
+
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putInt("HumanPers", getHumanPersonality());
+        tag.putInt("WolfPers", getWolfPersonality());
         tag.putInt("Role", this.entityData.get(ROLE));
         tag.putBoolean("WolfForm", this.isWolfForm());
+        tag.putInt("BakeBatch", this.bakeBatch);
         if (this.home != null) {
             tag.putInt("HomeX", this.home.getX());
             tag.putInt("HomeY", this.home.getY());
@@ -148,9 +192,13 @@ public class WolfwalkerNpc extends AbstractVillager {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        if (tag.contains("HumanPers")) this.humanPersonality = Math.floorMod(tag.getInt("HumanPers"), Personalities.HUMAN.length);
+        if (tag.contains("WolfPers")) this.wolfPersonality = Math.floorMod(tag.getInt("WolfPers"), Personalities.WOLF.length);
+        rollPersonalities();   // villagers saved by an older version get theirs now
         if (tag.contains("Role")) {
             this.entityData.set(ROLE, Math.floorMod(tag.getInt("Role"), WolfwalkerRole.COUNT));
         }
+        this.bakeBatch = tag.getInt("BakeBatch");
         this.applyForm(tag.getBoolean("WolfForm"));
         if (tag.contains("HomeX")) {
             this.home = new BlockPos(tag.getInt("HomeX"), tag.getInt("HomeY"), tag.getInt("HomeZ"));
@@ -171,6 +219,7 @@ public class WolfwalkerNpc extends AbstractVillager {
         }
         this.home = this.blockPosition();
         this.restrictTo(this.home, 28);
+        assignPersonalities(level);
         this.applyForm(isNightNow());
         this.setHealth(this.getMaxHealth());
         return result;
@@ -237,6 +286,9 @@ public class WolfwalkerNpc extends AbstractVillager {
             for (MerchantOffer offer : this.getOffers()) {
                 offer.resetUses(); // goods are restocked every dawn
             }
+            if (this.getRole() == WolfwalkerRole.BAKER) {
+                this.bake();   // the first batch of the day comes out with the sunrise
+            }
         }
     }
 
@@ -253,12 +305,61 @@ public class WolfwalkerNpc extends AbstractVillager {
                 && this.getHealth() >= this.getMaxHealth() * 0.4F) {
             this.heal(1.0F);   // superficial wounds close fast
         }
+        if (this.getRole() == WolfwalkerRole.BAKER && !this.isWolfForm() && !this.isTrading()
+                && this.tickCount % BAKE_INTERVAL == BAKE_INTERVAL / 2) {
+            this.bake();
+        }
         if (this.tickCount % 20 == 0 && !this.isTrading()) {
             boolean night = isNightNow();
             if (night != this.isWolfForm()) {
                 this.transform(night);
             }
         }
+    }
+
+    // ---------------------------------------------------------------- baking
+    /** The baker pulls a fresh batch out of the oven every minute (by day), so bread never runs out for long. */
+    private static final int BAKE_INTERVAL = 1200;
+    /** Loose loaves lying around the baker beyond this number mean nobody is picking them up: stop baking more. */
+    private static final int MAX_LOOSE_LOAVES = 8;
+
+    private int bakeBatch = 0;
+
+    /**
+     * The baker really bakes: every batch is 2 or 3 loaves of bread, and every second batch also a Pan de Pascua.
+     * They are dropped next to him (anybody can pick them up). His trade offers are restocked too.
+     */
+    private void bake() {
+        boolean restocked = false;
+        for (MerchantOffer offer : this.getOffers()) {
+            ItemStack result = offer.getResult();
+            if (offer.getUses() > 0 && (result.is(Items.BREAD) || result.is(ModItems.PAN_DE_PASCUA.get())
+                    || result.is(ModItems.GINGERBREAD_COOKIE.get()))) {
+                offer.resetUses();
+                restocked = true;
+            }
+        }
+        this.swing(InteractionHand.MAIN_HAND);
+        if (!(this.level() instanceof ServerLevel server)) return;
+
+        int loose = server.getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(6.0D),
+                e -> e.getItem().is(Items.BREAD) || e.getItem().is(ModItems.PAN_DE_PASCUA.get())).size();
+        boolean baked = false;
+        if (loose < MAX_LOOSE_LOAVES) {
+            this.bakeBatch++;
+            this.spawnAtLocation(new ItemStack(Items.BREAD, 2 + this.random.nextInt(2)));
+            if (this.bakeBatch % 2 == 0) {
+                this.spawnAtLocation(new ItemStack(ModItems.PAN_DE_PASCUA.get()));
+            }
+            baked = true;
+        }
+        server.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, this.getX(), this.getY() + 1.9D, this.getZ(),
+                2, 0.2D, 0.1D, 0.2D, 0.01D);
+        if (restocked || baked) {
+            server.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.2D, this.getZ(),
+                    5, 0.3D, 0.3D, 0.3D, 0.0D);
+        }
+        server.playSound(null, this.blockPosition(), SoundEvents.CAMPFIRE_CRACKLE, SoundSource.NEUTRAL, 0.8F, 1.0F);
     }
 
     // ---------------------------------------------------------------- talking & trading
@@ -296,23 +397,23 @@ public class WolfwalkerNpc extends AbstractVillager {
         this.openTradingScreen(player, this.getDisplayName(), 1);
     }
 
-    /** What is said depends on this villager's form, your form, and its job. */
+    /**
+     * What is said depends on the personality of the form it is in right now (wolf personality at night,
+     * human personality by day), on whether the player is a wolf too (kin), and, one time in four, on its job.
+     */
     public void talk(Player player) {
         boolean npcWolf = this.isWolfForm();
         boolean playerWolf = ModEffects.isWolf(player);
+        int personality = npcWolf ? getWolfPersonality() : getHumanPersonality();
         Component line;
-        if (this.random.nextInt(3) == 0) {
+        if (this.random.nextInt(4) == 0) {
             line = Component.translatable("dialogue.wolfwalkers.role." + this.getRole().id()
                     + (npcWolf ? ".wolf" : ".human"));
         } else {
-            String combo = (npcWolf ? "w" : "h") + (playerWolf ? "w" : "h");
-            line = Component.translatable("dialogue.wolfwalkers." + combo + "." + this.random.nextInt(4));
+            line = Personalities.line(this.getUUID(), npcWolf, personality, playerWolf, this.random);
         }
-        player.sendSystemMessage(Component.literal("<").append(this.getDisplayName()).append("> ").append(line));
-        SoundEvent sound = this.getAmbientSound();
-        if (sound != null) {
-            this.playSound(sound, 1.0F, this.getVoicePitch());
-        }
+        Personalities.say(player, this, this.getDisplayName(), line, npcWolf, personality,
+                this.getAmbientSound(), this.getVoicePitch());
     }
 
     /** Wolf-form players get better prices: wolfwalkers trust their own kind. */
@@ -370,7 +471,9 @@ public class WolfwalkerNpc extends AbstractVillager {
             }
             case BAKER -> {
                 offer(offers, new ItemStack(Items.WHEAT, 12), emerald.copy(), 16);
-                offer(offers, emerald.copy(), new ItemStack(Items.BREAD, 6), 16);
+                offer(offers, new ItemStack(Items.SUGAR, 8), emerald.copy(), 12);
+                offer(offers, emerald.copy(), new ItemStack(Items.BREAD, 8), 24);                          // daily bread
+                offer(offers, new ItemStack(Items.EMERALD, 2), new ItemStack(ModItems.PAN_DE_PASCUA.get(), 2), 16);   // Christmas fruit bread
                 offer(offers, emerald.copy(), new ItemStack(ModItems.GINGERBREAD_COOKIE.get(), 6), 16);
                 offer(offers, new ItemStack(Items.EMERALD, 3), new ItemStack(Items.CAKE), 4);
             }

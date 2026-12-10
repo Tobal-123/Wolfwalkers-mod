@@ -22,6 +22,7 @@ public class ModCreativeTabs {
                         out.accept(ModItems.SPIRIT_BLOOM.get());
                         out.accept(ModItems.PEACE_SOUP.get());
                         out.accept(ModItems.GINGERBREAD_COOKIE.get());
+                        out.accept(ModItems.PAN_DE_PASCUA.get());
                         out.accept(ModItems.WILD_WOLF_SPAWN_EGG.get());
                         out.accept(ModItems.WOLFWALKER_SPAWN_EGG.get());
                         out.accept(ModItems.SPIRIT_WOLF_SPAWN_EGG.get());

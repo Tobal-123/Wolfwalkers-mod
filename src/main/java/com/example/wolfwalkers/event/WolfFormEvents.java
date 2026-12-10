@@ -1,7 +1,9 @@
 package com.example.wolfwalkers.event;
 
 import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.entity.Personalities;
 import com.example.wolfwalkers.registry.ModEffects;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
@@ -128,20 +130,38 @@ public class WolfFormEvents {
         }
     }
 
-    /** PACK: in wolf form, an empty hand befriends any calm wild wolf. */
+    /**
+     * PACK: in wolf form a wolf-walker understands every wolf (vanilla wolves, wild wolves, spirit wolves) as if
+     * they spoke normally. With an empty hand:
+     *   - right-click a calm wild wolf: it becomes your friend and greets you;
+     *   - right-click a wolf that is not yours (angry, or tamed by someone else): you talk to it;
+     *   - sneak + right-click any wolf: you talk to it (even your own, which otherwise would sit down);
+     *   - writing in the chat makes the wolves and wolfwalkers nearby answer (see WolfChatEvents).
+     */
     @SubscribeEvent
     public static void onInteract(PlayerInteractEvent.EntityInteract event) {
         Player player = event.getEntity();
         if (player.level().isClientSide || event.getHand() != InteractionHand.MAIN_HAND) return;
         if (!ModEffects.isWolf(player) || !player.getMainHandItem().isEmpty()) return;
 
-        if (event.getTarget() instanceof Wolf wolf && !wolf.isTame() && !wolf.isAngry()) {
-            wolf.tame(player);
-            wolf.setTarget(null);
-            wolf.setOrderedToSit(false);
-            wolf.level().broadcastEntityEvent(wolf, (byte) 7); // hearts
-            event.setCancellationResult(InteractionResult.SUCCESS);
-            event.setCanceled(true);
+        if (event.getTarget() instanceof Wolf wolf) {
+            if (player.isShiftKeyDown()) {
+                Personalities.wolfSays(player, wolf);
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                event.setCanceled(true);
+            } else if (!wolf.isTame() && !wolf.isAngry()) {
+                wolf.tame(player);
+                wolf.setTarget(null);
+                wolf.setOrderedToSit(false);
+                wolf.level().broadcastEntityEvent(wolf, (byte) 7); // hearts
+                Personalities.wolfSays(player, wolf);
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                event.setCanceled(true);
+            } else if (!wolf.isOwnedBy(player)) {
+                Personalities.wolfSays(player, wolf);
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                event.setCanceled(true);
+            }
         }
     }
 
