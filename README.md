@@ -1,5 +1,7 @@
 # Wolfwalkers: Spirit of the Wolfwood (Forge 1.20.1)
 
+**Autor: Tobal Studio**
+
 Fan-made mod inspired by the wolfwalker folklore. All names, code and textures are original
 (no assets from the film).
 
@@ -69,12 +71,26 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - **Gingerbread Cookie recipe:** a vanilla cookie in the centre and a sweet berry in two opposite corners (diagonal) -> 2 Gingerbread Cookies.
 - **Skins:** eyes lowered to sit just above the nose (they were at brim height), brows added, beards moved down, and the floating hair strips on the hat layer removed (the hat is now just the crown + brim). `generate_villager_skins.py` regenerates them; `generate_pan_de_pascua.py` draws the new item.
 
-## Version 1.7 (stage 1 of the wolf ecosystem: packs)
-- `wolfpack/WolfPacks.java`: all packs, saved with the world (`wolfwalkers_packs`). Wild packs form on their own when wild wolves live within 16 blocks of each other (max 20 members, leader picked automatically). Every player also has an owner pack holding all their tamed wolves. A wolf that dies or is removed leaves its pack; unloading chunks does not.
-- `FollowPackLeaderGoal`: wild pack members drift back to their leader when more than 14 blocks away.
-- Defence: when a pack member is hurt, packmates within 24 blocks attack the attacker (never the owner, never creative players).
-- Cost: each wolf makes one check every 5 s (staggered); only wolves without a pack ever scan for neighbours. Spirit wolves are not part of packs.
-- Check it in game: in wolf form, sneak + right-click a wolf and the action bar shows the pack size.
+## Version 1.7 (en desarrollo): ecosistema de lobos
+### Etapa 1: manadas y comportamientos (`pack/`)
+- **Manadas** de cualquier `Wolf` (vanilla, Wild Wolf, Spirit Wolf): los lobos sueltos cercanos (16 bloques) forman manadas de hasta 20. Los lobos domesticados solo se agrupan con los del mismo dueño. Se guardan con el mundo (`WolfPackData`, SavedData por dimensión).
+- **Individualidad:** las 30 personalidades existentes se traducen a 5 rasgos (sociabilidad, descanso, vagabundeo, voz, valentía) en `WolfTraits`. Los muy solitarios (solitary, independent) nunca se unen a una manada.
+- **Comportamientos (manadas salvajes):** sentarse (`PackRestGoal` ligero), descansar en un lugar resguardado (`PackRestGoal` profundo, más probable de noche, junto a su compañero), deambular por el territorio (`PackWanderGoal`), comunicarse (aullidos y respuestas, los demás acuden al llamado) y proteger (si hieren a un miembro, los valientes cercanos atacan al agresor; no ataca al dueño ni con Paz).
+- **Relaciones:** cada lobo tiene un compañero (el que más tiempo pasa cerca); lo sigue y descansa a su lado.
+- **Rendimiento:** un solo pase por segundo por dimensión, sin buscar entidades en el mundo; la protección es por evento.
+- `/wolfpack` (op) lista las manadas de la dimensión, útil para probar.
+
+### Etapa 2 + órdenes para lobos domesticados
+- **Necesidades** (`WolfNeeds`): hambre, sed, energía y compañía (0-100) guardadas en el propio lobo; la salud es la real. Se actualizan cada 10 s por lobo, escalonado. Bien cuidado se cura; con hambre o sed a 0 se debilita (sin morir solo por eso).
+- **Comportamiento según necesidades:** sed baja -> busca agua y bebe (`SeekWaterGoal`); hambre -> carne en el suelo o caza (`SeekFoodGoal`, los lobos que cazan reparten con la manada); cansado -> se sienta a descansar (`PackRestGoal`); herido grave (<=30%) -> huye del agresor y se recupera sentado (`RecoverGoal`).
+- **Alerta:** al quedar gravemente herido, el dueño recibe «¡Un miembro de tu manada necesita ayuda!» con coordenadas; los lobos protectores acuden y los salvajes responden al llamado.
+- **Órdenes** (`WolfOrder`): `follow`, `stay`, `protect` (ataca lo que amenaza al dueño o a la manada), `wander` (vive alrededor de su casa: deambula, se sienta, bebe, busca comida) y `return` (vuelve a su casa y luego deambula). Comandos provisionales hasta la interfaz: `/wolforder <orden>` y `/wolfstatus`.
+- Dar carne a un lobo propio con hambre ahora también sacia su hambre.
+
+### Etapa 3: interfaz del lobo domesticado
+- **Clic derecho con la mano vacía** sobre tu lobo abre su menú (mismo estilo que el de los aldeanos): nombre, manada, orden actual, barras de salud, hambre, sed, energía y compañía, y botones Seguirme / Sentarse / Proteger / Deambular / Volver a casa. Los botones envían la orden al servidor (`WolfOrderPacket`), que la valida y devuelve los datos frescos; los números se refrescan cada segundo.
+- **Shift + clic derecho** conserva el comportamiento vanilla (sentar/levantar) y, en forma de lobo, el hablar con lobos.
+- `/wolforder` y `/wolfstatus` siguen disponibles. Protocolo de red subido a "3".
 
 ## Build
 1. Install JDK 17.
@@ -88,32 +104,24 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - `generate_textures.py` regenerates the wolf coats, eyes, soup and effect icons. Brooch, flower and panorama come from your own art.
 - In wolf form the player hitbox is 0.6 x 0.7 (lower than a vanilla wolf), with a matching camera height.
 
-## Integrated update: advanced packs and Book of the Moon
-- Advanced pack AI: autonomous pack formation, up to 20 members, leader following, protection, resting, wandering and communication.
-- Personality-driven traits influence sociability, rest, wandering, vocalization and courage; solitary personalities can remain independent.
-- Packmates can develop preferred companions and rest/follow near them.
-- `/wolfpack` (op) lists the packs in the current dimension.
-- Wolf-form chat: nearby wolves and wolfwalkers can answer in their own personalities; dialogue avoids repeating the previous line.
-- The Book of the Moon is craftable with a bone and a book, and opens a multi-page guide.
-- Pan de Pascua is a placeable cake-like block with six slices; the baker can bake and drop fresh batches during the day.
-- Latin-American Spanish language files are included for the added dialogue and book content.
+## Version 1.6: talking, baking and faces
+- **Wolf-form players talk to wolves "normally".** With an empty hand: right-click a calm wild wolf (it becomes your friend and greets you),
+  right-click a wolf that is not yours (angry, or tamed by someone else) to talk, or sneak + right-click any wolf, including your own.
+  This works with vanilla wolves, wild wolves, spirit wolves and wolfwalker villagers.
+- **Chat:** when you write in the chat in wolf form, the 2 closest wolves / wolfwalkers within 16 blocks answer in their own personality
+  (short delay, 3 s cooldown). In human form nobody answers.
+- **Personalities:** wolves and wolf-form villagers use the 30 wolf personalities, villagers in human form use the 40 human ones. Each villager has one of each
+  and alternates between them when it changes form (night = wolf personality, day = human personality). New villagers avoid the personalities their neighbours already have.
+- **Dialogues:** every personality now has 8 lines (6 for anybody, 2 for a wolf-form player) and never repeats the same line twice in a row.
+  Lines live in `dialogue_extra.py` + `generate_dialogues.py`; run `python3 generate_dialogues.py` to rewrite the language files.
+  Latin-American Spanish (es_cl, es_mx, es_ar, es_uy, es_ve, es_ec) now has its own copy, because Minecraft only falls back to English.
+- **The Baker really bakes:** by day, every minute he takes a batch out of the oven: 2-3 loaves of Bread, and a whole Pan de Pascua every second batch
+  (dropped next to him; he stops when 8 loaves are lying around). The first batch comes out at sunrise. His trades are restocked too.
+- **Villager faces and hats:** eyes and brows moved down (eyes now level with the top of the nose, with a forehead above), beards and face paint start below the eyes,
+  the straw hat and the baker's cap got a proper weave / pleats. `python3 generate_villager_skins.py` redraws all skins.
+- **Pan de Pascua is now a cake-like block:** the whole loaf (6 slices) is ONE item that takes one slot (stack of 1, like a cake). Place it and right-click to eat one slice
+  (2 hunger + short Regeneration); the 6th slice removes it. Recipe gives 1 loaf; the baker sells 1 loaf for 2 emeralds. `generate_pan_de_pascua.py` redraws the textures.
+- **The Book of the Moon** (guide book): craft with a bone + a book (shapeless). Right-click to read 11 pages about the brooch, wolf form, the pack, howl, talking, personalities, the village, the baker and the recipes. Pages are the language keys `book.wolfwalkers.moon.N`.
 
-## Build
-1. Install JDK 17.
-2. This repo has no Gradle wrapper. Download the Forge 1.20.1 MDK (47.x) from files.minecraftforge.net and copy
-   `gradlew`, `gradlew.bat` and the `gradle/` folder into this directory (or run `gradle wrapper` if you have Gradle).
-3. `./gradlew runClient` to test, `./gradlew build` for the jar in `build/libs/`.
-
-## Notes
-- "Wolfwood" is not a standalone biome: that needs TerraBlender. Instead, a biome tag
-  (`data/wolfwalkers/tags/worldgen/biome/wolfwood_biomes.json`) adds the flowers and wolves to forests and taigas.
-- `generate_textures.py` regenerates the wolf coats, eyes, soup and effect icons. Brooch, flower and panorama come from your own art.
-- In wolf form the player hitbox is 0.6 x 0.7 (lower than a vanilla wolf), with a matching camera height.
-
-> Integration note: the earlier `wolfpack` manager from 1.7 was replaced by the more complete `pack` system from the manadas archive. The old manager was removed to prevent duplicate pack tracking and event handling. The 1.7.0 mod version is retained as the base version label; this combined source should be treated as a development build until tested in-game.
-
-## Music discs (ambient music)
-- Three jukebox discs: `music_disc_stones_beneath_the_brook`, `music_disc_tales_by_the_hearth`, `music_disc_breath_of_the_ancient_grove`.
-- Audio: `assets/wolfwalkers/sounds/records/*.ogg` (Ogg Vorbis, converted from the original MP3s), declared in `sounds.json` with `stream: true`.
-- Code: `registry/ModSounds.java` (sound events) and three `RecordItem`s in `ModItems.java`, also shown in the creative tab.
-- Survival: added to `minecraft:music_discs` and `minecraft:creeper_drop_music_discs`, so creepers killed by skeletons can drop them.
+## Créditos
+Wolfwalkers Mod, creado por **Tobal Studio**. Licencia: MIT.
