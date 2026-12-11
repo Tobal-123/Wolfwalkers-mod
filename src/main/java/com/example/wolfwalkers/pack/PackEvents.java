@@ -82,6 +82,9 @@ public class PackEvents {
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity().level() instanceof ServerLevel level) {
             if (event.getEntity() instanceof Wolf wolf) {
+                if (wolf.isTame() && wolf.getOwnerUUID() != null) {
+                    WolfPackData.get(level).recordFallen(wolf.getOwnerUUID(), wolf);   // the totem can call it back
+                }
                 WolfPackData.get(level).removeMember(wolf.getUUID());
             }
             // a successful hunt feeds the hunter, and shares with the pack

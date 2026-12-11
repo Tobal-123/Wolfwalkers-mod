@@ -1,23 +1,26 @@
 package com.example.wolfwalkers.pack;
 
+import com.example.wolfwalkers.pack.WaterFinder.Spot;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.Wolf;
-import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
 
-/** A thirsty wolf walks to nearby water and drinks. Tamed wolves only do it on their own when allowed (see WolfOrder). */
+/**
+ * A wolf that is thirsty walks to water and drinks. A wolf that merely passes close to water and is a bit
+ * thirsty also takes the chance. While drinking it faces the water, lowers its head and laps (head bobbing,
+ * little splashes and sounds). Tamed wolves only do it on their own when their order allows it.
+ */
 final class SeekWaterGoal extends Goal {
+    private static final int DRINK_TICKS = 120;
     private final Wolf wolf;
-    @Nullable private BlockPos water, stand;
+    @Nullable private Spot spot;
     private long cooldownUntil;
     private int running, drinkTicks;
 
@@ -26,79 +29,84 @@ final class SeekWaterGoal extends Goal {
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
-    private int threshold() {
-        if (!wolf.isTame()) return WolfNeeds.LOW;
-        return switch (WolfOrder.of(wolf)) {
-            case WANDER, RETURN -> WolfNeeds.LOW;
-            case STAY -> -1;
-            default -> WolfNeeds.CRITICAL;     // following wolves only break away when desperate
-        };
+    /** Search radius if the wolf should look for water now, or 0 if not. */
+    private int searchRadius() {
+        int thirst = WolfNeeds.thirst(wolf);
+        if (!wolf.isTame()) {
+            return thirst < WolfNeeds.LOW ? 16 : thirst < 65 ? 6 : 0;          // urgent: far; passing by: close
+        }
+        switch (WolfOrder.of(wolf)) {
+            case WANDER, RETURN:
+                return thirst < WolfNeeds.LOW ? 16 : thirst < 65 ? 6 : 0;
+            case STAY:
+                return 0;
+            default: {                                                           // following its owner
+                if (thirst < WolfNeeds.CRITICAL) return 16;
+                var owner = wolf.getOwner();
+                return thirst < 60 && owner != null && wolf.distanceToSqr(owner) < 64.0D ? 4 : 0;
+            }
+        }
     }
 
     @Override
     public boolean canUse() {
         long now = wolf.level().getGameTime();
         if (now < cooldownUntil || wolf.isInWaterOrBubble() || wolf.getTarget() != null || wolf.isInSittingPose()) return false;
-        if (WolfNeeds.thirst(wolf) >= threshold()) return false;
-        cooldownUntil = now + 100;                       // searching costs a little: at most every 5 seconds
-        Level level = wolf.level();
-        for (int i = 0; i < 24; i++) {
-            BlockPos p = wolf.blockPosition().offset(wolf.getRandom().nextInt(25) - 12,
-                    wolf.getRandom().nextInt(9) - 4, wolf.getRandom().nextInt(25) - 12);
-            if (!level.hasChunkAt(p) || !level.getFluidState(p).is(FluidTags.WATER)) continue;
-            if (!level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()) continue;
-            for (Direction d : Direction.Plane.HORIZONTAL) {
-                BlockPos s = p.relative(d);
-                if (level.getBlockState(s.below()).isFaceSturdy(level, s.below(), Direction.UP)
-                        && level.getBlockState(s).getCollisionShape(level, s).isEmpty()
-                        && level.getFluidState(s).isEmpty()) {
-                    water = p;
-                    stand = s;
-                    return true;
-                }
-            }
-        }
-        return false;
+        int radius = searchRadius();
+        if (radius == 0) return false;
+        cooldownUntil = now + (radius > 6 ? 100 : 200);          // a search costs a little: not more than every 5-10 s
+        spot = WaterFinder.find(wolf, radius);
+        if (spot == null) return false;
+        // only go if there is a way there
+        return wolf.getNavigation().createPath(spot.stand(), 1) != null;
     }
 
     @Override
     public void start() {
         running = 0;
         drinkTicks = 0;
-        if (stand == null || !wolf.getNavigation().moveTo(stand.getX() + 0.5D, stand.getY(), stand.getZ() + 0.5D, 1.0D)) {
-            stand = null;
+        if (spot != null) {
+            BlockPos s = spot.stand();
+            if (!wolf.getNavigation().moveTo(s.getX() + 0.5D, s.getY(), s.getZ() + 0.5D, 1.0D)) spot = null;
         }
+    }
+
+    private boolean atWater() {
+        return spot != null && wolf.distanceToSqr(spot.stand().getX() + 0.5D, spot.stand().getY(), spot.stand().getZ() + 0.5D) < 2.25D;
     }
 
     @Override
     public boolean canContinueToUse() {
-        if (stand == null || water == null || wolf.getTarget() != null || ++running > 600) return false;
-        if (threshold() < 0) return false;
-        return WolfNeeds.thirst(wolf) < 95 && (drinkTicks > 0 || !wolf.getNavigation().isDone()
-                || wolf.distanceToSqr(water.getX() + 0.5D, water.getY(), water.getZ() + 0.5D) < 6.0D);
+        if (spot == null || wolf.getTarget() != null || ++running > 600) return false;
+        if (searchRadius() == 0 && drinkTicks == 0) return false;
+        if (drinkTicks > 0) return WolfNeeds.thirst(wolf) < 98 && drinkTicks < DRINK_TICKS;
+        return !wolf.getNavigation().isDone() || atWater();
     }
 
     @Override
     public void tick() {
-        if (water == null || !(wolf.level() instanceof ServerLevel level)) return;
-        if (wolf.distanceToSqr(water.getX() + 0.5D, water.getY(), water.getZ() + 0.5D) < 6.0D) {
-            wolf.getNavigation().stop();
-            wolf.getLookControl().setLookAt(water.getX() + 0.5D, water.getY(), water.getZ() + 0.5D);
-            drinkTicks++;
-            if (drinkTicks % 10 == 0) {
-                WolfNeeds.addThirst(wolf, 12.0F);
-                level.playSound(null, wolf.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.NEUTRAL, 0.5F, 1.2F);
-                level.sendParticles(ParticleTypes.SPLASH, water.getX() + 0.5D, water.getY() + 0.9D, water.getZ() + 0.5D,
-                        4, 0.2D, 0.0D, 0.2D, 0.02D);
-            }
+        if (spot == null || !(wolf.level() instanceof ServerLevel level)) return;
+        BlockPos water = spot.water();
+        if (!atWater()) return;
+        wolf.getNavigation().stop();
+        drinkTicks++;
+        // head animation: the look target moves down to the water and up again, so the head dips and laps
+        boolean dip = (drinkTicks / 6) % 2 == 0;
+        wolf.getLookControl().setLookAt(water.getX() + 0.5D, water.getY() + (dip ? 0.35D : 1.1D), water.getZ() + 0.5D, 40.0F, 90.0F);
+        if (drinkTicks % 12 == 3) {                                  // one lap
+            WolfNeeds.addThirst(wolf, 11.0F);
+            level.playSound(null, wolf.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.NEUTRAL, 0.35F,
+                    1.3F + wolf.getRandom().nextFloat() * 0.3F);
+            level.sendParticles(ParticleTypes.SPLASH, water.getX() + 0.5D, water.getY() + 0.95D, water.getZ() + 0.5D,
+                    5, 0.15D, 0.0D, 0.15D, 0.02D);
         }
     }
 
     @Override
     public void stop() {
+        if (spot != null && drinkTicks > 0) WaterFinder.remember(wolf, spot.water());
         wolf.getNavigation().stop();
-        water = null;
-        stand = null;
-        cooldownUntil = wolf.level().getGameTime() + (WolfNeeds.thirst(wolf) >= 95 ? 200 : 100);
+        spot = null;
+        cooldownUntil = wolf.level().getGameTime() + (WolfNeeds.thirst(wolf) >= 95 ? 300 : 100);
     }
 }

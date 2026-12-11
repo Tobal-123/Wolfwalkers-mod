@@ -59,6 +59,33 @@ public class WolfPackData extends SavedData {
         public Collection<Wolf> loadedWolves() { return loaded.values(); }
     }
 
+    /**
+     * Totem progress of one player: which powers were claimed, when the last wolf was called back, and the wolves
+     * that fell (their saved data, newest last). Kept per player, so breaking and re-placing a totem changes nothing.
+     */
+    public static final class Progress {
+        public int claimed;                    // bit i = power i claimed
+        public long lastRevive = -1;           // game time, -1 = never
+        public final List<CompoundTag> fallen = new ArrayList<>();
+    }
+    public static final int MAX_FALLEN = 5;
+
+    private final Map<UUID, Progress> progress = new HashMap<>();
+
+    public Progress progressOf(UUID owner) {
+        return progress.computeIfAbsent(owner, k -> new Progress());
+    }
+
+    /** A tamed wolf died: keep what is needed to call it back to the totem. */
+    public void recordFallen(UUID owner, Wolf wolf) {
+        CompoundTag tag = new CompoundTag();
+        if (!wolf.save(tag)) return;
+        Progress p = progressOf(owner);
+        p.fallen.add(tag);
+        while (p.fallen.size() > MAX_FALLEN) p.fallen.remove(0);
+        setDirty();
+    }
+
     private final Map<UUID, Pack> packs = new HashMap<>();
     private final Map<UUID, UUID> packOfWolf = new HashMap<>();
     /** Loaded wolves that belong to no pack (yet). Runtime only. */
@@ -182,6 +209,17 @@ public class WolfPackData extends SavedData {
             }
             if (!pack.members.isEmpty()) data.packs.put(pack.id, pack);
         }
+        ListTag prog = tag.getList("Progress", Tag.TAG_COMPOUND);
+        for (int i = 0; i < prog.size(); i++) {
+            CompoundTag t = prog.getCompound(i);
+            if (!t.hasUUID("Owner")) continue;
+            Progress p = new Progress();
+            p.claimed = t.getInt("Claimed");
+            p.lastRevive = t.contains("LastRevive") ? t.getLong("LastRevive") : -1;
+            ListTag fallen = t.getList("Fallen", Tag.TAG_COMPOUND);
+            for (int j = 0; j < fallen.size(); j++) p.fallen.add(fallen.getCompound(j));
+            data.progress.put(t.getUUID("Owner"), p);
+        }
         return data;
     }
 
@@ -207,6 +245,18 @@ public class WolfPackData extends SavedData {
             list.add(p);
         }
         tag.put("Packs", list);
+        ListTag prog = new ListTag();
+        for (Map.Entry<UUID, Progress> e : progress.entrySet()) {
+            CompoundTag t = new CompoundTag();
+            t.putUUID("Owner", e.getKey());
+            t.putInt("Claimed", e.getValue().claimed);
+            t.putLong("LastRevive", e.getValue().lastRevive);
+            ListTag fallen = new ListTag();
+            fallen.addAll(e.getValue().fallen);
+            t.put("Fallen", fallen);
+            prog.add(t);
+        }
+        tag.put("Progress", prog);
         return tag;
     }
 }

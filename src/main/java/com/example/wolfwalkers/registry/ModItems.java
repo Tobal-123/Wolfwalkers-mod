@@ -50,6 +50,9 @@ public class ModItems {
     public static final RegistryObject<Item> PAN_DE_PASCUA = ITEMS.register("pan_de_pascua",
             () -> new BlockItem(ModBlocks.PAN_DE_PASCUA.get(), new Item.Properties().stacksTo(1)));
 
+    public static final RegistryObject<Item> PACK_TOTEM = ITEMS.register("pack_totem",
+            () -> new BlockItem(ModBlocks.PACK_TOTEM.get(), new Item.Properties().rarity(Rarity.RARE)));
+
     /** Guide book. Craft: bone + book. */
     public static final RegistryObject<Item> MOON_BOOK = ITEMS.register("moon_book",
             () -> new MoonBookItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));

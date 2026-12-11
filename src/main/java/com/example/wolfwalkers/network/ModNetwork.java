@@ -6,7 +6,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModNetwork {
-    private static final String PROTOCOL = "3";
+    private static final String PROTOCOL = "4";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(WolfwalkersMod.MODID, "main"),
@@ -18,5 +18,7 @@ public class ModNetwork {
         CHANNEL.registerMessage(2, NpcActionPacket.class, NpcActionPacket::encode, NpcActionPacket::decode, NpcActionPacket::handle);
         CHANNEL.registerMessage(3, WolfOrderPacket.class, WolfOrderPacket::encode, WolfOrderPacket::decode, WolfOrderPacket::handle);
         CHANNEL.registerMessage(4, WolfMenuDataPacket.class, WolfMenuDataPacket::encode, WolfMenuDataPacket::decode, WolfMenuDataPacket::handle);
+        CHANNEL.registerMessage(5, TotemActionPacket.class, TotemActionPacket::encode, TotemActionPacket::decode, TotemActionPacket::handle);
+        CHANNEL.registerMessage(6, TotemDataPacket.class, TotemDataPacket::encode, TotemDataPacket::decode, TotemDataPacket::handle);
     }
 }

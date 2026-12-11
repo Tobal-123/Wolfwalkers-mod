@@ -14,6 +14,7 @@ public class WolfwalkersMod {
     public WolfwalkersMod() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ModBlocks.BLOCKS.register(bus);
+        com.example.wolfwalkers.registry.ModBlockEntities.TYPES.register(bus);
         ModEffects.EFFECTS.register(bus);
         ModEntities.ENTITIES.register(bus);
         ModItems.ITEMS.register(bus);

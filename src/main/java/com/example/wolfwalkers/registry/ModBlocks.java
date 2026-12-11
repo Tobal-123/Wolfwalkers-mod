@@ -23,6 +23,11 @@ public class ModBlocks {
                             .lightLevel(state -> 9)
                             .sound(SoundType.GRASS)));
 
+    /** The Pack Totem: ceremonial pillar, centre of the pack's progression. */
+    public static final RegistryObject<Block> PACK_TOTEM = BLOCKS.register("pack_totem",
+            () -> new com.example.wolfwalkers.totem.PackTotemBlock(BlockBehaviour.Properties.copy(Blocks.MOSSY_STONE_BRICKS)
+                    .strength(3.0F, 1200.0F).lightLevel(state -> 6).noOcclusion()));
+
     /** The Christmas fruit bread, placed like a cake with 6 slices. */
     public static final RegistryObject<Block> PAN_DE_PASCUA = BLOCKS.register("pan_de_pascua",
             () -> new PanDePascuaBlock(BlockBehaviour.Properties.copy(Blocks.CAKE)));
