@@ -1,0 +1,57 @@
+package com.example.wolfwalkers.network;
+
+import com.example.wolfwalkers.pack.WolfOrder;
+import com.example.wolfwalkers.pack.WolfPackData;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.PacketDistributor;
+
+import java.util.function.Supplier;
+
+/** Client -> server: an order picked in the wolf menu (order = -1 only asks for fresh data). */
+public class WolfOrderPacket {
+    private final int entityId;
+    private final int order;
+
+    public WolfOrderPacket(int entityId, int order) {
+        this.entityId = entityId;
+        this.order = order;
+    }
+
+    public static void encode(WolfOrderPacket m, FriendlyByteBuf buf) {
+        buf.writeVarInt(m.entityId);
+        buf.writeByte(m.order);
+    }
+
+    public static WolfOrderPacket decode(FriendlyByteBuf buf) {
+        return new WolfOrderPacket(buf.readVarInt(), buf.readByte());
+    }
+
+    public static void handle(WolfOrderPacket msg, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> {
+            ServerPlayer player = ctx.get().getSender();
+            if (player == null) return;
+            Entity e = player.level().getEntity(msg.entityId);
+            // the server re-checks everything: it exists, it is a wolf, it is the sender's, and it is close
+            if (!(e instanceof Wolf wolf) || !wolf.isAlive() || !wolf.isOwnedBy(player) || player.distanceToSqr(wolf) > 64.0D) return;
+            WolfPackData.Pack pack = WolfPackData.get(player.serverLevel()).packOf(wolf.getUUID());
+
+            if (msg.order >= 0 && msg.order < WolfOrder.values().length) {
+                WolfOrder order = WolfOrder.values()[msg.order];
+                if (order == WolfOrder.RETURN && !WolfOrder.hasHome(wolf)) {
+                    if (pack != null) WolfOrder.setHome(wolf, pack.territory);   // no home yet: the pack territory
+                    else return;
+                }
+                WolfOrder.apply(wolf, order);
+                player.displayClientMessage(Component.translatable("message.wolfwalkers.order." + order.name().toLowerCase(),
+                        wolf.getDisplayName()), true);
+            }
+            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), WolfMenuDataPacket.of(wolf, pack));
+        });
+        ctx.get().setPacketHandled(true);
+    }
+}

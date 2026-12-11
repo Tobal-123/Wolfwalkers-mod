@@ -50,6 +50,9 @@ public final class PackBrain {
             if (w.isRemoved()) data.dropLoose(w.getUUID());
         }
         if (now % 100 == 0) formPacks(data);
+        for (Wolf w : data.looseWolves()) {
+            if (!w.isRemoved() && w.isAlive()) WolfNeeds.maybeUpdate(w, null, now);
+        }
         for (Pack pack : data.packs()) {
             tickPack(level, data, pack, now);
         }
@@ -62,7 +65,15 @@ public final class PackBrain {
     /** Loose wolves look for a nearby pack to join, or for another loose wolf to start one with. No world searches. */
     private static void formPacks(WolfPackData data) {
         for (Wolf w : data.looseWolves()) {
-            if (!eligible(w) || data.isPacked(w.getUUID())) continue;
+            if (w.isRemoved() || !w.isAlive() || data.isPacked(w.getUUID())) continue;
+            UUID owner = w.getOwnerUUID();
+            if (owner != null) {                       // tamed wolves always belong to their owner's pack
+                Pack own = data.packOfOwner(owner);
+                if (own == null) data.createSolo(w);
+                else if (own.size() < WolfPackData.MAX_MEMBERS) data.join(own, w);
+                continue;
+            }
+            if (!eligible(w)) continue;
             Pack best = null;
             double bestD = JOIN_RADIUS * JOIN_RADIUS;
             for (Pack p : data.packs()) {
@@ -100,6 +111,7 @@ public final class PackBrain {
         }
         for (Wolf w : misfits) data.detach(w);
         if (pack.loaded.isEmpty()) return;
+        for (Wolf w : pack.loaded.values()) WolfNeeds.maybeUpdate(w, pack, now);
 
         RandomSource rnd = level.getRandom();
         double cx = 0, cy = 0, cz = 0;
@@ -292,6 +304,43 @@ public final class PackBrain {
             return pack.destination.offset((h & 7) - 3, 0, ((h >> 3) & 7) - 3);
         }
         return null;
+    }
+
+    // ------------------------------------------------------------------ alert: a packmate is gravely wounded
+    /** Called when a wolf drops below the wounded threshold. Tells the player and calls the pack. */
+    public static void alertWounded(ServerLevel level, Wolf wolf) {
+        long now = level.getGameTime();
+        var data = wolf.getPersistentData();
+        if (now - data.getLong("WwAlert") < 600 && data.contains("WwAlert")) return;   // no spam
+        data.putLong("WwAlert", now);
+
+        net.minecraft.network.chat.Component msg = net.minecraft.network.chat.Component.translatable(
+                        "message.wolfwalkers.pack.help", wolf.getDisplayName(),
+                        wolf.getBlockX(), wolf.getBlockY(), wolf.getBlockZ())
+                .withStyle(net.minecraft.ChatFormatting.RED);
+        if (wolf.isTame()) {
+            if (wolf.getOwner() instanceof net.minecraft.server.level.ServerPlayer owner) {
+                owner.sendSystemMessage(msg);
+                owner.playNotifySound(SoundEvents.WOLF_WHINE, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            }
+        } else {
+            for (net.minecraft.server.level.ServerPlayer p : level.players()) {     // only wolf-kin understand wild wolves
+                if (ModEffects.isWolf(p) && p.distanceToSqr(wolf) < 32 * 32) p.sendSystemMessage(msg);
+            }
+        }
+        level.playSound(null, wolf.blockPosition(), SoundEvents.WOLF_WHINE, SoundSource.NEUTRAL, 1.0F, 0.9F);
+
+        Pack pack = WolfPackData.get(level).packOf(wolf.getUUID());
+        if (pack == null) return;
+        pack.callPos = wolf.blockPosition();                // wild packmates answer the call (see wanderTarget)
+        pack.callUntil = now + 300;
+        for (Wolf ally : pack.loaded.values()) {            // protectors run to the wounded one
+            if (ally == wolf || !ally.isAlive() || ally.distanceToSqr(wolf) > HEARING * HEARING) continue;
+            if (ally.isTame() && WolfOrder.of(ally) == WolfOrder.PROTECT && ally.getTarget() == null
+                    && ally.distanceToSqr(wolf) > 25.0D) {
+                ally.getNavigation().moveTo(wolf, 1.2D);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ protection (event driven, no polling)

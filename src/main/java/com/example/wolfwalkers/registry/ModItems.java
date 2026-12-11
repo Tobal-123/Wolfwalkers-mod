@@ -10,7 +10,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.RecordItem;
 import net.minecraft.world.item.Rarity;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
@@ -60,17 +59,4 @@ public class ModItems {
 
     public static final RegistryObject<Item> WOLFWALKER_SPAWN_EGG = ITEMS.register("wolfwalker_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.WOLFWALKER, 0x7A5A3A, 0xB8E0FF, new Item.Properties()));
-
-    // ---- Ambient music discs (jukebox). Length is in ticks (seconds * 20, rounded up). ----
-    public static final RegistryObject<Item> DISC_STONES_BENEATH_THE_BROOK = ITEMS.register("music_disc_stones_beneath_the_brook",
-            () -> new RecordItem(1, ModSounds.DISC_STONES_BENEATH_THE_BROOK,
-                    new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 3151));
-
-    public static final RegistryObject<Item> DISC_TALES_BY_THE_HEARTH = ITEMS.register("music_disc_tales_by_the_hearth",
-            () -> new RecordItem(2, ModSounds.DISC_TALES_BY_THE_HEARTH,
-                    new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 3562));
-
-    public static final RegistryObject<Item> DISC_BREATH_OF_THE_ANCIENT_GROVE = ITEMS.register("music_disc_breath_of_the_ancient_grove",
-            () -> new RecordItem(3, ModSounds.DISC_BREATH_OF_THE_ANCIENT_GROVE,
-                    new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 3185));
 }

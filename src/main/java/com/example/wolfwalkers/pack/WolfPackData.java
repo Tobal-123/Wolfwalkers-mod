@@ -76,6 +76,15 @@ public class WolfPackData extends SavedData {
     }
 
     public List<Pack> packs() { return new ArrayList<>(packs.values()); }
+
+    /** The pack that belongs to a player (all of that player's tamed wolves), if any. */
+    @Nullable
+    public Pack packOfOwner(UUID owner) {
+        for (Pack p : packs.values()) {
+            if (owner.equals(p.owner)) return p;
+        }
+        return null;
+    }
     Collection<Wolf> looseWolves() { return new ArrayList<>(loose.values()); }
     public int looseCount() { return loose.size(); }
     public boolean isIdle() { return packs.isEmpty() && loose.isEmpty(); }
@@ -107,6 +116,13 @@ public class WolfPackData extends SavedData {
         packs.put(pack.id, pack);
         join(pack, a);
         join(pack, b);
+        return pack;
+    }
+
+    Pack createSolo(Wolf wolf) {
+        Pack pack = new Pack(UUID.randomUUID(), wolf.getOwnerUUID(), wolf.blockPosition());
+        packs.put(pack.id, pack);
+        join(pack, wolf);
         return pack;
     }
 
