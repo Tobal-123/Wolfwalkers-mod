@@ -14,7 +14,9 @@ private BlockPos findBed(ServerLevel level, long now) {
         }
 
         UUID claimed = data().bedClaimant(p, now);
-        if (claimed != null && !claimed.equals(wolf.getUUID())) continue;
+        if (claimed != null && !claimed.equals(wolf.getUUID())) {
+            continue;
+        }
 
         double d = p.distSqr(origin);
 
