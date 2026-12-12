@@ -70,8 +70,10 @@ public class WolfOrderPacket {
             } else if (msg.order >= 0 && msg.order < WolfOrder.values().length) {
                 WolfOrder order = WolfOrder.values()[msg.order];
                 if (order == WolfOrder.RETURN && !WolfOrder.hasHome(wolf)) {
-                    if (pack != null) WolfOrder.setHome(wolf, pack.territory);   // no home yet: the pack territory
-                    else return;
+                    // no totem, no home: the owner's house is not a home, only a Totem of Wisdom is
+                    player.displayClientMessage(Component.translatable("message.wolfwalkers.order.no_home", wolf.getDisplayName()), true);
+                    ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), WolfMenuDataPacket.of(wolf, pack));
+                    return;
                 }
                 WolfOrder.apply(wolf, order);
                 player.displayClientMessage(Component.translatable("message.wolfwalkers.order." + order.name().toLowerCase(),

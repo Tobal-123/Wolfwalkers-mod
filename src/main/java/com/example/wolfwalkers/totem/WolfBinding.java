@@ -33,24 +33,34 @@ public final class WolfBinding {
         CompoundTag t = wolf.getPersistentData();
         t.putLong(POS, totem.asLong());
         t.putString(DIM, level.dimension().location().toString());
-        WolfOrder.setHome(wolf, homeSpot(level, totem));            // the totem is now its home
+        WolfOrder.clearHome(wolf);          // no loose spot (the owner's house...): from now on the totem itself is its home
         snapshot(level, wolf);
     }
 
     public static void unbind(ServerLevel level, Wolf wolf) {
         wolf.getPersistentData().remove(POS);
         wolf.getPersistentData().remove(DIM);
+        WolfOrder.clearHome(wolf);
         if (wolf.getOwnerUUID() != null) WolfPackData.get(level).progressOf(wolf.getOwnerUUID()).bound.remove(wolf.getUUID());
         WolfPackData.get(level).setDirty();
     }
 
-    /** A free place next to the totem where a wolf can stand. */
-    public static BlockPos homeSpot(Level level, BlockPos totem) {
+    /**
+     * A free place next to the totem where a wolf can stand. It looks in three dimensions (up to 3 blocks around and
+     * 2 above or below the totem's own level), so it works for a totem in a cave, on a ledge or up a tree.
+     * Only call it when the totem's chunk is loaded.
+     */
+    public static BlockPos standSpot(Level level, BlockPos totem) {
         for (int r = 1; r <= 3; r++) {
-            for (Direction d : Direction.Plane.HORIZONTAL) {
-                BlockPos p = totem.relative(d, r);
-                if (level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)
-                        && level.getBlockState(p).getCollisionShape(level, p).isEmpty()) return p;
+            for (int dy : new int[]{0, 1, -1, 2, -2}) {
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    BlockPos p = totem.relative(d, r).above(dy);
+                    BlockPos below = p.below();
+                    if (level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
+                            && level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+                            && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+                            && level.getFluidState(p).isEmpty()) return p;
+                }
             }
         }
         return totem.above();
@@ -71,6 +81,9 @@ public final class WolfBinding {
         b.company = WolfNeeds.company(wolf);
         b.totem = totem.asLong();
         b.seen = level.getGameTime();
+        b.x = wolf.getBlockX();
+        b.y = wolf.getBlockY();
+        b.z = wolf.getBlockZ();
         data.setDirty();
     }
 }

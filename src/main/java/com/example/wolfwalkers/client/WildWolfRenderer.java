@@ -11,6 +11,7 @@ public class WildWolfRenderer extends WolfRenderer {
     public WildWolfRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.addLayer(new WolfEyesLayer(this));
+        this.addLayer(new WolfArmorLayer(this));
     }
 
     @Override

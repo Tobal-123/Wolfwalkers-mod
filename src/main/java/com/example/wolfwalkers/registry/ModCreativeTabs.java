@@ -2,6 +2,7 @@ package com.example.wolfwalkers.registry;
 
 import com.example.wolfwalkers.WolfwalkersMod;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -30,6 +31,24 @@ public class ModCreativeTabs {
                         out.accept(ModItems.WILD_WOLF_SPAWN_EGG.get());
                         out.accept(ModItems.WOLFWALKER_SPAWN_EGG.get());
                         out.accept(ModItems.SPIRIT_WOLF_SPAWN_EGG.get());
+                        out.accept(guardEgg());
+                        out.accept(ModItems.LEATHER_WOLF_ARMOR.get());
+                        out.accept(ModItems.COPPER_WOLF_ARMOR.get());
+                        out.accept(ModItems.IRON_WOLF_ARMOR.get());
+                        out.accept(ModItems.GOLD_WOLF_ARMOR.get());
+                        out.accept(ModItems.DIAMOND_WOLF_ARMOR.get());
+                        out.accept(ModItems.NETHERITE_WOLF_ARMOR.get());
                     })
                     .build());
+
+    /** A wolfwalker spawn egg that always hatches a guard (the role travels in the egg's EntityTag). */
+    private static ItemStack guardEgg() {
+        ItemStack egg = new ItemStack(ModItems.WOLFWALKER_SPAWN_EGG.get());
+        CompoundTag entity = new CompoundTag();
+        entity.putInt("Role", com.example.wolfwalkers.entity.WolfwalkerRole.GUARD.ordinal());
+        egg.getOrCreateTag().put("EntityTag", entity);
+        egg.setHoverName(Component.translatable("item.wolfwalkers.wolfwalker_guard_spawn_egg")
+                .withStyle(style -> style.withItalic(false)));
+        return egg;
+    }
 }

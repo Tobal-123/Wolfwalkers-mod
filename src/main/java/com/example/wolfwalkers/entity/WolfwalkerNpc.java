@@ -20,12 +20,15 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -41,9 +44,14 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -59,12 +67,19 @@ import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 /**
  * A wild villager. By day it is a person; at night it turns into a wolf (a wolfwalker).
  * You can trade with it, and talk to it (sneak + right-click), in either form, as a human or as a wolf.
+ *
+ * Behaviour:
+ *  - Threatened (a monster close by, or hurt by anybody) it shifts into a wolf to fight, whatever the hour, and
+ *    goes back to being a person some seconds after the danger has passed. Hurt one and the whole village answers.
+ *  - The Shaman heals the wounded around him; the Baker bakes; the Guard fights in both forms with twice the health,
+ *    twice the damage and heavy armor (see applyRoleStats), and wears wolf armor that shows when it turns wolf.
  */
 public class WolfwalkerNpc extends AbstractVillager {
     private static final EntityDataAccessor<Integer> ROLE =
@@ -74,12 +89,24 @@ public class WolfwalkerNpc extends AbstractVillager {
     private static final EntityDimensions WOLF_DIMENSIONS = EntityDimensions.scalable(0.6F, 0.7F);
     private static final UUID WOLF_HEALTH_ID = UUID.fromString("0c8e4f7b-3a21-4d5e-9f60-b2a1d7c3e805");
     private static final UUID WOLF_SPEED_ID = UUID.fromString("5b3f8e1a-2c7d-4a96-b1e0-9d4c6a7f2e11");
+    private static final UUID GUARD_HEALTH_ID = UUID.fromString("7d2c9a40-81b3-4e6f-a5d7-3f0e1b8c4a92");
+    private static final UUID GUARD_DAMAGE_ID = UUID.fromString("e4a61f93-0b7c-4d28-9c35-6a1d8f2e7b40");
+    private static final UUID GUARD_ARMOR_ID = UUID.fromString("2b8f5d17-c690-4a3e-8e41-d7a3c9f06b58");
+    private static final UUID GUARD_TOUGHNESS_ID = UUID.fromString("90c3e7a2-5f14-4b86-b2d9-1e6a4c8f3d70");
+    private static final UUID GUARD_KNOCKBACK_ID = UUID.fromString("f1d84b36-27a9-4c05-83be-5c0e9a7d1f62");
+    /** Health a wolf form adds. */
+    private static final double WOLF_HEALTH_BONUS = 10.0D;
 
     @Nullable
     private BlockPos home;
     /** Two personalities: one used in human form, one in wolf form (see Personalities). -1 = not rolled yet. */
     private int humanPersonality = -1;
     private int wolfPersonality = -1;
+    /** Ticks left of "I am in a fight": keeps the wolf form on during the day. Not saved on purpose. */
+    private int combatTicks = 0;
+    /** The goods are restocked the first dawn after a night as a wolf. */
+    private boolean restockPending = false;
+    private boolean geared = false;
 
     public WolfwalkerNpc(EntityType<? extends AbstractVillager> type, Level level) {
         super(type, level);
@@ -96,11 +123,21 @@ public class WolfwalkerNpc extends AbstractVillager {
                 .add(Attributes.ATTACK_DAMAGE, 4.0D);
     }
 
+    /** A villager that is not ready to fight (a person, not a guard) runs when it is hurt or on fire. */
+    public boolean isFighter() {
+        return this.isWolfForm() || this.getRole() == WolfwalkerRole.GUARD;
+    }
+
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new TradeWithPlayerGoal(this));
-        this.goalSelector.addGoal(1, new PanicGoal(this, 0.55D));
+        this.goalSelector.addGoal(1, new PanicGoal(this, 0.55D) {
+            @Override
+            public boolean canUse() {
+                return !WolfwalkerNpc.this.isFighter() && super.canUse();
+            }
+        });
         this.goalSelector.addGoal(1, new LookAtTradingPlayerGoal(this));
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.3D, true));
         this.goalSelector.addGoal(4, new OpenDoorGoal(this, true));
@@ -109,9 +146,16 @@ public class WolfwalkerNpc extends AbstractVillager {
         this.goalSelector.addGoal(9, new InteractGoal(this, Player.class, 3.0F, 1.0F));
         this.goalSelector.addGoal(10, new LookAtPlayerGoal(this, Mob.class, 8.0F));
         this.goalSelector.addGoal(11, new RandomLookAroundGoal(this));
-        // Only as wolves: defend the village from monsters.
-        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Monster.class, 20, true, false,
-                target -> this.isWolfForm()));
+        // Whoever hurts one of them is answered by all of them (setAlertOthers with no arguments = the whole village).
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
+        // Wolves defend the village from monsters; the guard does it in both forms.
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false, this::shouldAttack));
+    }
+
+    private boolean shouldAttack(LivingEntity target) {
+        if (!(target instanceof Enemy) || target instanceof WolfwalkerNpc) return false;
+        if (this.getRole() == WolfwalkerRole.GUARD) return true;
+        return this.isWolfForm() && !(target instanceof Creeper);   // wolves do not walk into creeper blasts
     }
 
     // ---------------------------------------------------------------- data
@@ -123,7 +167,10 @@ public class WolfwalkerNpc extends AbstractVillager {
     }
 
     public WolfwalkerRole getRole() { return WolfwalkerRole.byId(this.entityData.get(ROLE)); }
-    public void setRole(WolfwalkerRole role) { this.entityData.set(ROLE, role.ordinal()); }
+    public void setRole(WolfwalkerRole role) {
+        this.entityData.set(ROLE, role.ordinal());
+        this.applyRoleStats();
+    }
     public boolean isWolfForm() { return this.entityData.get(WOLF_FORM); }
 
     @Override
@@ -182,6 +229,7 @@ public class WolfwalkerNpc extends AbstractVillager {
         tag.putInt("Role", this.entityData.get(ROLE));
         tag.putBoolean("WolfForm", this.isWolfForm());
         tag.putInt("BakeBatch", this.bakeBatch);
+        tag.putBoolean("GuardGeared", this.geared);
         if (this.home != null) {
             tag.putInt("HomeX", this.home.getX());
             tag.putInt("HomeY", this.home.getY());
@@ -199,7 +247,10 @@ public class WolfwalkerNpc extends AbstractVillager {
             this.entityData.set(ROLE, Math.floorMod(tag.getInt("Role"), WolfwalkerRole.COUNT));
         }
         this.bakeBatch = tag.getInt("BakeBatch");
+        this.geared = tag.getBoolean("GuardGeared");
+        this.applyRoleStats();
         this.applyForm(tag.getBoolean("WolfForm"));
+        this.equipGuardGear();   // a guard made by a spawn egg is loaded from the egg's tag, after finalizeSpawn
         if (tag.contains("HomeX")) {
             this.home = new BlockPos(tag.getInt("HomeX"), tag.getInt("HomeY"), tag.getInt("HomeZ"));
             this.restrictTo(this.home, 28);
@@ -215,12 +266,13 @@ public class WolfwalkerNpc extends AbstractVillager {
         if (tag != null && tag.contains("Role")) {
             this.setRole(WolfwalkerRole.byId(tag.getInt("Role")));   // villagers placed by a structure keep their job
         } else {
-            this.setRole(WolfwalkerRole.byId(this.random.nextInt(WolfwalkerRole.COUNT)));
+            this.setRole(WolfwalkerRole.randomCivilian(this.random));
         }
         this.home = this.blockPosition();
         this.restrictTo(this.home, 28);
         assignPersonalities(level);
         this.applyForm(isNightNow());
+        this.equipGuardGear();
         this.setHealth(this.getMaxHealth());
         return result;
     }
@@ -234,6 +286,47 @@ public class WolfwalkerNpc extends AbstractVillager {
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob mate) {
         return null;
+    }
+
+    // ---------------------------------------------------------------- guard
+    /**
+     * The guard has double the health, double the damage and the armor of a soldier (plus the wolf armor it wears):
+     * 40 health (60 as a wolf) against 20 (30), 8 damage against 4. Other jobs get none of this.
+     */
+    private void applyRoleStats() {
+        boolean guard = this.getRole() == WolfwalkerRole.GUARD;
+        setModifier(Attributes.MAX_HEALTH, GUARD_HEALTH_ID, "Guard health", 1.0D, AttributeModifier.Operation.MULTIPLY_BASE, guard);
+        setModifier(Attributes.ATTACK_DAMAGE, GUARD_DAMAGE_ID, "Guard strength", 1.0D, AttributeModifier.Operation.MULTIPLY_BASE, guard);
+        setModifier(Attributes.ARMOR, GUARD_ARMOR_ID, "Guard armor", 4.0D, AttributeModifier.Operation.ADDITION, guard);
+        setModifier(Attributes.ARMOR_TOUGHNESS, GUARD_TOUGHNESS_ID, "Guard toughness", 2.0D, AttributeModifier.Operation.ADDITION, guard);
+        setModifier(Attributes.KNOCKBACK_RESISTANCE, GUARD_KNOCKBACK_ID, "Guard stance", 0.5D, AttributeModifier.Operation.ADDITION, guard);
+    }
+
+    private void setModifier(Attribute attribute, UUID id, String name, double amount,
+                             AttributeModifier.Operation operation, boolean on) {
+        AttributeInstance instance = this.getAttribute(attribute);
+        if (instance == null) return;
+        boolean has = instance.getModifier(id) != null;
+        if (on && !has) {
+            instance.addPermanentModifier(new AttributeModifier(id, name, amount, operation));
+        } else if (!on && has) {
+            instance.removeModifier(id);
+        }
+    }
+
+    /** Once, when it becomes a guard: wolf armor on its back (shown when it turns wolf) and full health. */
+    private void equipGuardGear() {
+        if (this.geared || this.getRole() != WolfwalkerRole.GUARD) return;
+        this.geared = true;
+        if (this.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
+            float roll = this.random.nextFloat();
+            ItemStack armor = new ItemStack(roll < 0.12F ? ModItems.DIAMOND_WOLF_ARMOR.get()
+                    : roll < 0.40F ? ModItems.GOLD_WOLF_ARMOR.get() : ModItems.IRON_WOLF_ARMOR.get());
+            this.setItemSlot(EquipmentSlot.CHEST, armor);
+            this.setDropChance(EquipmentSlot.CHEST, 0.1F);
+        }
+        this.applyForm(this.isWolfForm());
+        this.setHealth(this.getMaxHealth());
     }
 
     // ---------------------------------------------------------------- night / day
@@ -253,13 +346,14 @@ public class WolfwalkerNpc extends AbstractVillager {
                         0.45D, AttributeModifier.Operation.MULTIPLY_TOTAL));
             }
         }
-        // wolves are tougher: +10 max health (saved with the entity, so a reload does not lose it)
+        // wolves are tougher: +10 max health (saved with the entity, so a reload does not lose it).
+        // A guard's x2 multiplier applies on top of it: (20 + 10) x 2 = 60 as a wolf, 40 as a person.
         AttributeInstance health = this.getAttribute(Attributes.MAX_HEALTH);
         if (health != null) {
             boolean has = health.getModifier(WOLF_HEALTH_ID) != null;
             if (wolf && !has) {
                 health.addPermanentModifier(new AttributeModifier(WOLF_HEALTH_ID, "Wolfwalker health",
-                        10.0D, AttributeModifier.Operation.ADDITION));
+                        WOLF_HEALTH_BONUS, AttributeModifier.Operation.ADDITION));
             } else if (!wolf && has) {
                 health.removeModifier(WOLF_HEALTH_ID);
                 if (this.getHealth() > this.getMaxHealth()) this.setHealth(this.getMaxHealth());
@@ -283,11 +377,14 @@ public class WolfwalkerNpc extends AbstractVillager {
         }
         if (!wolf) {
             this.setTarget(null);
-            for (MerchantOffer offer : this.getOffers()) {
-                offer.resetUses(); // goods are restocked every dawn
-            }
-            if (this.getRole() == WolfwalkerRole.BAKER) {
-                this.bake();   // the first batch of the day comes out with the sunrise
+            if (this.restockPending && !isNightNow()) {
+                this.restockPending = false;
+                for (MerchantOffer offer : this.getOffers()) {
+                    offer.resetUses(); // goods are restocked every dawn (not after every scuffle)
+                }
+                if (this.getRole() == WolfwalkerRole.BAKER) {
+                    this.bake();   // the first batch of the day comes out with the sunrise
+                }
             }
         }
     }
@@ -310,11 +407,57 @@ public class WolfwalkerNpc extends AbstractVillager {
             this.bake();
         }
         if (this.tickCount % 20 == 0 && !this.isTrading()) {
+            if (this.combatTicks > 0) {
+                this.combatTicks = Math.max(0, this.combatTicks - 20);
+            }
+            // danger close by: become a wolf and fight, even at noon
+            if (!this.level().getEntitiesOfClass(Monster.class, this.getBoundingBox().inflate(10.0D, 4.0D, 10.0D),
+                    Monster::isAlive).isEmpty()) {
+                this.combatTicks = Math.max(this.combatTicks, 200);
+            }
             boolean night = isNightNow();
-            if (night != this.isWolfForm()) {
-                this.transform(night);
+            if (night) {
+                this.restockPending = true;
+            }
+            boolean wantWolf = night || this.combatTicks > 0;
+            if (wantWolf != this.isWolfForm()) {
+                this.transform(wantWolf);
             }
         }
+        if (this.getRole() == WolfwalkerRole.SHAMAN && this.tickCount % 100 == 37 && !this.isTrading()
+                && this.getTarget() == null) {
+            this.tendWounded();
+        }
+    }
+
+    /** Being hurt by anybody puts the villager on guard for half a minute. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !this.level().isClientSide && source.getEntity() instanceof LivingEntity) {
+            this.combatTicks = Math.max(this.combatTicks, 600);
+        }
+        return hurt;
+    }
+
+    /** The shaman mends the wounded around him: his neighbours, their villagers, tamed wolves and wolf-form players. */
+    private void tendWounded() {
+        List<LivingEntity> wounded = this.level().getEntitiesOfClass(LivingEntity.class,
+                this.getBoundingBox().inflate(6.0D, 3.0D, 6.0D),
+                e -> e != this && e.isAlive() && e.getHealth() < e.getMaxHealth()
+                        && (e instanceof WolfwalkerNpc || e instanceof Villager
+                        || (e instanceof Wolf wolf && wolf.isTame())
+                        || (e instanceof Player player && ModEffects.isWolf(player))));
+        if (wounded.isEmpty()) return;
+        this.swing(InteractionHand.MAIN_HAND);
+        for (LivingEntity entity : wounded) {
+            entity.heal(2.0F);
+            if (this.level() instanceof ServerLevel server) {
+                server.sendParticles(ParticleTypes.HEART, entity.getX(), entity.getEyeY() + 0.3D, entity.getZ(),
+                        2, 0.25D, 0.15D, 0.25D, 0.0D);
+            }
+        }
+        this.level().playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 0.8F, 1.4F);
     }
 
     // ---------------------------------------------------------------- baking
@@ -474,6 +617,15 @@ public class WolfwalkerNpc extends AbstractVillager {
                 offer(offers, emerald.copy(), new ItemStack(Items.LANTERN), 8);
                 offer(offers, new ItemStack(Items.EMERALD, 3), new ItemStack(Items.NAME_TAG), 4);
                 offer(offers, new ItemStack(Items.EMERALD, 12), new ItemStack(ModItems.SPIRIT_WOLF_SPAWN_EGG.get()), 2);
+            }
+            case GUARD -> {
+                offer(offers, new ItemStack(Items.IRON_INGOT, 6), emerald.copy(), 12);
+                offer(offers, emerald.copy(), new ItemStack(Items.ARROW, 16), 16);
+                offer(offers, new ItemStack(Items.EMERALD, 4), new ItemStack(ModItems.LEATHER_WOLF_ARMOR.get()), 3);
+                offer(offers, new ItemStack(Items.EMERALD, 6), new ItemStack(ModItems.COPPER_WOLF_ARMOR.get()), 3);
+                offer(offers, new ItemStack(Items.EMERALD, 9), new ItemStack(ModItems.IRON_WOLF_ARMOR.get()), 2);
+                offer(offers, new ItemStack(Items.EMERALD, 14), new ItemStack(ModItems.GOLD_WOLF_ARMOR.get()), 2);
+                offer(offers, new ItemStack(Items.EMERALD, 24), new ItemStack(ModItems.DIAMOND_WOLF_ARMOR.get()), 1);
             }
             case BAKER -> {
                 offer(offers, new ItemStack(Items.WHEAT, 12), emerald.copy(), 16);

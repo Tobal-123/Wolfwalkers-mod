@@ -22,7 +22,8 @@ public class TotemDataPacket {
     public final List<WolfInfo> bound;
 
     /** One wolf bound to this totem, as last seen (percentages 0-100). */
-    public record WolfInfo(String name, int health, int hunger, int thirst, int energy, int company, boolean near) { }
+    public record WolfInfo(String name, int health, int hunger, int thirst, int energy, int company,
+                           boolean loaded, int x, int y, int z, int ageSeconds, int homeDistance, boolean atHome, int order) { }
 
     public TotemDataPacket(BlockPos pos, int wolves, int level, int claimedMask, int fallen, int reviveLeftTicks,
                            boolean isOwner, String ownerName, List<WolfInfo> bound) {
@@ -54,7 +55,14 @@ public class TotemDataPacket {
             buf.writeByte(w.thirst());
             buf.writeByte(w.energy());
             buf.writeByte(w.company());
-            buf.writeBoolean(w.near());
+            buf.writeBoolean(w.loaded());
+            buf.writeInt(w.x());
+            buf.writeInt(w.y());
+            buf.writeInt(w.z());
+            buf.writeVarInt(w.ageSeconds());
+            buf.writeVarInt(w.homeDistance());
+            buf.writeBoolean(w.atHome());
+            buf.writeByte(w.order());
         }
     }
 
@@ -66,7 +74,9 @@ public class TotemDataPacket {
         int n = buf.readVarInt();
         List<WolfInfo> list = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            list.add(new WolfInfo(buf.readUtf(48), buf.readByte(), buf.readByte(), buf.readByte(), buf.readByte(), buf.readByte(), buf.readBoolean()));
+            list.add(new WolfInfo(buf.readUtf(48), buf.readByte(), buf.readByte(), buf.readByte(), buf.readByte(), buf.readByte(),
+                    buf.readBoolean(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readBoolean(), buf.readByte()));
         }
         return new TotemDataPacket(pos, wolves, level, mask, fallen, left, isOwner, name, list);
     }

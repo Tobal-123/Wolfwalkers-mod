@@ -12,6 +12,7 @@ public class SpiritWolfRenderer extends WolfRenderer {
 
     public SpiritWolfRenderer(EntityRendererProvider.Context context) {
         super(context);
+        this.addLayer(new WolfArmorLayer(this));
     }
 
     @Override

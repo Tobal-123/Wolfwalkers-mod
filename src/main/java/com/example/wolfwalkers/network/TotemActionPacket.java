@@ -10,9 +10,13 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Client -> server: claim a power (action 0-4), call back a fallen wolf (action 10), or just refresh (action -1). */
+/**
+ * Client -> server: claim a power (action 0-4), call back a fallen wolf (10), locate wolf number i of the list
+ * (20 + i), send wolf number i home (40 + i), locate all (61), send all home (60), or just refresh (-1).
+ */
 public class TotemActionPacket {
     public static final int REVIVE = 10;
+    public static final int LOCATE = 20, RECALL = 40, RECALL_ALL = 60, LOCATE_ALL = 61;
     private final BlockPos pos;
     private final int action;
 
@@ -41,6 +45,14 @@ public class TotemActionPacket {
                     TotemLogic.claim(player, TotemPower.values()[msg.action]);
                 } else if (msg.action == REVIVE) {
                     TotemLogic.revive(player, msg.pos);
+                } else if (msg.action >= LOCATE && msg.action < LOCATE + 20) {
+                    TotemLogic.locate(player, msg.pos, msg.action - LOCATE);
+                } else if (msg.action >= RECALL && msg.action < RECALL + 20) {
+                    TotemLogic.recall(player, msg.pos, msg.action - RECALL);
+                } else if (msg.action == LOCATE_ALL) {
+                    TotemLogic.locateAll(player, msg.pos);
+                } else if (msg.action == RECALL_ALL) {
+                    TotemLogic.recallAll(player, msg.pos);
                 }
             }
             TotemLogic.sendData(player, msg.pos, be.getOwner(), be.getOwnerName());

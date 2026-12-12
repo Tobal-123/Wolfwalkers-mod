@@ -69,6 +69,8 @@ public class WolfPackData extends SavedData {
         public float health, maxHealth;
         public int hunger, thirst, energy, company;
         public long totem, seen;
+        /** Last known position (the locator in the totem menu). */
+        public int x, y, z;
     }
 
     public static final class Progress {
@@ -266,6 +268,9 @@ public class WolfPackData extends SavedData {
                 b.company = bt.getInt("C");
                 b.totem = bt.getLong("Totem");
                 b.seen = bt.getLong("Seen");
+                b.x = bt.getInt("X");
+                b.y = bt.getInt("Y");
+                b.z = bt.getInt("Z");
                 p.bound.put(bt.getUUID("Id"), b);
             }
             data.progress.put(t.getUUID("Owner"), p);
@@ -318,6 +323,9 @@ public class WolfPackData extends SavedData {
                 bt.putInt("C", b.company);
                 bt.putLong("Totem", b.totem);
                 bt.putLong("Seen", b.seen);
+                bt.putInt("X", b.x);
+                bt.putInt("Y", b.y);
+                bt.putInt("Z", b.z);
                 bound.add(bt);
             }
             t.put("Bound", bound);

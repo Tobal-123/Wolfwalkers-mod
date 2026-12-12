@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -58,6 +59,7 @@ public class WolfwalkerRenderer extends MobRenderer<WolfwalkerNpc, VillagerModel
         wolf.deathTime = npc.deathTime;
         wolf.setOnGround(npc.onGround());
         wolf.setHealth(Math.max(1.0F, npc.getHealth()));
+        wolf.setItemSlot(EquipmentSlot.CHEST, npc.getItemBySlot(EquipmentSlot.CHEST));   // the guard's wolf armor
 
         if (wolf.tickCount != npc.tickCount) {
             wolf.tickCount = npc.tickCount;

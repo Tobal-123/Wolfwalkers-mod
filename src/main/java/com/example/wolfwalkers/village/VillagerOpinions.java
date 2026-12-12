@@ -1,0 +1,285 @@
+package com.example.wolfwalkers.village;
+
+import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.entity.WolfwalkerNpc;
+import com.example.wolfwalkers.registry.ModEffects;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.ai.gossip.GossipType;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * What the people of vanilla villages think of wolfwalkers (wolf-form players and wolfwalker villagers).
+ *
+ * Opinions are divided, like in Kilkenny: every villager has its own, from -2 (hostile) to +2 (devoted), taken from its
+ * UUID the first time and saved with it. A village also has two preachers, one that spreads hatred and one that
+ * preaches love and compassion (the village keeper picks them). Both talk to whoever is near and nudge their neighbours'
+ * opinions, so a village can slowly lean one way or the other.
+ *
+ *   -2 hostile : yells, refuses to trade with a wolf-form player, calls the iron golems
+ *   -1 wary    : runs away from wolf-form players, charges more
+ *    0 doubtful: just talks
+ *   +1 friendly: kind words, small discount
+ *   +2 devoted : kind words, bigger discount
+ *
+ * Everything runs on the server, once every two seconds per player, and only when a wolf-form player (or a preacher) is near.
+ */
+@Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID)
+public final class VillagerOpinions {
+    public enum Preacher { NONE, HATE, LOVE }
+
+    public static final int MIN = -2;
+    public static final int MAX = 2;
+    private static final String OPINION = "WwOpinion";
+    private static final String PREACHER = "WwPreacher";
+    private static final String SPOKE = "WwSpoke";
+    private static final String NUDGED = "WwNudged";
+    private static final String INCITED = "WwIncited";
+    private static final String HEARD = "WwHeardOpinion";
+
+    private static final int[] LINE_COUNT = {6, 6, 6, 6, 6};     // per opinion -2..+2
+    private static final int REFUSE_LINES = 4;
+    private static final int HATE_LINES = 8, HATE_AT_WOLF = 4, LOVE_LINES = 8, LOVE_AT_WOLF = 4;
+
+    private VillagerOpinions() { }
+
+    // ---------------------------------------------------------------- data
+    public static int opinionOf(Villager villager) {
+        CompoundTag data = villager.getPersistentData();
+        if (!data.contains(OPINION)) {
+            data.putInt(OPINION, initialOpinion(villager.getUUID()));
+        }
+        return data.getInt(OPINION);
+    }
+
+    public static void setOpinion(Villager villager, int opinion) {
+        villager.getPersistentData().putInt(OPINION, Math.max(MIN, Math.min(MAX, opinion)));
+    }
+
+    /** 15% hostile, 25% wary, 20% doubtful, 25% friendly, 15% devoted: divided, as the story says. */
+    private static int initialOpinion(UUID id) {
+        long mixed = id.getMostSignificantBits() * 31L + id.getLeastSignificantBits();
+        int roll = Math.floorMod(Long.hashCode(mixed ^ (mixed >>> 23)), 100);
+        if (roll < 15) return -2;
+        if (roll < 40) return -1;
+        if (roll < 60) return 0;
+        if (roll < 85) return 1;
+        return 2;
+    }
+
+    public static Preacher preacherOf(Villager villager) {
+        int value = villager.getPersistentData().getInt(PREACHER);
+        return value == 1 ? Preacher.HATE : value == 2 ? Preacher.LOVE : Preacher.NONE;
+    }
+
+    /** Makes this villager a preacher: a name over its head, and a heart that never changes. */
+    public static void makePreacher(Villager villager, Preacher type) {
+        villager.getPersistentData().putInt(PREACHER, type == Preacher.HATE ? 1 : type == Preacher.LOVE ? 2 : 0);
+        if (type == Preacher.NONE) return;
+        setOpinion(villager, type == Preacher.HATE ? MIN : MAX);
+        villager.setCustomName(Component.translatable(type == Preacher.HATE
+                        ? "entity.wolfwalkers.preacher_hate" : "entity.wolfwalkers.preacher_love")
+                .withStyle(type == Preacher.HATE ? ChatFormatting.DARK_RED : ChatFormatting.LIGHT_PURPLE));
+        villager.setCustomNameVisible(true);
+    }
+
+    private static boolean isWolfwalker(net.minecraft.world.entity.LivingEntity entity) {
+        return (entity instanceof Player player && ModEffects.isWolf(player))
+                || (entity instanceof WolfwalkerNpc npc && npc.isWolfForm());
+    }
+
+    // ---------------------------------------------------------------- behaviour of the villager itself
+    /** Wary and hostile villagers keep their distance from wolfwalkers. */
+    @SubscribeEvent
+    public static void onJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide || !(event.getEntity() instanceof Villager villager)) return;
+        villager.goalSelector.addGoal(1, new AvoidEntityGoal<>(villager, Player.class, 9.0F, 0.55D, 0.75D,
+                e -> e instanceof Player p && ModEffects.isWolf(p) && opinionOf(villager) <= -1));
+        villager.goalSelector.addGoal(1, new AvoidEntityGoal<>(villager, WolfwalkerNpc.class, 7.0F, 0.55D, 0.7D,
+                e -> e instanceof WolfwalkerNpc n && n.isWolfForm() && opinionOf(villager) <= -1));
+    }
+
+    /** Trading with a wolf-form player: hostile ones refuse, wary ones charge more, friendly ones give a discount. */
+    @SubscribeEvent
+    public static void onInteract(PlayerInteractEvent.EntityInteract event) {
+        if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getTarget() instanceof Villager villager)) return;
+        Player player = event.getEntity();
+        if (villager.level().isClientSide || !ModEffects.isWolf(player)) return;   // only the server knows what it thinks
+        int opinion = opinionOf(villager);
+        if (opinion <= MIN) {
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            if (player instanceof ServerPlayer serverPlayer) {
+                speak(serverPlayer, villager, refuseLine(villager.getRandom()), SoundEvents.VILLAGER_NO);
+                ((ServerLevel) villager.level()).sendParticles(ParticleTypes.ANGRY_VILLAGER, villager.getX(),
+                        villager.getEyeY() + 0.4D, villager.getZ(), 3, 0.25D, 0.1D, 0.25D, 0.0D);
+            }
+            return;
+        }
+        int reputation = villager.getGossips().getReputation(player.getUUID(), type -> true);
+        int target = opinion == -1 ? -50 : opinion == 1 ? 40 : opinion == 2 ? 120 : 0;
+        if (opinion == -1 && reputation > target) {
+            villager.getGossips().add(player.getUUID(), GossipType.MINOR_NEGATIVE, 25);
+        } else if (opinion > 0 && reputation < target) {
+            villager.getGossips().add(player.getUUID(), GossipType.MINOR_POSITIVE, 25);
+        }
+    }
+
+    // ---------------------------------------------------------------- what is said and done around a player
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        if (player.tickCount % 40 != 13 || player.isSpectator()) return;
+        ServerLevel level = player.serverLevel();
+        List<Villager> villagers = level.getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(16.0D, 8.0D, 16.0D),
+                v -> v.isAlive() && !v.isBaby());
+        if (villagers.isEmpty()) return;
+        long now = level.getGameTime();
+        boolean wolf = ModEffects.isWolf(player);
+
+        List<Villager> hatePreachers = new ArrayList<>();
+        List<Villager> lovePreachers = new ArrayList<>();
+        for (Villager v : villagers) {
+            Preacher type = preacherOf(v);
+            if (type == Preacher.HATE) hatePreachers.add(v);
+            if (type == Preacher.LOVE) lovePreachers.add(v);
+        }
+
+        for (Villager preacher : hatePreachers) preach(level, preacher, villagers, Preacher.HATE, now);
+        for (Villager preacher : lovePreachers) preach(level, preacher, villagers, Preacher.LOVE, now);
+
+        if (!wolf) return;
+        incite(level, player, villagers, !lovePreachers.isEmpty(), now);
+        chatter(player, villagers, now);
+    }
+
+    /** A preacher says its piece to everybody within 16 blocks, and nudges the opinion of one neighbour. */
+    private static void preach(ServerLevel level, Villager preacher, List<Villager> villagers, Preacher type, long now) {
+        CompoundTag data = preacher.getPersistentData();
+        RandomSource random = preacher.getRandom();
+        if (now - data.getLong(SPOKE) >= 600L) {
+            data.putLong(SPOKE, now);
+            String kind = type == Preacher.HATE ? "hate" : "love";
+            for (ServerPlayer listener : level.players()) {
+                if (listener.isSpectator() || listener.distanceToSqr(preacher) > 16.0D * 16.0D) continue;
+                boolean directed = ModEffects.isWolf(listener) && random.nextInt(3) != 0;
+                Component line = directed
+                        ? Component.translatable("opinion.wolfwalkers.preacher_" + kind + ".wolf." + random.nextInt(type == Preacher.HATE ? HATE_AT_WOLF : LOVE_AT_WOLF))
+                        : Component.translatable("opinion.wolfwalkers.preacher_" + kind + "." + random.nextInt(type == Preacher.HATE ? HATE_LINES : LOVE_LINES));
+                speak(listener, preacher, line.copy().withStyle(type == Preacher.HATE ? ChatFormatting.RED : ChatFormatting.LIGHT_PURPLE),
+                        type == Preacher.HATE ? SoundEvents.VILLAGER_NO : SoundEvents.VILLAGER_YES);
+            }
+            level.sendParticles(type == Preacher.HATE ? ParticleTypes.ANGRY_VILLAGER : ParticleTypes.HEART,
+                    preacher.getX(), preacher.getEyeY() + 0.5D, preacher.getZ(), 4, 0.3D, 0.2D, 0.3D, 0.0D);
+        }
+        if (now - data.getLong(NUDGED) >= 400L) {
+            data.putLong(NUDGED, now);
+            List<Villager> listeners = new ArrayList<>();
+            for (Villager v : villagers) {
+                if (v != preacher && preacherOf(v) == Preacher.NONE && v.distanceToSqr(preacher) <= 16.0D * 16.0D) listeners.add(v);
+            }
+            if (!listeners.isEmpty() && random.nextInt(2) == 0) {
+                Villager v = listeners.get(random.nextInt(listeners.size()));
+                setOpinion(v, opinionOf(v) + (type == Preacher.HATE ? -1 : 1));
+            }
+        }
+    }
+
+    /** Ordinary villagers comment on the wolfwalker next to them, one at a time, in the voice of their opinion. */
+    private static void chatter(ServerPlayer player, List<Villager> villagers, long now) {
+        CompoundTag playerData = player.getPersistentData();
+        if (now - playerData.getLong(HEARD) < 240L) return;
+        Villager nearest = null;
+        double best = 10.0D * 10.0D;
+        for (Villager v : villagers) {
+            if (preacherOf(v) != Preacher.NONE || now - v.getPersistentData().getLong(SPOKE) < 900L) continue;
+            double d = v.distanceToSqr(player);
+            if (d < best) { best = d; nearest = v; }
+        }
+        if (nearest == null) return;
+        int opinion = opinionOf(nearest);
+        RandomSource random = nearest.getRandom();
+        nearest.getPersistentData().putLong(SPOKE, now);
+        playerData.putLong(HEARD, now);
+        int index = opinion - MIN;
+        Component line = Component.translatable("opinion.wolfwalkers.line." + index + "." + random.nextInt(LINE_COUNT[index]));
+        SoundEvent sound = opinion <= -2 ? SoundEvents.VILLAGER_NO : opinion >= 1 ? SoundEvents.VILLAGER_YES : SoundEvents.VILLAGER_AMBIENT;
+        speak(player, nearest, line, sound);
+    }
+
+    /**
+     * A hostile villager (or the preacher of hate) points a wolf-form player out to the iron golems nearby, unless
+     * the player is at peace or the preacher of love is there to calm everybody. Golems also give up when the
+     * player is far away, at peace, or among the friends of the village.
+     */
+    private static void incite(ServerLevel level, ServerPlayer player, List<Villager> villagers, boolean loveHere, long now) {
+        List<IronGolem> golems = level.getEntitiesOfClass(IronGolem.class, player.getBoundingBox().inflate(40.0D, 16.0D, 40.0D),
+                g -> g.isAlive() && !g.isPlayerCreated());
+        boolean calm = loveHere || ModEffects.hasPeace(player);
+        for (IronGolem golem : golems) {
+            if (golem.getTarget() == player && (calm || golem.distanceToSqr(player) > 30.0D * 30.0D)) {
+                golem.setTarget(null);
+            }
+        }
+        if (calm || now - player.getPersistentData().getLong(INCITED) < 900L) return;
+        Villager accuser = null;
+        for (Villager v : villagers) {
+            if (opinionOf(v) <= MIN && v.distanceToSqr(player) <= 12.0D * 12.0D && v.hasLineOfSight(player)) {
+                accuser = v;
+                break;
+            }
+        }
+        if (accuser == null) return;
+        int alerted = 0;
+        for (IronGolem golem : golems) {
+            if (golem.getTarget() == null && golem.distanceToSqr(accuser) <= 24.0D * 24.0D && alerted < 2) {
+                golem.setTarget(player);
+                alerted++;
+            }
+        }
+        if (alerted > 0) {
+            player.getPersistentData().putLong(INCITED, now);
+            speak(player, accuser, Component.translatable("opinion.wolfwalkers.alarm"), SoundEvents.VILLAGER_NO);
+        }
+    }
+
+    // ---------------------------------------------------------------- speaking
+    private static Component refuseLine(RandomSource random) {
+        return Component.translatable("opinion.wolfwalkers.refuse." + random.nextInt(REFUSE_LINES));
+    }
+
+    /** Sends "&lt;Name (Opinion)&gt; line" to the player and plays the villager's voice. */
+    private static void speak(ServerPlayer player, Villager villager, Component line, SoundEvent sound) {
+        Component name = villager.getDisplayName();
+        Component header;
+        if (preacherOf(villager) == Preacher.NONE) {
+            header = Component.literal("<").append(name).append(" (")
+                    .append(Component.translatable("opinion.wolfwalkers.label." + (opinionOf(villager) - MIN))).append(")> ");
+        } else {
+            header = Component.literal("<").append(name).append("> ");
+        }
+        player.sendSystemMessage(header.copy().append(line));
+        if (sound != null) villager.playSound(sound, 1.0F, 1.0F);
+    }
+}

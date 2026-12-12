@@ -22,7 +22,7 @@ import java.util.Optional;
 /**
  * The Book of the Moon as an open book: an illustration on the left page and the text on the right page.
  * Pages that teach a recipe show it as a crafting grid, with the real items, read from the game's own recipes (so it is
- * always correct). Texts: book.wolfwalkers.moon.N. Illustrations: textures/gui/book/<art>.png (64x64, see generate_totem_art.py).
+ * always correct). Texts: book.wolfwalkers.moon.N. Illustrations: textures/gui/book/<art>.png (64x64).
  */
 public class MoonBookScreen extends Screen {
     private record Page(String art, @Nullable String recipe) { }
