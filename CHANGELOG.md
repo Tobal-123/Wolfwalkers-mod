@@ -4,6 +4,14 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Las versiones 1.7.0, 1.8.0 y 1.9.0 son la propuesta de agrupar lo desarrollado hasta ahora; `mod_version` en
 `gradle.properties` sigue en 1.6.0 hasta que decidas publicar y compilar.
 
+## Sin publicar — 1.9.4
+- El Tótem de la Manada pasa a llamarse **El Tótem de la Sabiduría** (en inglés, *The Totem of Wisdom*) en el bloque, mensajes, vara, menú y libro de la luna.
+
+## Sin publicar — 1.9.3 · El tótem ahora es un cubo
+- El Tótem de la Manada deja de ser una estatua y pasa a ser un **cubo de madera con esquinas de piedra**: cara frontal y trasera con la Madre Loba abrazando al cachorro, laterales con la luna y el lobo aullando, y arriba la cuadrícula 3x3 de gemas y lingotes. Texturas de 64x64 (arte actualizado: Madre Loba con túnica azul y verde) (`pack_totem_top/mother/moon/bottom.png`).
+- Colisión de bloque completo y sin `noOcclusion`; ya no se ven huecos entre bloques.
+- Se eliminan las texturas de la estatua (`pack_totem_face/hair/wolf/pup/snout/base/plinth`). `generate_totem_art.py` y `tools/generate_mother_wolf_statue.py` quedan obsoletos: no los ejecutes o regenerarán la estatua vieja.
+
 ## Sin publicar — 1.9.2 · Los lobos beben de verdad
 ### Corregido
 - **Los lobos no encontraban agua bajo techo (cuevas, aldeas subterráneas).** La búsqueda por anillos solo veía agua de superficie y el respaldo eran 20 puntos al azar. Ahora `WaterFinder` recorre todo el volumen alrededor del lobo (±5 bloques de altura) y elige el agua más cercana con orilla libre.
