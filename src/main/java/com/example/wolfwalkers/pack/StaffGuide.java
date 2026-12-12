@@ -38,7 +38,8 @@ public final class StaffGuide {
     public static void use(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
-        WaterFinder.Spot water = WaterFinder.findNear(level, player.blockPosition(), level.getRandom(), RADIUS);
+        WaterFinder.Spot water = pointedWater(level, player);                  // water you click on / look at comes first
+        if (water == null) water = WaterFinder.findNear(level, player.blockPosition(), level.getRandom(), RADIUS, 120);
         Food food = findFood(level, player);
 
         level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.8F);
@@ -69,6 +70,19 @@ public final class StaffGuide {
             sent++;
         }
         if (sent > 0) player.displayClientMessage(Component.translatable("message.wolfwalkers.staff.guide.sent", sent), true);
+    }
+
+    /** The water block the player is looking at (the ray also hits fluids), within 8 blocks. */
+    @Nullable
+    private static WaterFinder.Spot pointedWater(ServerLevel level, ServerPlayer player) {
+        net.minecraft.world.phys.HitResult hit = player.pick(8.0D, 1.0F, true);
+        if (!(hit instanceof net.minecraft.world.phys.BlockHitResult bhr) || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return null;
+        BlockPos pos = bhr.getBlockPos();
+        if (!level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER)) {
+            pos = pos.relative(bhr.getDirection());                         // the face that was hit may be beside the water
+            if (!level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER)) return null;
+        }
+        return WaterFinder.spotAt(level, pos, player.blockPosition());
     }
 
     private static Component describe(ServerPlayer player, BlockPos pos) {

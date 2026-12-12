@@ -39,8 +39,14 @@ public final class WaterFinder {
     /** Rings over the surface (nearest first), then random samples for caves. Used by wolves and by the totem. */
     @Nullable
     public static Spot findNear(Level level, BlockPos origin, net.minecraft.util.RandomSource random, int radius) {
-        // 2. rings over the surface, nearest first
-        for (int r = 2; r <= radius; r += 2) {
+        return findNear(level, origin, random, radius, 20);
+    }
+
+    /** Same, with a chosen number of random samples for caves (the staff does one search and can afford more). */
+    @Nullable
+    public static Spot findNear(Level level, BlockPos origin, net.minecraft.util.RandomSource random, int radius, int caveSamples) {
+        // 2. rings over the surface, nearest first (the water right next to the player counts too)
+        for (int r = 1; r <= radius; r += (r < 4 ? 1 : 2)) {
             int steps = Math.max(8, r * 3);
             for (int i = 0; i < steps; i++) {
                 double a = Math.PI * 2.0D * i / steps;
@@ -54,7 +60,7 @@ public final class WaterFinder {
             }
         }
         // 3. caves and other covered places: random samples around the wolf
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < caveSamples; i++) {
             BlockPos p = origin.offset(random.nextInt(radius * 2 + 1) - radius,
                     random.nextInt(9) - 4, random.nextInt(radius * 2 + 1) - radius);
             if (!level.hasChunkAt(p)) continue;
@@ -68,20 +74,54 @@ public final class WaterFinder {
         wolf.getPersistentData().putLong(MEMORY, water.asLong());
     }
 
-    /** Water with open air above it and a free, solid-floored shore block next to it. */
+    /**
+     * Water with open air above it and a free shore block to stand on. The shore can be lower than the water
+     * (a beach), at the same height as the water block (a lake or pond dug into flat ground: the wolf stands on the
+     * ground, one block above the water block) or the standing block itself can be the one beside the water.
+     */
     @Nullable
     public static Spot validate(Level level, BlockPos water) {
         if (!level.getFluidState(water).is(FluidTags.WATER)) return null;
         BlockPos above = water.above();
-        if (!level.getBlockState(above).getCollisionShape(level, above).isEmpty()) return null;
+        if (!level.getFluidState(above).isEmpty()) return null;                       // not the surface
+        if (!level.getBlockState(above).getCollisionShape(level, above).isEmpty()
+                && !(level.getBlockState(above).getBlock() instanceof net.minecraft.world.level.block.WaterlilyBlock)) return null;
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            BlockPos s = water.relative(d);
-            if (level.getBlockState(s.below()).isFaceSturdy(level, s.below(), Direction.UP)
-                    && level.getBlockState(s).getCollisionShape(level, s).isEmpty()
-                    && level.getFluidState(s).isEmpty()) {
-                return new Spot(water, s);
+            for (int dy = 0; dy <= 1; dy++) {
+                BlockPos s = water.relative(d).above(dy);
+                if (isStandable(level, s)) return new Spot(water, s);
             }
         }
         return null;
+    }
+
+    /** A block a wolf can stand in: solid floor, free body and head space, no fluid. */
+    private static boolean isStandable(Level level, BlockPos s) {
+        return level.getBlockState(s.below()).isFaceSturdy(level, s.below(), Direction.UP)
+                && level.getBlockState(s).getCollisionShape(level, s).isEmpty()
+                && level.getBlockState(s.above()).getCollisionShape(level, s.above()).isEmpty()
+                && level.getFluidState(s).isEmpty();
+    }
+
+    /**
+     * Water that the player points at (a source or flowing block, even a single block of water in the ground):
+     * goes up to its surface and finds a shore to stand on; if there is no good shore, the nearest standable block
+     * within 3 blocks is used so the wolves still come close.
+     */
+    @Nullable
+    public static Spot spotAt(Level level, BlockPos water, BlockPos fallbackStand) {
+        if (!level.getFluidState(water).is(FluidTags.WATER)) return null;
+        BlockPos top = water;
+        for (int i = 0; i < 12 && level.getFluidState(top.above()).is(FluidTags.WATER); i++) top = top.above();
+        Spot s = validate(level, top);
+        if (s != null) return s;
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(top.offset(-3, -2, -3), top.offset(3, 2, 3))) {
+            if (!isStandable(level, p)) continue;
+            double dd = p.distSqr(top);
+            if (dd < bestD) { bestD = dd; best = p.immutable(); }
+        }
+        return new Spot(top, best != null ? best : fallbackStand);
     }
 }
