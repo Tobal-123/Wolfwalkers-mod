@@ -894,7 +894,7 @@
   "book.wolfwalkers.moon.20": "§lCama de paja§r\n\nUn lobo cansado busca una cama libre cerca, se acuesta y recupera la energía mucho más rápido.\nColócalas junto a su hogar.",
   "book.wolfwalkers.recipe": "Receta",
   "block.wolfwalkers.straw_bed": "Cama de paja",
-  "item.wolfwalkers.pack_staff.guide": "Clic derecho al aire: muestra el agua y la comida",
+  "item.wolfwalkers.pack_staff.guide": "Clic derecho (al aire o apuntando al agua): muestra el agua y la comida",
   "message.wolfwalkers.staff.guide.water": "§bAgua§r: %s",
   "message.wolfwalkers.staff.guide.food": "§6Comida§r: %s",
   "message.wolfwalkers.staff.guide.where": "a %s bloques al %s (%s, %s, %s)",

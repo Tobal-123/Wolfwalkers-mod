@@ -894,7 +894,7 @@
   "book.wolfwalkers.moon.20": "§lStraw Bed§r\n\nA tired wolf looks for a free bed nearby, lies down and recovers energy much faster.\nPlace them near its home.",
   "book.wolfwalkers.recipe": "Recipe",
   "block.wolfwalkers.straw_bed": "Straw Bed",
-  "item.wolfwalkers.pack_staff.guide": "Right-click the air: shows water and food",
+  "item.wolfwalkers.pack_staff.guide": "Right-click (in the air or at water): shows water and food",
   "message.wolfwalkers.staff.guide.water": "§bWater§r: %s",
   "message.wolfwalkers.staff.guide.food": "§6Food§r: %s",
   "message.wolfwalkers.staff.guide.where": "%s blocks %s (%s, %s, %s)",
