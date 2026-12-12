@@ -174,3 +174,133 @@ def book_art():
     for n, im in pages.items(): save(im, "gui/book/page_%d.png" % n)
 
 totem_texture(); icon_sheet(); book_art(); print("art generated")
+
+
+# ================================================================== Madre Loba: statue textures and model
+def noise_tex(base, var, seed, moss=0.0, size=16):
+    r = random.Random(seed); img = Image.new("RGBA", (size, size)); px = img.load()
+    for y in range(size):
+        for x in range(size):
+            v = r.randint(-var, var); px[x, y] = (base[0] + v, base[1] + v, base[2] + v, 255)
+            if moss and r.random() < moss: px[x, y] = (60 + r.randint(0, 24), 110 + r.randint(0, 28), 46, 255)
+    return img
+
+def statue_textures():
+    stone = noise_tex((140, 146, 132), 9, 11, 0.16); save(stone, "block/pack_totem.png")        # worn mossy stone
+    # pedestal: carved concentric squares, like the reference
+    base = noise_tex((122, 128, 116), 6, 12, 0.07); px = base.load()
+    for i, col in ((1, (86, 92, 82, 255)), (4, (92, 98, 88, 255))):
+        for k in range(i, 16 - i):
+            for (x, y) in ((k, i), (k, 15 - i), (i, k), (15 - i, k)): px[x, y] = col
+    for y in range(6, 10):
+        for x in range(6, 10): px[x, y] = (74, 80, 70, 255)
+    save(base, "block/pack_totem_base.png")
+    # hair: reddish brown with strands
+    hair = noise_tex((150, 96, 70), 10, 13, 0.0); px = hair.load()
+    for x in range(0, 16, 3):
+        for y in range(16): px[x, y] = (116, 70, 50, 255)
+    for _ in range(6): px[random.Random(_).randint(0, 15), random.Random(_ + 9).randint(0, 15)] = (86, 120, 60, 255)
+    save(hair, "block/pack_totem_hair.png")
+    # woman's face: calm closed eyes
+    face = noise_tex((148, 154, 140), 6, 14, 0.06); px = face.load()
+    for x in (4, 5, 6, 9, 10, 11): px[x, 7] = (150, 100, 76, 255)
+    px[3, 6] = px[12, 6] = (150, 100, 76, 255)
+    px[7, 9] = px[8, 9] = (176, 182, 168, 255); px[7, 10] = px[8, 10] = (124, 130, 116, 255)
+    for x in (7, 8): px[x, 12] = (126, 84, 72, 255)
+    save(face, "block/pack_totem_face.png")
+    # the wolf she holds: pale grey
+    wolf = noise_tex((176, 178, 168), 8, 15, 0.05); px = wolf.load()
+    for (x, y) in ((4, 6), (5, 6), (10, 6), (11, 6)): px[x, y] = (58, 60, 58, 255)
+    for (x, y) in ((7, 10), (8, 10), (7, 11), (8, 11)): px[x, y] = (52, 52, 50, 255)
+    for x in range(5, 11): px[x, 13] = (140, 142, 134, 255)
+    save(wolf, "block/pack_totem_wolf.png")
+
+def statue_model():
+    import json
+    def el(a, b, tex, face=None, faces=None):
+        t = {f: tex for f in ("north", "south", "east", "west", "up", "down")}
+        if face: t["north"] = face
+        return {"from": a, "to": b, "faces": {k: {"texture": "#" + v} for k, v in t.items()}}
+    E = [
+        el([1, 0, 1], [15, 7, 15], "base"),                                   # carved pedestal
+        el([4.5, 7, 3], [11.5, 10, 6.5], "stone"),                            # knees, forward
+        el([5, 7, 6], [11, 11, 12], "stone"),                                 # seated body
+        el([5, 10, 6], [11, 17, 11], "stone"),                                # torso
+        el([5.5, 17, 5.5], [10.5, 22, 10.5], "stone", "face"),               # head, face to the front
+        el([5, 21.5, 5], [11, 23.5, 11], "hair"),                             # crown of hair
+        el([5.5, 21, 4.6], [10.5, 22.5, 5.5], "hair"),                        # fringe
+        el([4.5, 11, 10.5], [11.5, 22.5, 12.5], "hair"),                      # long hair behind
+        el([4.4, 14, 5], [5.5, 22, 10.5], "hair"),                            # hair at the sides
+        el([10.5, 14, 5], [11.6, 22, 10.5], "hair"),
+        el([3.5, 11, 6.5], [5, 16.5, 9.5], "stone"),                          # arms
+        el([11, 11, 6.5], [12.5, 16.5, 9.5], "stone"),
+        el([4.5, 12, 4.4], [11.5, 14, 6.5], "stone"),                         # forearms crossing the chest: the embrace
+        el([6.5, 10.5, 3.2], [9.5, 14, 5.2], "wolf"),                         # the wolf's body
+        el([6.6, 14, 2.4], [9.4, 17, 4.8], "wolf", "wolf"),                   # wolf head, looking out
+        el([6.6, 17, 3.0], [7.8, 18.5, 4.0], "wolf"),                         # ears
+        el([8.2, 17, 3.0], [9.4, 18.5, 4.0], "wolf"),
+        el([9.5, 10.5, 3.4], [11.5, 11.8, 4.6], "wolf"),                      # tail
+    ]
+    model = {"textures": {"stone": "wolfwalkers:block/pack_totem", "base": "wolfwalkers:block/pack_totem_base",
+                          "hair": "wolfwalkers:block/pack_totem_hair", "face": "wolfwalkers:block/pack_totem_face",
+                          "wolf": "wolfwalkers:block/pack_totem_wolf", "particle": "wolfwalkers:block/pack_totem"},
+             "elements": E,
+             "display": {"gui": {"rotation": [28, 205, 0], "scale": 0.5, "translation": [0, -2, 0]},
+                         "fixed": {"rotation": [0, 180, 0], "scale": 0.5, "translation": [0, -2, 0]},
+                         "thirdperson_righthand": {"scale": 0.3}, "firstperson_righthand": {"scale": 0.3}}}
+    path = os.path.join(ROOT, "src/main/resources/assets/wolfwalkers/models/block/pack_totem.json")
+    json.dump(model, open(path, "w"), indent=1)
+
+statue_textures(); statue_model()
+# ================================================================== extra illustrations for the new book pages
+def extra_art():
+    # staff: the real item art, big, with a glow
+    img, d = background(); glow(img, 32, 32, 30, (240, 160, 100)); item(img, "pack_staff", 4, 4, 56); save(img, "gui/book/staff.png")
+    # mother wolf: the statue as an illustration
+    img, d = background(); moon(d, 46, 12, 8); ground(d, 54); glow(img, 32, 34, 28, (130, 210, 150)); d = ImageDraw.Draw(img)
+    d.rectangle([14, 48, 50, 56], fill=(118, 124, 112, 255)); d.rectangle([18, 44, 46, 49], fill=(104, 110, 98, 255)); d.rectangle([26, 36, 38, 44], fill=(138, 144, 130, 255))
+    d.polygon([(24, 22), (28, 14), (36, 14), (40, 22), (40, 38), (24, 38)], fill=(150, 156, 142, 255))        # body
+    d.ellipse([27, 8, 37, 18], fill=(156, 162, 148, 255))                                                      # head
+    d.polygon([(25, 10), (26, 30), (22, 44), (20, 24)], fill=(150, 96, 70, 255)); d.polygon([(39, 10), (38, 30), (42, 44), (44, 24)], fill=(150, 96, 70, 255))
+    d.polygon([(27, 6), (37, 6), (38, 12), (26, 12)], fill=(150, 96, 70, 255))                                  # hair
+    d.rectangle([29, 24, 36, 31], fill=(190, 192, 182, 255)); d.polygon([(30, 24), (31, 21), (33, 24)], fill=(190, 192, 182, 255)); d.point((31, 26), fill=(50, 50, 50, 255)); d.point((34, 26), fill=(50, 50, 50, 255))
+    save(img, "gui/book/mother.png")
+    # home, water and greetings
+    img, d = background(); ground(d, 50); d.rectangle([4, 30, 26, 50], fill=(110, 80, 56, 255)); d.polygon([(2, 30), (15, 18), (28, 30)], fill=(80, 56, 40, 255)); d.rectangle([12, 40, 18, 50], fill=(250, 210, 120, 255))
+    d.rectangle([34, 46, 60, 52], fill=(70, 130, 210, 255)); d.rectangle([36, 48, 58, 50], fill=(110, 170, 240, 255))
+    wolf_stand(d, 28, 24, 0.7); d.rounded_rectangle([34, 6, 58, 18], 3, fill=(240, 236, 220, 255)); d.polygon([(40, 18), (42, 22), (44, 18)], fill=(240, 236, 220, 255))
+    d.rectangle([38, 11, 41, 12], fill=(60, 60, 60, 255)); d.rectangle([44, 11, 47, 12], fill=(60, 60, 60, 255)); d.rectangle([50, 11, 53, 12], fill=(60, 60, 60, 255))
+    save(img, "gui/book/home.png")
+    # recipe pages: the finished item on a glowing night
+    for name, it in (("salve", "healing_salve"), ("soup", "peace_soup"), ("bread", "pan_de_pascua"), ("cookie", "gingerbread_cookie"), ("book", "moon_book")):
+        img, d = background(); glow(img, 32, 32, 28, (255, 220, 140)); item(img, it, 8, 8, 48); save(img, "gui/book/%s.png" % name)
+def extra_art2():
+    # straw bed with a sleeping wolf
+    img, d = background(); ground(d, 46); glow(img, 32, 40, 24, (255, 210, 120)); d = ImageDraw.Draw(img)
+    d.rounded_rectangle([8, 38, 56, 54], 4, fill=(190, 150, 60, 255)); d.rounded_rectangle([12, 40, 52, 52], 4, fill=(226, 190, 90, 255))
+    for x in range(14, 50, 5): d.line([(x, 42), (x + 3, 50)], fill=(190, 150, 60, 255))
+    d.ellipse([18, 30, 46, 46], fill=(40, 42, 56, 255)); d.polygon([(40, 34), (50, 30), (50, 42), (42, 44)], fill=(40, 42, 56, 255))
+    d.polygon([(46, 30), (47, 25), (50, 30)], fill=(40, 42, 56, 255)); d.line([(44, 38), (47, 38)], fill=(220, 220, 230, 255))
+    for i, (x, y) in enumerate(((50, 20), (55, 14), (58, 8))): d.text((x, y), "z", fill=(230, 230, 255, 255))
+    save(img, "gui/book/bed.png")
+    # breeding: two wolves and hearts
+    img, d = background(); ground(d, 54); wolf_stand(d, 4, 26, 0.85); wolf_stand(d, 36, 26, 0.85, (40, 36, 52))
+    for (x, y) in ((24, 10), (30, 6), (36, 12), (28, 16)):
+        d.ellipse([x, y, x + 5, y + 5], fill=(232, 80, 110, 255)); d.ellipse([x + 4, y, x + 9, y + 5], fill=(232, 80, 110, 255))
+        d.polygon([(x, y + 4), (x + 9, y + 4), (x + 4, y + 10)], fill=(232, 80, 110, 255))
+    save(img, "gui/book/breed.png")
+    # the underground adobe village
+    img = Image.new("RGBA", (64, 64), (28, 22, 20, 255)); d = ImageDraw.Draw(img)
+    r = random.Random(21)
+    for _ in range(90):
+        x, y = r.randint(0, 63), r.randint(0, 63); d.point((x, y), fill=(44 + r.randint(0, 14), 34, 28, 255))
+    d.rectangle([4, 14, 59, 54], fill=(60, 44, 36, 255)); d.rectangle([6, 16, 57, 52], fill=(20, 16, 18, 255))
+    d.rectangle([6, 48, 57, 56], fill=(150, 108, 84, 255))
+    for x in range(6, 58, 8): d.rectangle([x, 49, x + 3, 51], fill=(176, 130, 100, 255))
+    for x, w, h in ((8, 14, 14), (26, 14, 16), (44, 12, 12)):
+        d.rectangle([x, 48 - h, x + w, 48], fill=(176, 130, 100, 255)); d.rectangle([x, 48 - h, x + w, 50 - h], fill=(130, 94, 74, 255))
+        d.rectangle([x + w // 2 - 2, 42, x + w // 2 + 2, 48], fill=(250, 210, 120, 255))
+    d.rectangle([4, 50, 8, 52], fill=(70, 130, 210, 255)); d.rectangle([50, 50, 58, 52], fill=(70, 130, 210, 255))
+    for x in (12, 32, 50): d.rectangle([x, 14, x + 1, 19], fill=(250, 200, 90, 255))
+    save(img, "gui/book/cave.png")
+extra_art(); extra_art2(); print("statue + extra art generated")

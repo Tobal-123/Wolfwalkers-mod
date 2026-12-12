@@ -1,0 +1,46 @@
+# Changelog — Wolfwalkers Mod
+
+Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, lo cambiado y lo corregido.
+Las versiones 1.7.0, 1.8.0 y 1.9.0 son la propuesta de agrupar lo desarrollado hasta ahora; `mod_version` en
+`gradle.properties` sigue en 1.6.0 hasta que decidas publicar y compilar.
+
+## Sin publicar — 1.9.0 · Cuidados, cría y aldeas subterráneas
+### Nuevo
+- **Cama de paja** (`straw_bed`, 6 de trigo): los lobos cansados la buscan, se acuestan y recuperan energía y algo de vida. (`UseBedGoal`)
+- **Criar / No criar** en el menú del lobo cuando tiene corazones.
+- **Aldeas subterráneas de adobe** (`generate_cave_village.py`): plaza con la Madre Loba, estanques, pilares, casas, jardín y cobijo de lobos. Solo ladrillos de adobe y adobe compactado.
+- **Vara de la Manada guía** al agua y a la comida más cercanas (clic derecho al aire) y envía allí a los lobos con sed o hambre. (`StaffGuide`, `WolfGuide`, `GuidedGoal`)
+- Libro de la Luna: páginas de cama de paja, criar y aldeas subterráneas (23 páginas).
+### Cambiado
+- La guía de agua **ya no es de la Madre Loba**: pasó a la vara.
+- `WolfMenuDataPacket` con el campo `inLove`; menú del lobo más alto.
+
+## Sin publicar — 1.8.0 · Madre Loba, vara y diálogos
+### Nuevo
+- **Madre Loba** (antes "Tótem de la Manada"): estatua con 5 niveles según los lobos vivos de la manada (hasta 20), poderes automáticos y poderes que se reclaman, llamada de lobos caídos, pestaña *Lobos* con las necesidades de los vinculados.
+- **Vara de la Manada** (hierro, 2 lingotes de cobre y 2 palos): vincula lobos a la Madre Loba como hogar.
+- **Hablar** con el lobo desde su menú: dice qué necesita según su personalidad (6 voces, 96 líneas nuevas).
+- **Saludos:** los lobos vinculados saludan al dueño cuando vuelve a casa; los aldeanos saludan a quien llega en forma humana.
+- **Libro de la Luna** como libro abierto, con ilustraciones y recetas dibujadas como cuadrícula de crafteo con los objetos reales.
+- Agua: detección por anillos, memoria del último sitio, beber de pasada y animación de beber.
+### Cambiado
+- Protocolo de red subido a "4".
+
+## Sin publicar — 1.7.0 · Manadas, necesidades y órdenes
+### Nuevo
+- **Manadas** de lobos (vanilla, Wild Wolf, Spirit Wolf), guardadas con el mundo: sentarse, descansar, deambular, aullar y responder, proteger a los compañeros. Las 30 personalidades dan 5 rasgos de comportamiento. (`pack/`)
+- **Necesidades:** hambre, sed, energía y compañía; salud real; alerta «¡Un miembro de tu manada necesita ayuda!».
+- **Órdenes** para lobos domesticados: seguir, sentarse, proteger, deambular y volver a casa.
+- **Menú del lobo** (clic derecho con la mano vacía) y comandos `/wolforder`, `/wolfstatus`, `/wolfpack`.
+- Dar carne a un lobo con hambre también sacia su hambre.
+### Cambiado
+- Shift + clic derecho conserva el comportamiento vanilla (sentar / levantar).
+- Protocolo de red subido a "3".
+
+## 1.6.0 · Base del mod
+Versión anterior al ecosistema de lobos: transformación humano/lobo, aldeanos con personalidades y diálogos, Aldea Salvaje, ungüento, sopa de paz, Pan de Pascua y galletas, Libro de la Luna con texto.
+
+---
+### Cómo mantenerlo
+- Cada entrega nueva añade una sección arriba; al publicar, cambia «Sin publicar» por la fecha y sube `mod_version`.
+- Las texturas, textos y estructuras se regeneran con los scripts de la raíz: `generate_totem_art.py`, `generate_pack_dialogues.py`, `generate_cave_village.py` (y los anteriores). Al reorganizar carpetas habrá que actualizar sus rutas.
