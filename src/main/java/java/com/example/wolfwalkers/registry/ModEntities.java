@@ -1,0 +1,35 @@
+package com.example.wolfwalkers.registry;
+
+import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.entity.SpiritWolf;
+import com.example.wolfwalkers.entity.WildWolf;
+import com.example.wolfwalkers.entity.WolfwalkerNpc;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public class ModEntities {
+    public static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, WolfwalkersMod.MODID);
+
+    public static final RegistryObject<EntityType<SpiritWolf>> SPIRIT_WOLF = ENTITIES.register("spirit_wolf",
+            () -> EntityType.Builder.of(SpiritWolf::new, MobCategory.CREATURE)
+                    .sized(0.6F, 0.85F)
+                    .clientTrackingRange(8)
+                    .build(new ResourceLocation(WolfwalkersMod.MODID, "spirit_wolf").toString()));
+
+    public static final RegistryObject<EntityType<WildWolf>> WILD_WOLF = ENTITIES.register("wild_wolf",
+            () -> EntityType.Builder.of(WildWolf::new, MobCategory.CREATURE)
+                    .sized(0.6F, 0.85F)
+                    .clientTrackingRange(8)
+                    .build(new ResourceLocation(WolfwalkersMod.MODID, "wild_wolf").toString()));
+
+    public static final RegistryObject<EntityType<WolfwalkerNpc>> WOLFWALKER = ENTITIES.register("wolfwalker",
+            () -> EntityType.Builder.of(WolfwalkerNpc::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F)
+                    .clientTrackingRange(8)
+                    .build(new ResourceLocation(WolfwalkersMod.MODID, "wolfwalker").toString()));
+}
