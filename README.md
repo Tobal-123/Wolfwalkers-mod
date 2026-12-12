@@ -100,7 +100,7 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - **La vara también guía** (como la vara de un pastor): clic derecho al aire y deja un rastro de luz hacia el **agua** y la **comida** más cercanas (radio 32, recuperación de 4 s) y te dice dónde están; tus lobos con sed o hambre (<80) van hacia allí (`StaffGuide`, `WolfGuide`, `GuidedGoal`), aunque esté lejos, y al llegar beben o comen. Al hablar con un lobo sediento también te dice dónde hay agua.
 - **Hablar** (botón del menú del lobo): si necesita algo (herido, sed, hambre, cansancio, soledad) lo dice con la voz de su personalidad; si no, usa los diálogos de siempre. Las 30 personalidades de lobo y las 40 humanas se agrupan en 6 voces (`WolfVoice`); los textos están en `dialogue_pack.py` y se cargan con `generate_pack_dialogues.py`.
 - **Saludos:** cuando el dueño vuelve a casa (a 12 bloques del Tótem de la Sabiduría tras 90 s fuera), los lobos vinculados corren a saludarle, cada uno a su manera. Los aldeanos de la Aldea Salvaje saludan a quien llega en forma humana (de día con voz humana, de noche con voz de lobo).
-- **Libro de la Luna:** libro abierto con ilustración y 20 páginas (nuevas: recetas, órdenes y menú, Tótem de la Sabiduría, vara, hogar y saludos). Las recetas se dibujan como cuadrícula de crafteo con los objetos reales, leídas de las recetas del juego. El arte se genera con `generate_totem_art.py` (Pillow); puedes sustituir cualquier PNG.
+- **Libro de la Luna:** libro abierto con ilustración y 20 páginas (nuevas: recetas, órdenes y menú, Tótem de la Sabiduría, vara, hogar y saludos). Las recetas se dibujan como cuadrícula de crafteo con los objetos reales, leídas de las recetas del juego. Puedes sustituir cualquier PNG de `textures/gui/book/`.
 - **Agua:** detección por anillos, memoria del último sitio, oportunista si pasan cerca, y animación de beber (cabeza que baja y chapotea, salpicaduras y sonido).
 
 ### Camas de paja, criar y aldeas subterráneas
@@ -142,3 +142,10 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 
 ## Créditos
 Wolfwalkers Mod, creado por **Tobal Studio**. Licencia: MIT.
+
+## Version 2.0 (sin publicar)
+- **Armaduras para lobos** (cuero teñible, cobre, hierro, oro y amatista, diamante, netherita): clic derecho a tu lobo para ponerla, tijeras para quitarla.
+- **Guardia Caminante Lobo**: doble de vida, daño y resistencia; lleva armadura de lobo. Las aldeas de caminantes lobo siempre tienen uno.
+- **Aldeas que se repueblan** (vanilla y de caminantes lobo) y **opiniones divididas** de los aldeanos vanilla, con un Predicador del Odio y uno de la Compasión por aldea.
+- **Tótem de la Sabiduría**: es el hogar (en 3D, también en cuevas) de los lobos vinculados; menú nuevo con localizador y botones «Buscar» / «A casa».
+- Detalle completo en `CHANGELOG.md`. `generate_wolf_armor.py` redibuja las texturas de armadura.

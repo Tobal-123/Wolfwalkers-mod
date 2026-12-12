@@ -4,6 +4,27 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Las versiones 1.7.0, 1.8.0 y 1.9.0 son la propuesta de agrupar lo desarrollado hasta ahora; `mod_version` en
 `gradle.properties` sigue en 1.6.0 hasta que decidas publicar y compilar.
 
+## Sin publicar — 2.0.0 · Armaduras, guardia, aldeas vivas y Tótem como hogar
+### Armaduras para lobos (`item/WolfArmor*`, `client/WolfArmorLayer`)
+- 6 armaduras: **cuero** (se tiñe con tintes, como la de cuero normal), **cobre**, **hierro**, **oro y amatista**, **diamante** y **netherita** (mejora de la de diamante en la mesa de herrería con plantilla de netherita + lingote). Armadura 3/4/6/5/9/11, con dureza (oro 1, diamante 2, netherita 3 + resistencia al empuje). Recetas en `data/wolfwalkers/recipes/*_wolf_armor.json`.
+- **Se pone** con clic derecho a tu lobo domesticado y **se quita con tijeras**. Vive en la ranura de pecho del lobo, así que se guarda, se sincroniza y se suelta al morir (siempre, sin daño) por el código normal del juego. Se desgasta con los golpes y se repara en el yunque con su material.
+- Se dibuja sobre cualquier lobo (vanilla, Lobo, Lobo Espíritu y lobos de aldeanos). `generate_wolf_armor.py` dibuja texturas e iconos.
+### Guardia Caminante Lobo (`WolfwalkerRole.GUARD`)
+- Nuevo oficio: **doble de vida (40, 60 de lobo), doble de daño (8), armadura 4 + dureza 2 + resistencia al empuje 50 %** y una armadura de lobo puesta (hierro, oro o diamante) que se ve cuando se transforma. Lucha en las dos formas. Vende armaduras de lobo, flechas y compra hierro. Huevo propio en la pestaña creativa. Skin nueva (`generate_villager_skins.py guard`).
+### IA de los caminantes lobo
+- Amenazados (un monstruo a 10 bloques, o heridos por quien sea) **se transforman en lobo aunque sea de día** y vuelven a ser personas unos segundos después. Herir a uno hace que **toda la aldea** responda. Los lobos ya no huyen al ser heridos (antes el pánico ganaba al ataque). Evitan acercarse a los creepers. El **Chamán cura** a heridos cercanos (aldeanos, lobos domesticados, jugadores-lobo). Los productos se reponen en el primer amanecer tras una noche, no tras cada pelea.
+### Aldeas vivas (`village/VillageKeeper`)
+- Aldeas vanilla y de caminantes lobo (salvajes y de cueva): si pasan **3 minutos sin ningún aldeano** mientras alguien las tiene cargadas, llegan nuevos (3 / 4). Las de caminantes lobo siempre tienen **un guardia**: llega uno tras 2 minutos sin él. No repuebla aldeas zombi.
+### Opiniones de los aldeanos vanilla (`village/VillagerOpinions`)
+- Cada aldeano vanilla piensa distinto de los caminantes lobo (de hostil a devoto, guardado en él): los hostiles se niegan a comerciar con jugadores-lobo y avisan a los golems, los recelosos huyen y cobran más, los amistosos dan descuento. Cada aldea tiene un **Predicador del Odio** y un **Predicador de la Compasión** que hablan a quien pasa y van inclinando las opiniones del vecindario; la Compasión calma a los golems.
+### Tótem de la Sabiduría (`totem/`, `client/TotemScreen`)
+- **Hogar = el Tótem**, en 3D. Un lobo vinculado ya no toma como hogar el sitio donde le ordenas Deambular (tu casa): su hogar es la posición exacta del Tótem, en cuevas o a otra altura. Si el Tótem se rompe, el lobo queda libre. Un lobo sin Tótem no puede recibir «Volver a casa».
+- **Regreso** (`HomeWanderGoal`): cerca (16 bloques) camina a un hueco libre junto al Tótem (busca también ±2 bloques en vertical); lejos avanza por tramos de ~14 bloques hacia el Tótem (el buscador de rutas solo ve ~16); si no avanza en 4 tramos y el Tótem está cargado, **aparece a su lado**.
+- **Localizador:** el Tótem recuerda la última posición de cada lobo y la muestra en vivo (distancia 3D, rumbo, arriba/abajo respecto a ti). «Buscar» lo hace **brillar 15 s a través de las paredes**; «A casa» lo manda de vuelta; hay botones para toda la manada.
+- **Interfaz** rediseñada: tarjetas por lobo (estado En casa / Volviendo / Fuera / Sin ver hace X, 5 barras, ubicación y botones), paginación con rueda del ratón y tooltip con coordenadas.
+### Limpieza
+- Eliminados `generate_totem_art.py` y `tools/generate_mother_wolf_statue.py` (obsoletos: regeneraban la estatua vieja y pisaban el cubo) y dos páginas del libro sin uso (`page_11.png`, `page_14.png`).
+
 ## Sin publicar — 1.9.4
 - El Tótem de la Manada pasa a llamarse **El Tótem de la Sabiduría** (en inglés, *The Totem of Wisdom*) en el bloque, mensajes, vara, menú y libro de la luna.
 

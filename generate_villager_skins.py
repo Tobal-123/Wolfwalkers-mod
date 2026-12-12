@@ -1,4 +1,4 @@
-"""Paints the six wolfwalker villager skins (64x64, vanilla villager UV layout). Edit or replace freely."""
+"""Paints the eight wolfwalker villager skins (64x64, vanilla villager UV layout). Edit or replace freely."""
 import struct, zlib, os, random, sys
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "src/main/resources/assets/wolfwalkers/textures/entity/wolfwalker")
 
@@ -43,6 +43,8 @@ ROLES = {
                  robe=C(126,92,60), robe2=C(225,215,195), fox=C(205,110,50), body=C(150,120,86), arm=C(126,92,60), leg=C(84,66,48), kind="shepherd"),
  "baker":   dict(skin=C(226,178,138), hair=C(84,52,32), hat=C(245,241,230), band=C(178,40,48),
                  robe=C(150,104,66), robe2=C(245,241,230), body=C(120,84,56), arm=C(245,241,230), leg=C(70,56,46), kind="cap"),
+ "guard":   dict(skin=C(210,164,124), hair=C(70,48,34), helm=C(150,156,164), band=C(96,100,108),
+                 robe=C(70,98,72), robe2=C(176,180,188), body=C(112,114,120), arm=C(140,146,154), leg=C(70,62,58), kind="helm"),
  "hermit":  dict(skin=C(205,170,140), hood=C(86,120,70), beard=C(172,172,172),
                  robe=C(90,125,74), robe2=C(120,160,90), body=C(100,80,54), arm=C(90,125,74), leg=C(100,80,54), kind="hermit"),
 }
@@ -86,6 +88,16 @@ def colour(role, p, box, face, lx, ly, fw, fh, rnd):
                 if k == "hat" and face == "left" and ly == 2 and lx == 6: return (240, 240, 250)
                 return p["hat"]
             return None   # hair lives on the head layer; strips on this inflated layer floated away from the head
+        if k == "helm":
+            if face == "top":
+                return p["helm"] if (lx, ly) != (3, 3) and (lx, ly) != (4, 4) else shade(p["helm"], 1.18)
+            if ly <= 3:
+                if ly == 3: return p["band"]
+                if ly == 1 and lx in (1, 6): return shade(p["helm"], 1.3)                     # rivets
+                return p["helm"]
+            if face == "front" and lx in (3, 4) and ly <= 6: return p["band"]                # nasal guard
+            if face in ("left", "right") and 4 <= ly <= 6 and (lx >= 5 if face == "left" else lx <= 2): return p["helm"]   # cheek plates
+            return None
         # bare-headed roles: hair gives the head some volume
         hair = p.get("hair", skin)
         if face == "top": return hair
@@ -167,6 +179,13 @@ def colour(role, p, box, face, lx, ly, fw, fh, rnd):
             elif face == "front" and 1 <= lx <= 6 and ly >= 5: c = shade(p["robe2"], 0.97 if ly % 2 else 1.0)   # white apron
             elif face == "front" and lx in (1, 6) and 3 <= ly <= 4: c = p["robe2"]       # apron straps
         if k == "hermit" and rnd.random() < 0.22: c = p["robe2"]
+        if k == "helm":
+            c = p["body"] if (lx + ly) % 2 else shade(p["body"], 0.86)                       # chain mail
+            if face == "front" and 1 <= lx <= 6 and 3 <= ly <= 17: c = p["robe"] if lx not in (1, 6) else shade(p["robe"], 0.8)   # tabard
+            if face == "front" and lx in (3, 4) and ly in (5, 6): c = (232, 200, 72)         # wolf-moon badge
+            if face == "back" and 1 <= lx <= 6 and 3 <= ly <= 17: c = p["robe"]
+            if ly <= 2: c = p["robe2"]                                                       # steel pauldrons
+            if ly == 12: c = (96, 66, 40)                                                    # belt
         if ly in (8, 9) and k != "hermit": c = shade(c, 0.78)
         return c
     if box == "body":
