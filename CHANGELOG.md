@@ -4,6 +4,15 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Las versiones 1.7.0, 1.8.0 y 1.9.0 son la propuesta de agrupar lo desarrollado hasta ahora; `mod_version` en
 `gradle.properties` sigue en 1.6.0 hasta que decidas publicar y compilar.
 
+## Sin publicar — 1.9.1 · Madre Loba nueva y vara que reconoce el agua
+### Corregido
+- **La vara no reconocía el agua.** `WaterFinder.validate` exigía una orilla *a la misma altura* que el bloque de agua, algo que casi nunca ocurre en un lago o estanque normal (el suelo de la orilla está en la misma capa que el agua, así que el lobo se para un bloque más arriba). Ahora acepta la orilla al nivel del agua o un bloque encima, comprueba el espacio de cabeza y reconoce los nenúfares. También se buscaba desde 2 bloques de distancia, de modo que el agua pegada al jugador nunca se veía.
+- **La vara usa el agua a la que apuntas**: el rayo del jugador incluye fluidos, así que un clic sobre una fuente de agua (incluso un solo bloque) la elige directamente (`WaterFinder.spotAt`). Si no apuntas al agua, busca la más cercana con más muestras para cuevas.
+- Los lobos también se benefician: encuentran sitios de beber que antes descartaban.
+### Cambiado
+- **Madre Loba rehecha** (`pack_totem.json`): niña arrodillada que abraza a un cachorro de lobo con hocico y nariz, pelo con mechones y cortina larga, pedestal con paneles. Las caras ahora llevan `uv` completo (antes se recortaban y no se veían los ojos). Texturas nuevas: `pack_totem_plinth`, `pack_totem_pup`, `pack_totem_snout`. Se regenera con `tools/generate_mother_wolf_statue.py`.
+- Texto de ayuda de la vara: «Clic derecho (al aire o apuntando al agua)».
+
 ## Sin publicar — 1.9.0 · Cuidados, cría y aldeas subterráneas
 ### Nuevo
 - **Cama de paja** (`straw_bed`, 6 de trigo): los lobos cansados la buscan, se acuestan y recuperan energía y algo de vida. (`UseBedGoal`)
