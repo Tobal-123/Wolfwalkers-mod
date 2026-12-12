@@ -29,7 +29,7 @@ public class PackTotemBlock extends BaseEntityBlock {
     public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING =
             net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(1, 0, 1, 15, 7, 15), Block.box(3, 7, 2, 13, 16, 13));
+    private static final VoxelShape SHAPE = Shapes.block();   // a full wooden cube
 
     public PackTotemBlock(Properties properties) {
         super(properties);

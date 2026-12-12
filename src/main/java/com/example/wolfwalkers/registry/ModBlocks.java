@@ -30,8 +30,8 @@ public class ModBlocks {
 
     /** The Pack Totem: ceremonial pillar, centre of the pack's progression. */
     public static final RegistryObject<Block> PACK_TOTEM = BLOCKS.register("pack_totem",
-            () -> new com.example.wolfwalkers.totem.PackTotemBlock(BlockBehaviour.Properties.copy(Blocks.MOSSY_STONE_BRICKS)
-                    .strength(3.0F, 1200.0F).lightLevel(state -> 6).noOcclusion()));
+            () -> new com.example.wolfwalkers.totem.PackTotemBlock(BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS)
+                    .strength(3.0F, 1200.0F).lightLevel(state -> 6)));
 
     /** The Christmas fruit bread, placed like a cake with 6 slices. */
     public static final RegistryObject<Block> PAN_DE_PASCUA = BLOCKS.register("pan_de_pascua",
