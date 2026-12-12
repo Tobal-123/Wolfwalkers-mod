@@ -34,7 +34,12 @@ final class SeekFoodGoal extends Goal {
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
+    private boolean guided() {
+        return WolfGuide.wants(wolf, WolfGuide.FOOD, wolf.level().getGameTime());
+    }
+
     private int threshold() {
+        if (guided()) return 95;                          // the staff showed where the food is
         if (!wolf.isTame()) return WolfNeeds.LOW;
         return switch (WolfOrder.of(wolf)) {
             case WANDER, RETURN -> 25;
@@ -55,9 +60,10 @@ final class SeekFoodGoal extends Goal {
             food = items.stream().min(Comparator.comparingDouble(wolf::distanceToSqr)).orElse(null);
             return food != null;
         }
-        if (!wolf.isTame()) {                              // no leftovers: hunt
+        if (!wolf.isTame() || guided()) {                  // no leftovers: hunt
             List<Animal> prey = wolf.level().getEntitiesOfClass(Animal.class, wolf.getBoundingBox().inflate(16.0D, 4.0D, 16.0D),
-                    a -> a.isAlive() && (a instanceof Sheep || a instanceof Rabbit || a instanceof Chicken));
+                    a -> a.isAlive() && (a instanceof Sheep || a instanceof Rabbit || a instanceof Chicken
+                            || (guided() && (a instanceof net.minecraft.world.entity.animal.Pig || a instanceof net.minecraft.world.entity.animal.Cow))));
             prey.stream().min(Comparator.comparingDouble(wolf::distanceToSqr)).ifPresent(wolf::setTarget);
         }
         return false;

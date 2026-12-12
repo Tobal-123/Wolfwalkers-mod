@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.client;
 
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -9,19 +10,39 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The Book of the Moon as an open book: an illustration on the left page and the text on the right page.
- * Texts are the language keys book.wolfwalkers.moon.N; illustrations are textures/gui/book/page_N.png (64x64,
- * made by generate_totem_art.py, replace them with your own art if you like).
+ * Pages that teach a recipe show it as a crafting grid, with the real items, read from the game's own recipes (so it is
+ * always correct). Texts: book.wolfwalkers.moon.N. Illustrations: textures/gui/book/<art>.png (64x64, see generate_totem_art.py).
  */
 public class MoonBookScreen extends Screen {
-    public static final int PAGES = 14;
+    private record Page(String art, @Nullable String recipe) { }
+
+    private static final Page[] PAGES = {
+            new Page("page_1", null), new Page("page_2", "wolfwalker_brooch"), new Page("page_3", null), new Page("page_4", null),
+            new Page("page_5", null), new Page("page_6", null), new Page("page_7", null), new Page("page_8", null),
+            new Page("page_9", null), new Page("page_10", null),
+            new Page("salve", "healing_salve"), new Page("soup", "peace_soup"), new Page("bread", "pan_de_pascua"),
+            new Page("cookie", "gingerbread_cookie"), new Page("book", "moon_book"),
+            new Page("page_12", null), new Page("page_13", null),
+            new Page("mother", "pack_totem"), new Page("staff", "pack_staff"), new Page("bed", "straw_bed"),
+            new Page("breed", null), new Page("cave", null), new Page("home", null)
+    };
+    public static final int PAGE_COUNT = PAGES.length;
     private static final int W = 292, H = 190;
+
     private int page = 0;
     private Button prev, next;
+    private ItemStack hovered = ItemStack.EMPTY;
 
     private MoonBookScreen() {
         super(Component.translatable("item.wolfwalkers.moon_book"));
@@ -40,7 +61,7 @@ public class MoonBookScreen extends Screen {
     }
 
     private void turn(int d) {
-        int np = Math.max(0, Math.min(PAGES - 1, page + d));
+        int np = Math.max(0, Math.min(PAGE_COUNT - 1, page + d));
         if (np != page) {
             page = np;
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F));
@@ -50,7 +71,7 @@ public class MoonBookScreen extends Screen {
 
     private void updateButtons() {
         if (prev != null) prev.visible = page > 0;
-        if (next != null) next.visible = page < PAGES - 1;
+        if (next != null) next.visible = page < PAGE_COUNT - 1;
     }
 
     @Override
@@ -60,9 +81,58 @@ public class MoonBookScreen extends Screen {
         return super.keyPressed(key, scan, mods);
     }
 
+    // ------------------------------------------------------------------ a recipe drawn as a crafting grid
+    private void drawSlot(GuiGraphics g, int x, int y, int size) {
+        g.fill(x, y, x + size, y + size, 0xFF373737);                       // dark top/left edge
+        g.fill(x + 1, y + 1, x + size, y + size, 0xFFFFFFFF);               // light bottom/right edge
+        g.fill(x + 1, y + 1, x + size - 1, y + size - 1, 0xFF8B8B8B);       // inside
+    }
+
+    private void drawStack(GuiGraphics g, ItemStack stack, int x, int y, int mx, int my, int size) {
+        if (stack.isEmpty()) return;
+        int ox = (size - 16) / 2;
+        g.renderItem(stack, x + ox, y + ox);
+        g.renderItemDecorations(this.font, stack, x + ox, y + ox);
+        if (mx >= x && mx < x + size && my >= y && my < y + size) hovered = stack;
+    }
+
+    private void drawRecipe(GuiGraphics g, String id, int x, int y, int mx, int my) {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        Optional<? extends Recipe<?>> found = mc.level.getRecipeManager().byKey(new ResourceLocation("wolfwalkers", id));
+        if (found.isEmpty()) return;
+        Recipe<?> recipe = found.get();
+        int pw = 128, ph = 66;
+        g.fill(x, y, x + pw, y + ph, 0xFF000000);
+        g.fill(x + 1, y + 1, x + pw - 1, y + ph - 1, 0xFFC6C6C6);
+        g.drawString(this.font, Component.translatable("book.wolfwalkers.recipe"), x + 4, y - 10, 0x6B4A22, false);
+
+        int gx = x + 6, gy = y + 6;
+        for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++) drawSlot(g, gx + c * 18, gy + r * 18, 18);
+        int cycle = (int) (Util.getMillis() / 1000L);
+        List<Ingredient> ings = recipe.getIngredients();
+        int w = recipe instanceof ShapedRecipe sr ? sr.getWidth() : 3;
+        for (int i = 0; i < ings.size(); i++) {
+            ItemStack[] options = ings.get(i).getItems();
+            if (options.length == 0) continue;
+            int col = recipe instanceof ShapedRecipe ? i % w : i % 3;
+            int row = recipe instanceof ShapedRecipe ? i / w : i / 3;
+            drawStack(g, options[cycle % options.length], gx + col * 18, gy + row * 18, mx, my, 18);
+        }
+        // arrow
+        int ax = gx + 58, ay = gy + 22;
+        g.fill(ax, ay + 4, ax + 14, ay + 9, 0xFF8B8B8B);
+        for (int i = 0; i < 6; i++) g.fill(ax + 14 + i, ay + 6 - i, ax + 15 + i, ay + 7 + i, 0xFF8B8B8B);
+        // result
+        drawSlot(g, x + pw - 30, gy + 14, 24);
+        drawStack(g, recipe.getResultItem(mc.level.registryAccess()), x + pw - 30, gy + 14, mx, my, 24);
+    }
+
+    // ------------------------------------------------------------------ drawing
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         this.renderBackground(g);
+        hovered = ItemStack.EMPTY;
         int left = this.width / 2 - W / 2, top = this.height / 2 - H / 2;
 
         // leather cover, two parchment pages and the spine in the middle
@@ -73,23 +143,25 @@ public class MoonBookScreen extends Screen {
         g.fill(left + W / 2 - 2, top, left + W / 2 + 2, top + H, 0xFFB89B64);
         g.fill(left + W / 2 - 6, top, left + W / 2 - 2, top + H, 0x22000000);
         g.fill(left + W / 2 + 2, top, left + W / 2 + 6, top + H, 0x14000000);
+        g.drawCenteredString(this.font, Component.translatable("item.wolfwalkers.moon_book"), left + W / 4, top + 5, 0x6B4A22);
 
-        // left page: the illustration in a little frame
-        int ix = left + (W / 2 - 112) / 2, iy = top + 20;
-        g.fill(ix - 3, iy - 3, ix + 115, iy + 115, 0xFF3A2814);
-        g.fill(ix - 1, iy - 1, ix + 113, iy + 113, 0xFFC9A96A);
-        ResourceLocation art = new ResourceLocation("wolfwalkers", "textures/gui/book/page_" + (page + 1) + ".png");
-        g.blit(art, ix, iy, 112, 112, 0, 0, 64, 64, 64, 64);
-        g.drawCenteredString(this.font, Component.translatable("item.wolfwalkers.moon_book"), left + W / 4, top + 6, 0x6B4A22);
+        // left page: the illustration (smaller if the page also shows a recipe), and the recipe
+        Page p = PAGES[page];
+        int size = p.recipe() != null ? 64 : 112;
+        int ix = left + (W / 2 - size) / 2, iy = top + 16;
+        g.fill(ix - 3, iy - 3, ix + size + 3, iy + size + 3, 0xFF3A2814);
+        g.fill(ix - 1, iy - 1, ix + size + 1, iy + size + 1, 0xFFC9A96A);
+        g.blit(new ResourceLocation("wolfwalkers", "textures/gui/book/" + p.art() + ".png"), ix, iy, size, size, 0, 0, 64, 64, 64, 64);
+        if (p.recipe() != null) drawRecipe(g, p.recipe(), left + (W / 2 - 128) / 2 - 3, top + 98, mouseX, mouseY);
 
         // right page: the text
         List<FormattedCharSequence> lines = this.font.split(Component.translatable("book.wolfwalkers.moon." + (page + 1)), W / 2 - 34);
-        int ty = top + 14;
         for (int i = 0; i < Math.min(lines.size(), 14); i++) {
-            g.drawString(this.font, lines.get(i), left + W / 2 + 16, ty + i * 9, 0x2A1A0A, false);
+            g.drawString(this.font, lines.get(i), left + W / 2 + 16, top + 14 + i * 9, 0x2A1A0A, false);
         }
-        g.drawCenteredString(this.font, Component.literal((page + 1) + " / " + PAGES), left + W * 3 / 4, top + H - 22, 0x7A5A32);
+        g.drawCenteredString(this.font, Component.literal((page + 1) + " / " + PAGE_COUNT), left + W * 3 / 4, top + H - 22, 0x7A5A32);
         super.render(g, mouseX, mouseY, partial);
+        if (!hovered.isEmpty()) g.renderTooltip(this.font, hovered, mouseX, mouseY);
     }
 
     @Override

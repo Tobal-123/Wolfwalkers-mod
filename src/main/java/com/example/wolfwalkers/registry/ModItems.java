@@ -50,8 +50,15 @@ public class ModItems {
     public static final RegistryObject<Item> PAN_DE_PASCUA = ITEMS.register("pan_de_pascua",
             () -> new BlockItem(ModBlocks.PAN_DE_PASCUA.get(), new Item.Properties().stacksTo(1)));
 
+    public static final RegistryObject<Item> STRAW_BED = ITEMS.register("straw_bed",
+            () -> new BlockItem(ModBlocks.STRAW_BED.get(), new Item.Properties()));
+
     public static final RegistryObject<Item> PACK_TOTEM = ITEMS.register("pack_totem",
             () -> new BlockItem(ModBlocks.PACK_TOTEM.get(), new Item.Properties().rarity(Rarity.RARE)));
+
+    /** The staff that binds a wolf to a Pack Totem. Craft: iron ingot on top, copper ingots at the sides, two sticks. */
+    public static final RegistryObject<Item> PACK_STAFF = ITEMS.register("pack_staff",
+            () -> new com.example.wolfwalkers.item.PackStaffItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
     /** Guide book. Craft: bone + book. */
     public static final RegistryObject<Item> MOON_BOOK = ITEMS.register("moon_book",

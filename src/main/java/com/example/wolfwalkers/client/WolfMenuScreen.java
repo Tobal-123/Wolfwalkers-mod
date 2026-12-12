@@ -18,11 +18,12 @@ import net.minecraft.world.entity.animal.Wolf;
  */
 public class WolfMenuScreen extends Screen {
     private static final int W = 190;
-    private static final int H = 196;
+    private static final int H = 246;
 
     private final int entityId;
     private WolfMenuDataPacket data;
     private int refreshIn = 20;
+    private Button breedButton, noBreedButton;
     private final Button[] orderButtons = new Button[WolfOrder.values().length];
 
     private WolfMenuScreen(Wolf wolf, WolfMenuDataPacket data) {
@@ -59,12 +60,22 @@ public class WolfMenuScreen extends Screen {
                             b -> send(order))
                     .bounds(x, y, 86, 20).build());
         }
-        addRenderableWidget(Button.builder(Component.translatable("screen.wolfwalkers.npc.leave"), b -> this.onClose())
+        addRenderableWidget(Button.builder(Component.translatable("screen.wolfwalkers.wolf.talk"),
+                b -> ModNetwork.CHANNEL.sendToServer(new WolfOrderPacket(entityId, WolfOrderPacket.TALK)))
                 .bounds(left + 8 + 88, top + 124 + 2 * 22, 86, 20).build());
+        breedButton = addRenderableWidget(Button.builder(Component.translatable("screen.wolfwalkers.wolf.breed"),
+                b -> ModNetwork.CHANNEL.sendToServer(new WolfOrderPacket(entityId, WolfOrderPacket.BREED)))
+                .bounds(left + 8, top + 124 + 3 * 22, 86, 20).build());
+        noBreedButton = addRenderableWidget(Button.builder(Component.translatable("screen.wolfwalkers.wolf.nobreed"),
+                b -> ModNetwork.CHANNEL.sendToServer(new WolfOrderPacket(entityId, WolfOrderPacket.NO_BREED)))
+                .bounds(left + 8 + 88, top + 124 + 3 * 22, 86, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("screen.wolfwalkers.npc.leave"), b -> this.onClose())
+                .bounds(left + 8, top + 124 + 4 * 22, 174, 20).build());
         updateButtons();
     }
 
     private void updateButtons() {
+        if (breedButton != null) { breedButton.active = data.inLove; noBreedButton.active = data.inLove; }
         for (int i = 0; i < orderButtons.length; i++) {
             if (orderButtons[i] == null) continue;
             boolean current = i == data.order;
@@ -117,6 +128,11 @@ public class WolfMenuScreen extends Screen {
         bar(g, left + 8, y + 28, "thirst", data.thirst, data.thirst + "");
         bar(g, left + 8, y + 42, "energy", data.energy, data.energy + "");
         bar(g, left + 8, y + 56, "company", data.company, data.company + "");
+        if (data.inLove) {                                    // the hearts are showing
+            g.drawCenteredString(this.font, Component.translatable("screen.wolfwalkers.wolf.in_love"), cx, top + 114, 0xF07AA0);
+        } else {
+            g.drawCenteredString(this.font, Component.translatable("screen.wolfwalkers.wolf.not_in_love"), cx, top + 114, 0x8A7A62);
+        }
         super.render(g, mouseX, mouseY, partialTick);
     }
 

@@ -178,8 +178,21 @@ public final class TotemLogic {
         int wolves = wolves(level, owner);
         int tier = levelFor(wolves);
         Progress prog = WolfPackData.get(level).progressOf(owner);
+        java.util.List<TotemDataPacket.WolfInfo> list = new java.util.ArrayList<>();
+        for (WolfPackData.Bound b : prog.bound.values()) {
+            if (b.totem != pos.asLong() || list.size() >= MAX_WOLVES) continue;
+            list.add(new TotemDataPacket.WolfInfo(b.name, Math.round(b.health * 100.0F / Math.max(1.0F, b.maxHealth)),
+                    b.hunger, b.thirst, b.energy, b.company, level.getGameTime() - b.seen < 600));
+        }
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new TotemDataPacket(pos, wolves, tier,
                 prog.claimed, prog.fallen.size(), (int) Math.min(Integer.MAX_VALUE, reviveLeft(level, tier, prog)),
-                owner.equals(player.getUUID()), ownerName));
+                owner.equals(player.getUUID()), ownerName, list));
+    }
+
+    /** The totem was broken: its wolves are no longer listed (they keep their home position but nothing guides them). */
+    public static void forgetTotem(ServerLevel level, BlockPos pos, UUID owner) {
+        WolfPackData data = WolfPackData.get(level);
+        data.progressOf(owner).bound.values().removeIf(b -> b.totem == pos.asLong());
+        data.setDirty();
     }
 }

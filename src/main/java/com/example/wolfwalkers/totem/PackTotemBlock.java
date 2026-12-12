@@ -26,10 +26,44 @@ import org.jetbrains.annotations.Nullable;
 
 /** The Pack Totem: a ceremonial pillar. Right-click opens its menu. Whoever places it (or first touches a wild one) owns it. */
 public class PackTotemBlock extends BaseEntityBlock {
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(1, 0, 1, 15, 6, 15), Block.box(4, 6, 4, 12, 16, 12));
+    public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING =
+            net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+
+    private static final VoxelShape SHAPE = Shapes.or(Block.box(1, 0, 1, 15, 7, 15), Block.box(3, 7, 2, 13, 16, 13));
 
     public PackTotemBlock(Properties properties) {
         super(properties);
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+
+    @Nullable
+    @Override
+    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+        return this.defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());   // faces the player
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rot) {
+        return state.setValue(FACING, rot.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (!state.is(newState.getBlock()) && level instanceof net.minecraft.server.level.ServerLevel sl
+                && level.getBlockEntity(pos) instanceof PackTotemBlockEntity be && be.getOwner() != null) {
+            TotemLogic.forgetTotem(sl, pos, be.getOwner());
+        }
+        super.onRemove(state, level, pos, newState, moving);
     }
 
     @Override

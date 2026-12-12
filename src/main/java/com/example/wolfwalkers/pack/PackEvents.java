@@ -57,10 +57,12 @@ public class PackEvents {
                 if (g.getGoal() instanceof FollowOwnerGoal) wolf.goalSelector.removeGoal(g.getGoal());
             }
             wolf.goalSelector.addGoal(3, new RecoverGoal(wolf));
+            wolf.goalSelector.addGoal(4, new GuidedGoal(wolf));
             wolf.goalSelector.addGoal(5, new SeekWaterGoal(wolf));
             wolf.goalSelector.addGoal(5, new SeekFoodGoal(wolf));
             wolf.goalSelector.addGoal(6, new OrderedFollowGoal(wolf));
             wolf.goalSelector.addGoal(6, new HomeWanderGoal(wolf));
+            wolf.goalSelector.addGoal(6, new UseBedGoal(wolf));
             wolf.goalSelector.addGoal(6, new PackRestGoal(wolf, true));
             wolf.goalSelector.addGoal(7, new PackRestGoal(wolf, false));
             wolf.goalSelector.addGoal(7, new PackWanderGoal(wolf));
@@ -166,6 +168,32 @@ public class PackEvents {
         wolf.level().playSound(null, wolf.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.8F, 1.0F);
         wolf.level().broadcastEntityEvent(wolf, (byte) 7);
         event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
+    }
+
+    // ------------------------------------------------------------------ the Pack Staff
+    @SubscribeEvent
+    public static void onStaffBlock(PlayerInteractEvent.RightClickBlock event) {
+        ItemStack stack = event.getItemStack();
+        if (!(stack.getItem() instanceof com.example.wolfwalkers.item.PackStaffItem)
+                || !(event.getLevel().getBlockState(event.getPos()).getBlock() instanceof com.example.wolfwalkers.totem.PackTotemBlock)) return;
+        if (event.getHand() == InteractionHand.MAIN_HAND && event.getEntity() instanceof ServerPlayer player
+                && event.getLevel().getBlockEntity(event.getPos()) instanceof com.example.wolfwalkers.totem.PackTotemBlockEntity be) {
+            com.example.wolfwalkers.item.PackStaffItem.useOnTotem(player, stack, event.getPos(), be);
+        }
+        event.setCancellationResult(InteractionResult.SUCCESS);      // the totem menu does not open: the staff attunes
+        event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onStaffWolf(PlayerInteractEvent.EntityInteract event) {
+        if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getTarget() instanceof Wolf wolf)) return;
+        ItemStack stack = event.getEntity().getMainHandItem();
+        if (!(stack.getItem() instanceof com.example.wolfwalkers.item.PackStaffItem)) return;
+        if (event.getEntity() instanceof ServerPlayer player) {
+            com.example.wolfwalkers.item.PackStaffItem.useOnWolf(player, stack, wolf);
+        }
+        event.setCancellationResult(InteractionResult.SUCCESS);      // the wolf does not sit down: the staff binds it
         event.setCanceled(true);
     }
 

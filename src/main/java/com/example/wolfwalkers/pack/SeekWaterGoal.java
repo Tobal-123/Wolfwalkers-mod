@@ -13,9 +13,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumSet;
 
 /**
- * A wolf that is thirsty walks to water and drinks. A wolf that merely passes close to water and is a bit
- * thirsty also takes the chance. While drinking it faces the water, lowers its head and laps (head bobbing,
- * little splashes and sounds). Tamed wolves only do it on their own when their order allows it.
+ * A thirsty wolf walks to water and drinks. A wolf that merely passes close to water and is a bit thirsty also takes
+ * the chance, and so does one the Pack Staff has guided to water. While drinking it faces the water, lowers its head
+ * and laps (head bobbing, little splashes and sounds). Tamed wolves only do it on their own when their order allows it.
  */
 final class SeekWaterGoal extends Goal {
     private static final int DRINK_TICKS = 120;
@@ -32,6 +32,7 @@ final class SeekWaterGoal extends Goal {
     /** Search radius if the wolf should look for water now, or 0 if not. */
     private int searchRadius() {
         int thirst = WolfNeeds.thirst(wolf);
+        if (WolfGuide.wants(wolf, WolfGuide.WATER, wolf.level().getGameTime())) return thirst < 95 ? 10 : 0;   // the staff showed the way
         if (!wolf.isTame()) {
             return thirst < WolfNeeds.LOW ? 16 : thirst < 65 ? 6 : 0;          // urgent: far; passing by: close
         }
@@ -56,9 +57,8 @@ final class SeekWaterGoal extends Goal {
         if (radius == 0) return false;
         cooldownUntil = now + (radius > 6 ? 100 : 200);          // a search costs a little: not more than every 5-10 s
         spot = WaterFinder.find(wolf, radius);
-        if (spot == null) return false;
         // only go if there is a way there
-        return wolf.getNavigation().createPath(spot.stand(), 1) != null;
+        return spot != null && wolf.getNavigation().createPath(spot.stand(), 1) != null;
     }
 
     @Override

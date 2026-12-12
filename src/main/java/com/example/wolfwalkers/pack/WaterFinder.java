@@ -13,10 +13,10 @@ import org.jetbrains.annotations.Nullable;
  * It checks the remembered drinking place first, then looks outwards in rings over the surface (nearest first),
  * and finally samples a few random points for water inside caves. Called rarely (every few seconds at most).
  */
-final class WaterFinder {
+public final class WaterFinder {
     private static final String MEMORY = "WwWater";
 
-    record Spot(BlockPos water, BlockPos stand) { }
+    public record Spot(BlockPos water, BlockPos stand) { }
 
     private WaterFinder() { }
 
@@ -33,6 +33,12 @@ final class WaterFinder {
                 if (s != null) return s;
             }
         }
+        return findNear(level, origin, wolf.getRandom(), radius);
+    }
+
+    /** Rings over the surface (nearest first), then random samples for caves. Used by wolves and by the totem. */
+    @Nullable
+    public static Spot findNear(Level level, BlockPos origin, net.minecraft.util.RandomSource random, int radius) {
         // 2. rings over the surface, nearest first
         for (int r = 2; r <= radius; r += 2) {
             int steps = Math.max(8, r * 3);
@@ -49,8 +55,8 @@ final class WaterFinder {
         }
         // 3. caves and other covered places: random samples around the wolf
         for (int i = 0; i < 20; i++) {
-            BlockPos p = origin.offset(wolf.getRandom().nextInt(radius * 2 + 1) - radius,
-                    wolf.getRandom().nextInt(9) - 4, wolf.getRandom().nextInt(radius * 2 + 1) - radius);
+            BlockPos p = origin.offset(random.nextInt(radius * 2 + 1) - radius,
+                    random.nextInt(9) - 4, random.nextInt(radius * 2 + 1) - radius);
             if (!level.hasChunkAt(p)) continue;
             Spot s = validate(level, p);
             if (s != null) return s;
@@ -64,7 +70,7 @@ final class WaterFinder {
 
     /** Water with open air above it and a free, solid-floored shore block next to it. */
     @Nullable
-    private static Spot validate(Level level, BlockPos water) {
+    public static Spot validate(Level level, BlockPos water) {
         if (!level.getFluidState(water).is(FluidTags.WATER)) return null;
         BlockPos above = water.above();
         if (!level.getBlockState(above).getCollisionShape(level, above).isEmpty()) return null;

@@ -416,6 +416,12 @@ public class WolfwalkerNpc extends AbstractVillager {
                 this.getAmbientSound(), this.getVoicePitch());
     }
 
+    /** Says a line in this villager's voice (used by the welcome greetings). */
+    public void speak(Player player, Component line, boolean npcWolf, int personality) {
+        Personalities.say(player, this, this.getDisplayName(), line, npcWolf, personality,
+                this.getAmbientSound(), this.getVoicePitch());
+    }
+
     /** Wolf-form players get better prices: wolfwalkers trust their own kind. */
     private void applyDiscounts(Player player) {
         boolean wolf = ModEffects.isWolf(player);

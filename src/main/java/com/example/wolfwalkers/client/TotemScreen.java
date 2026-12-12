@@ -29,7 +29,9 @@ public class TotemScreen extends Screen {
     private TotemDataPacket data;
     private int selected = 0;
     private int refreshIn = 20;
-    private Button actionButton;
+    private Button actionButton, tabPowers, tabWolves, pagePrev, pageNext;
+    private int tab = 0, wolfPage = 0;
+    private static final int PER_PAGE = 6;
 
     private TotemScreen(TotemDataPacket data) {
         super(Component.translatable("block.wolfwalkers.pack_totem"));
@@ -64,6 +66,22 @@ public class TotemScreen extends Screen {
         actionButton = addRenderableWidget(Button.builder(Component.empty(), b -> act()).bounds(left + 10, top + H - 26, 150, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("screen.wolfwalkers.npc.leave"), b -> onClose())
                 .bounds(left + W - 90, top + H - 26, 80, 20).build());
+        tabPowers = addRenderableWidget(Button.builder(Component.translatable("screen.wolfwalkers.totem.tab.powers"), b -> setTab(0))
+                .bounds(left + W - 108, top + 30, 48, 14).build());
+        tabWolves = addRenderableWidget(Button.builder(Component.translatable("screen.wolfwalkers.totem.tab.wolves"), b -> setTab(1))
+                .bounds(left + W - 58, top + 30, 48, 14).build());
+        pagePrev = addRenderableWidget(Button.builder(Component.literal("<"), b -> { wolfPage = Math.max(0, wolfPage - 1); })
+                .bounds(left + 10, top + H - 26, 22, 20).build());
+        pageNext = addRenderableWidget(Button.builder(Component.literal(">"), b -> {
+            if ((wolfPage + 1) * PER_PAGE < data.bound.size()) wolfPage++;
+        }).bounds(left + 36, top + H - 26, 22, 20).build());
+        setTab(tab);
+    }
+
+    private void setTab(int t) {
+        tab = t;
+        if (tabPowers != null) { tabPowers.active = t != 0; tabWolves.active = t != 1; }
+        if (pagePrev != null) { pagePrev.visible = t == 1; pageNext.visible = t == 1; }
         updateButton();
     }
 
@@ -81,7 +99,7 @@ public class TotemScreen extends Screen {
             actionButton.setMessage(Component.translatable("screen.wolfwalkers.totem.claim"));
             actionButton.active = data.isOwner && st == State.CLAIMABLE;
         }
-        actionButton.visible = p.needsClaim;
+        actionButton.visible = p.needsClaim && tab == 0;
     }
 
     private void act() {
@@ -92,6 +110,7 @@ public class TotemScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (tab != 0) return super.mouseClicked(mx, my, button);
         int left = this.width / 2 - W / 2, top = this.height / 2 - H / 2;
         for (int i = 0; i < 5; i++) {
             int y = top + 80 + i * 20;
@@ -164,6 +183,9 @@ public class TotemScreen extends Screen {
         }
         g.drawCenteredString(this.font, next, cx, by + 10, 0xC8D8B0);
 
+        if (tab == 1) {
+            renderWolves(g, left, top, cx);
+        } else {
         // the five powers
         for (int i = 0; i < 5; i++) {
             TotemPower p = TotemPower.values()[i];
@@ -198,7 +220,46 @@ public class TotemScreen extends Screen {
         FormattedText text = Component.translatable("totem.wolfwalkers.power." + sel.key() + ".desc");
         List<FormattedCharSequence> lines = this.font.split(text, W - 24);
         for (int i = 0; i < Math.min(3, lines.size()); i++) g.drawString(this.font, lines.get(i), left + 12, dy + i * 10, 0xD8E0C8, false);
+        }
         super.render(g, mouseX, mouseY, partial);
+    }
+
+    private static final int[] NEED_COLORS = {0xFFD04848, 0xFFE0A030, 0xFF4A90E0, 0xFFE8D850, 0xFFE070B0};
+    private static final String[] NEED_KEYS = {"health", "hunger", "thirst", "energy", "company"};
+
+    /** The wolves bound to this totem and their needs, plus where the water is. */
+    private void renderWolves(GuiGraphics g, int left, int top, int cx) {
+        // legend
+        int lx = left + 12;
+        for (int i = 0; i < 5; i++) {
+            g.fill(lx, top + 82, lx + 6, top + 88, NEED_COLORS[i]);
+            Component name = Component.translatable("screen.wolfwalkers.wolf.need." + NEED_KEYS[i]);
+            g.drawString(this.font, name, lx + 9, top + 81, 0xC8D8B0, false);
+            lx += 12 + this.font.width(name);
+        }
+        if (data.bound.isEmpty()) {
+            g.drawCenteredString(this.font, Component.translatable("screen.wolfwalkers.totem.no_wolves"), cx, top + 110, 0xB0B090);
+        }
+        int from = wolfPage * PER_PAGE;
+        for (int i = from; i < Math.min(data.bound.size(), from + PER_PAGE); i++) {
+            var w = data.bound.get(i);
+            int y = top + 94 + (i - from) * 22;
+            g.fill(left + 10, y, left + W - 10, y + 20, 0xFF1F3A28);
+            g.fill(left + 10, y, left + 12, y + 20, w.near() ? 0xFF6FD060 : 0xFF707060);
+            g.drawString(this.font, w.name(), left + 16, y + 2, 0xF6E7B0, false);
+            int[] v = {w.health(), w.hunger(), w.thirst(), w.energy(), w.company()};
+            for (int k = 0; k < 5; k++) {
+                int bx = left + 16 + k * 44, by = y + 12, bw = 40;
+                int val = Math.max(0, Math.min(100, v[k]));
+                g.fill(bx - 1, by - 1, bx + bw + 1, by + 6, 0xFF000000);
+                g.fill(bx, by, bx + bw, by + 5, 0xFF2A1E12);
+                g.fill(bx, by, bx + bw * val / 100, by + 5, val < 20 ? 0xFFC0392B : NEED_COLORS[k]);
+            }
+            g.drawString(this.font, w.near() ? "" : "?", left + W - 20, y + 2, 0x909080, false);
+        }
+        if (data.bound.size() > PER_PAGE) {
+            g.drawString(this.font, (wolfPage + 1) + "/" + ((data.bound.size() - 1) / PER_PAGE + 1), left + 64, top + H - 20, 0xC8D8B0, false);
+        }
     }
 
     private static String roman(int n) {

@@ -63,7 +63,16 @@ public class WolfPackData extends SavedData {
      * Totem progress of one player: which powers were claimed, when the last wolf was called back, and the wolves
      * that fell (their saved data, newest last). Kept per player, so breaking and re-placing a totem changes nothing.
      */
+    /** What the totem remembers about a wolf bound to it (so its needs can be seen even while it is far away). */
+    public static final class Bound {
+        public String name = "";
+        public float health, maxHealth;
+        public int hunger, thirst, energy, company;
+        public long totem, seen;
+    }
+
     public static final class Progress {
+        public final Map<UUID, Bound> bound = new LinkedHashMap<>();
         public int claimed;                    // bit i = power i claimed
         public long lastRevive = -1;           // game time, -1 = never
         public final List<CompoundTag> fallen = new ArrayList<>();
@@ -71,6 +80,30 @@ public class WolfPackData extends SavedData {
     public static final int MAX_FALLEN = 5;
 
     private final Map<UUID, Progress> progress = new HashMap<>();
+
+    /** Straw beds taken by wolves right now (runtime only): bed -> wolf and the time the claim ends. */
+    private final Map<Long, UUID> bedClaims = new HashMap<>();
+    private final Map<Long, Long> bedClaimEnds = new HashMap<>();
+
+    void claimBed(BlockPos bed, UUID wolf, long until) {
+        bedClaims.put(bed.asLong(), wolf);
+        bedClaimEnds.put(bed.asLong(), until);
+    }
+
+    void releaseBed(BlockPos bed, UUID wolf) {
+        if (wolf.equals(bedClaims.get(bed.asLong()))) {
+            bedClaims.remove(bed.asLong());
+            bedClaimEnds.remove(bed.asLong());
+        }
+    }
+
+    /** Who has this bed, or null if it is free (claims expire by themselves if the wolf stops renewing them). */
+    @Nullable
+    UUID bedClaimant(BlockPos bed, long now) {
+        Long end = bedClaimEnds.get(bed.asLong());
+        if (end == null || now > end) return null;
+        return bedClaims.get(bed.asLong());
+    }
 
     public Progress progressOf(UUID owner) {
         return progress.computeIfAbsent(owner, k -> new Progress());
@@ -164,6 +197,7 @@ public class WolfPackData extends SavedData {
     /** The wolf died or was removed for good. */
     public void removeMember(UUID wolf) {
         loose.remove(wolf);
+        for (Progress pr : progress.values()) pr.bound.remove(wolf);
         UUID packId = packOfWolf.remove(wolf);
         if (packId == null) return;
         Pack pack = packs.get(packId);
@@ -218,6 +252,22 @@ public class WolfPackData extends SavedData {
             p.lastRevive = t.contains("LastRevive") ? t.getLong("LastRevive") : -1;
             ListTag fallen = t.getList("Fallen", Tag.TAG_COMPOUND);
             for (int j = 0; j < fallen.size(); j++) p.fallen.add(fallen.getCompound(j));
+            ListTag bound = t.getList("Bound", Tag.TAG_COMPOUND);
+            for (int j = 0; j < bound.size(); j++) {
+                CompoundTag bt = bound.getCompound(j);
+                if (!bt.hasUUID("Id")) continue;
+                Bound b = new Bound();
+                b.name = bt.getString("Name");
+                b.health = bt.getFloat("Hp");
+                b.maxHealth = bt.getFloat("MaxHp");
+                b.hunger = bt.getInt("H");
+                b.thirst = bt.getInt("T");
+                b.energy = bt.getInt("E");
+                b.company = bt.getInt("C");
+                b.totem = bt.getLong("Totem");
+                b.seen = bt.getLong("Seen");
+                p.bound.put(bt.getUUID("Id"), b);
+            }
             data.progress.put(t.getUUID("Owner"), p);
         }
         return data;
@@ -254,6 +304,23 @@ public class WolfPackData extends SavedData {
             ListTag fallen = new ListTag();
             fallen.addAll(e.getValue().fallen);
             t.put("Fallen", fallen);
+            ListTag bound = new ListTag();
+            for (Map.Entry<UUID, Bound> be : e.getValue().bound.entrySet()) {
+                CompoundTag bt = new CompoundTag();
+                Bound b = be.getValue();
+                bt.putUUID("Id", be.getKey());
+                bt.putString("Name", b.name);
+                bt.putFloat("Hp", b.health);
+                bt.putFloat("MaxHp", b.maxHealth);
+                bt.putInt("H", b.hunger);
+                bt.putInt("T", b.thirst);
+                bt.putInt("E", b.energy);
+                bt.putInt("C", b.company);
+                bt.putLong("Totem", b.totem);
+                bt.putLong("Seen", b.seen);
+                bound.add(bt);
+            }
+            t.put("Bound", bound);
             prog.add(t);
         }
         tag.put("Progress", prog);

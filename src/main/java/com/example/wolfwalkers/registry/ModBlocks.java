@@ -23,6 +23,11 @@ public class ModBlocks {
                             .lightLevel(state -> 9)
                             .sound(SoundType.GRASS)));
 
+    /** A bed of straw for wolves (see UseBedGoal). */
+    public static final RegistryObject<Block> STRAW_BED = BLOCKS.register("straw_bed",
+            () -> new com.example.wolfwalkers.totem.StrawBedBlock(BlockBehaviour.Properties.copy(Blocks.HAY_BLOCK)
+                    .strength(0.4F).noOcclusion()));
+
     /** The Pack Totem: ceremonial pillar, centre of the pack's progression. */
     public static final RegistryObject<Block> PACK_TOTEM = BLOCKS.register("pack_totem",
             () -> new com.example.wolfwalkers.totem.PackTotemBlock(BlockBehaviour.Properties.copy(Blocks.MOSSY_STONE_BRICKS)

@@ -86,5 +86,8 @@ public final class WolfNeeds {
         } else if ((h <= 0 || th <= 0) && wolf.getHealth() > 4.0F) {
             wolf.setHealth(wolf.getHealth() - 1.0F);
         }
+        if (wolf.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            com.example.wolfwalkers.totem.WolfBinding.snapshot(sl, wolf);      // only does something for bound wolves
+        }
     }
 }
