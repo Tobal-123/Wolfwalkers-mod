@@ -22,7 +22,7 @@ final class SeekWaterGoal extends Goal {
     private final Wolf wolf;
     @Nullable private Spot spot;
     private long cooldownUntil;
-    private int running, drinkTicks;
+    private int running, drinkTicks, retries;
 
     SeekWaterGoal(Wolf wolf) {
         this.wolf = wolf;
@@ -44,7 +44,10 @@ final class SeekWaterGoal extends Goal {
             default: {                                                           // following its owner
                 if (thirst < WolfNeeds.CRITICAL) return 16;
                 var owner = wolf.getOwner();
-                return thirst < 60 && owner != null && wolf.distanceToSqr(owner) < 64.0D ? 4 : 0;
+                if (owner == null) return 0;
+                double od = wolf.distanceToSqr(owner);
+                if (thirst < 45 && od < 400.0D) return 10;       // thirsty: takes a detour if the owner is not far
+                return thirst < 65 && od < 100.0D ? 6 : 0;       // a bit thirsty: drinks if water is right there
             }
         }
     }
@@ -65,6 +68,7 @@ final class SeekWaterGoal extends Goal {
     public void start() {
         running = 0;
         drinkTicks = 0;
+        retries = 0;
         if (spot != null) {
             BlockPos s = spot.stand();
             if (!wolf.getNavigation().moveTo(s.getX() + 0.5D, s.getY(), s.getZ() + 0.5D, 1.0D)) spot = null;
@@ -72,7 +76,7 @@ final class SeekWaterGoal extends Goal {
     }
 
     private boolean atWater() {
-        return spot != null && wolf.distanceToSqr(spot.stand().getX() + 0.5D, spot.stand().getY(), spot.stand().getZ() + 0.5D) < 2.25D;
+        return spot != null && wolf.distanceToSqr(spot.stand().getX() + 0.5D, spot.stand().getY(), spot.stand().getZ() + 0.5D) < 6.25D;      // within 2.5 blocks of the shore spot
     }
 
     @Override
@@ -80,7 +84,12 @@ final class SeekWaterGoal extends Goal {
         if (spot == null || wolf.getTarget() != null || ++running > 600) return false;
         if (searchRadius() == 0 && drinkTicks == 0) return false;
         if (drinkTicks > 0) return WolfNeeds.thirst(wolf) < 98 && drinkTicks < DRINK_TICKS;
-        return !wolf.getNavigation().isDone() || atWater();
+        if (atWater() || !wolf.getNavigation().isDone()) return true;
+        if (retries++ < 3 && spot != null) {                       // the path ended short of the shore: try again
+            BlockPos s = spot.stand();
+            return wolf.getNavigation().moveTo(s.getX() + 0.5D, s.getY(), s.getZ() + 0.5D, 1.0D);
+        }
+        return false;
     }
 
     @Override
@@ -104,7 +113,10 @@ final class SeekWaterGoal extends Goal {
 
     @Override
     public void stop() {
-        if (spot != null && drinkTicks > 0) WaterFinder.remember(wolf, spot.water());
+        if (spot != null && drinkTicks > 0) {
+            WaterFinder.remember(wolf, spot.water());
+            if (wolf.level() instanceof ServerLevel sl) com.example.wolfwalkers.totem.WolfBinding.snapshot(sl, wolf);   // totem sees the new thirst
+        }
         wolf.getNavigation().stop();
         spot = null;
         cooldownUntil = wolf.level().getGameTime() + (WolfNeeds.thirst(wolf) >= 95 ? 300 : 100);

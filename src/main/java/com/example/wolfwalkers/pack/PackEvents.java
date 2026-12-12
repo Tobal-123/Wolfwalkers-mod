@@ -151,6 +151,34 @@ public class PackEvents {
         }
     }
 
+    // ------------------------------------------------------------------ giving water by hand
+    /** Right-click your own tamed wolf with a water bucket or a water bottle: it drinks and its thirst bar goes up. */
+    @SubscribeEvent
+    public static void onGiveWater(PlayerInteractEvent.EntityInteract event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide || event.getHand() != InteractionHand.MAIN_HAND) return;
+        if (!(event.getTarget() instanceof Wolf wolf) || !wolf.isTame() || !wolf.isOwnedBy(player)) return;
+        ItemStack stack = player.getItemInHand(event.getHand());
+        boolean bucket = stack.is(net.minecraft.world.item.Items.WATER_BUCKET);
+        boolean bottle = stack.is(net.minecraft.world.item.Items.POTION)
+                && net.minecraft.world.item.alchemy.PotionUtils.getPotion(stack) == net.minecraft.world.item.alchemy.Potions.WATER;
+        if (!bucket && !bottle) return;
+        if (WolfNeeds.thirst(wolf) >= 95) return;
+        WolfNeeds.addThirst(wolf, bucket ? 70.0F : 40.0F);
+        if (bottle && !player.getAbilities().instabuild) {
+            stack.shrink(1);
+            ItemStack empty = new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE);
+            if (!player.getInventory().add(empty)) player.drop(empty, false);
+        }
+        wolf.level().playSound(null, wolf.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.NEUTRAL, 0.8F, 1.2F);
+        if (wolf.level() instanceof ServerLevel sl) {
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH, wolf.getX(), wolf.getEyeY(), wolf.getZ(), 8, 0.2D, 0.1D, 0.2D, 0.02D);
+            com.example.wolfwalkers.totem.WolfBinding.snapshot(sl, wolf);
+        }
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
+    }
+
     // ------------------------------------------------------------------ feeding
     /** Feeding a tamed wolf its meat now also feeds its hunger. Only intercepts when it is actually hungry. */
     @SubscribeEvent

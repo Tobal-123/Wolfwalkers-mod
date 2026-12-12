@@ -59,15 +59,42 @@ public final class WaterFinder {
                 if (s != null) return s;
             }
         }
-        // 3. caves and other covered places: random samples around the wolf
+        // 3. caves and other covered places: the surface rings above cannot see water under a roof, so look through
+        //    the whole volume around the wolf (nearest water first). Rare (cooldown in the goal), so the cost is fine.
+        Spot found = scanVolume(level, origin, Math.min(radius, 20));
+        if (found != null) return found;
+        // 4. a few random samples further up and down (deep pools, water on another floor)
         for (int i = 0; i < caveSamples; i++) {
             BlockPos p = origin.offset(random.nextInt(radius * 2 + 1) - radius,
-                    random.nextInt(9) - 4, random.nextInt(radius * 2 + 1) - radius);
+                    random.nextInt(17) - 8, random.nextInt(radius * 2 + 1) - radius);
             if (!level.hasChunkAt(p)) continue;
             Spot s = validate(level, p);
             if (s != null) return s;
         }
         return null;
+    }
+
+    /** Exhaustive search of the box around the origin (+-5 blocks in height). Returns the nearest valid drinking spot. */
+    @Nullable
+    private static Spot scanVolume(Level level, BlockPos origin, int radius) {
+        Spot best = null;
+        double bestD = Double.MAX_VALUE;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                m.set(origin.getX() + dx, origin.getY(), origin.getZ() + dz);
+                if (!level.hasChunkAt(m)) continue;
+                for (int dy = -5; dy <= 5; dy++) {
+                    double d = dx * dx + dz * dz + dy * dy;
+                    if (d >= bestD) continue;
+                    m.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
+                    if (!level.getFluidState(m).is(FluidTags.WATER)) continue;
+                    Spot s = validate(level, m.immutable());
+                    if (s != null) { best = s; bestD = d; }
+                }
+            }
+        }
+        return best;
     }
 
     static void remember(Wolf wolf, BlockPos water) {
