@@ -92,6 +92,15 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - **Shift + clic derecho** conserva el comportamiento vanilla (sentar/levantar) y, en forma de lobo, el hablar con lobos.
 - `/wolforder` y `/wolfstatus` siguen disponibles. Protocolo de red subido a "3".
 
+### Etapa 4: Tótem de la Manada y Libro de la Luna ilustrado
+- **Tótem** (`totem/`, bloque `pack_totem`; receta: Flor Espíritu, 2 huesos, 4 ladrillos de piedra musgosos): su guardián es quien lo coloca (o el primero que toca uno salvaje). Su poder depende de los lobos **vivos** de la manada del guardián, hasta 20. Niveles: I (1-4), II (5-8), III (9-12), IV (13-16), V (17-20).
+- **Poderes:** Regeneración básica (I) y Mayor recuperación (II, Regeneración II y cura a los lobos) son automáticos; Protección de la manada (III), Recuperación avanzada (IV, Regeneración III y llamar a un lobo caído, 1 cada 10 min) y Poder máximo (V, Regeneración IV, aura de 12 bloques, lobos caídos cada 5 min) se **reclaman** en el menú. Si la manada se reduce, los poderes quedan inactivos y el menú lo indica; lo reclamado no se pierde.
+- **Persistencia y anti-abuso:** lo reclamado, los lobos caídos y el enfriamiento se guardan por jugador (no por bloque), así que romper y recolocar el tótem no permite reclamar dos veces. El servidor valida cada acción.
+- **Lobos caídos:** al morir un lobo domesticado se guarda su ficha (máx. 5); al llamarlo vuelve como entidad nueva (otro UUID), con vida completa, y la ficha se borra antes de crearlo: no hay duplicados. Solo funciona dentro de la misma dimensión.
+- **Menú del tótem** (clic derecho): lobos vinculados, nivel, barra de progreso, los 5 poderes con estado (activo / inactivo / reclamable / bloqueado), descripción y requisitos.
+- **Libro de la Luna:** ahora es un libro abierto con una ilustración por página (14 páginas, 3 nuevas: manadas, órdenes y tótem). El arte se genera con `generate_totem_art.py` (Pillow) y puedes sustituir cualquier PNG por el tuyo.
+- **Agua:** los lobos detectan agua cercana (anillos desde su posición, memoria del último sitio donde bebieron, muestreo en cuevas), aprovechan para beber si pasan cerca y con algo de sed, y beben con animación (cabeza que baja y chapotea, salpicaduras y sonido).
+
 ## Build
 1. Install JDK 17.
 2. This repo has no Gradle wrapper. Download the Forge 1.20.1 MDK (47.x) from files.minecraftforge.net and copy
