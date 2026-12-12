@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "BMB",
+    "MMM"
+  ],
+  "key": {
+    "S": {
+      "item": "wolfwalkers:spirit_bloom"
+    },
+    "B": {
+      "item": "minecraft:bone"
+    },
+    "M": {
+      "item": "minecraft:mossy_stone_bricks"
+    }
+  },
+  "result": {
+    "item": "wolfwalkers:pack_totem"
+  }
+}
