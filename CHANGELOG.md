@@ -4,6 +4,15 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Las versiones 1.7.0, 1.8.0 y 1.9.0 son la propuesta de agrupar lo desarrollado hasta ahora; `mod_version` en
 `gradle.properties` sigue en 1.6.0 hasta que decidas publicar y compilar.
 
+## Sin publicar — 1.9.2 · Los lobos beben de verdad
+### Corregido
+- **Los lobos no encontraban agua bajo techo (cuevas, aldeas subterráneas).** La búsqueda por anillos solo veía agua de superficie y el respaldo eran 20 puntos al azar. Ahora `WaterFinder` recorre todo el volumen alrededor del lobo (±5 bloques de altura) y elige el agua más cercana con orilla libre.
+- **Los lobos que te siguen casi nunca bebían** (solo con sed < 15, o con agua a 4 bloques). Ahora beben con sed < 45 si estás a menos de 20 bloques (radio 10) y de pasada con sed < 65 si el agua está a 6 bloques.
+- Llegada a la orilla más tolerante (2,5 bloques) y hasta 3 reintentos de ruta si el camino termina corto.
+- La barra de sed del tótem se actualiza al terminar de beber.
+### Nuevo
+- **Dar agua a mano:** clic derecho a tu lobo con un cubo de agua (+70 sed) o una botella de agua (+40 sed, devuelve la botella vacía).
+
 ## Sin publicar — 1.9.1 · Madre Loba nueva y vara que reconoce el agua
 ### Corregido
 - **La vara no reconocía el agua.** `WaterFinder.validate` exigía una orilla *a la misma altura* que el bloque de agua, algo que casi nunca ocurre en un lago o estanque normal (el suelo de la orilla está en la misma capa que el agua, así que el lobo se para un bloque más arriba). Ahora acepta la orilla al nivel del agua o un bloque encima, comprueba el espacio de cabeza y reconoce los nenúfares. También se buscaba desde 2 bloques de distancia, de modo que el agua pegada al jugador nunca se veía.
