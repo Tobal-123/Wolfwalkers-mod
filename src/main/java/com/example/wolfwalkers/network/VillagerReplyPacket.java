@@ -9,23 +9,32 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Server -> client: what the villager answers, shown in the conversation screen. */
+/**
+ * Server -> client: what the villager answers, shown in the conversation screen, with the player's standing in this
+ * village (-100..100) and whether they carry an errand from this villager (both can change with an answer).
+ */
 public class VillagerReplyPacket {
     public final int entityId;
     public final Component line;
+    public final int standing;
+    public final boolean favorActive;
 
-    public VillagerReplyPacket(int entityId, Component line) {
+    public VillagerReplyPacket(int entityId, Component line, int standing, boolean favorActive) {
         this.entityId = entityId;
         this.line = line;
+        this.standing = standing;
+        this.favorActive = favorActive;
     }
 
     public static void encode(VillagerReplyPacket msg, FriendlyByteBuf buf) {
         buf.writeVarInt(msg.entityId);
         buf.writeComponent(msg.line);
+        buf.writeByte(msg.standing);
+        buf.writeBoolean(msg.favorActive);
     }
 
     public static VillagerReplyPacket decode(FriendlyByteBuf buf) {
-        return new VillagerReplyPacket(buf.readVarInt(), buf.readComponent());
+        return new VillagerReplyPacket(buf.readVarInt(), buf.readComponent(), buf.readByte(), buf.readBoolean());
     }
 
     public static void handle(VillagerReplyPacket msg, Supplier<NetworkEvent.Context> ctx) {

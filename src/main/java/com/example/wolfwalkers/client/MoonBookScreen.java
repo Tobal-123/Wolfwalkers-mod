@@ -22,35 +22,29 @@ import java.util.Optional;
 /**
  * The Book of the Moon as an open book: an illustration on the left page and the text on the right page.
  * Pages that teach a recipe show it as a crafting grid, with the real items, read from the game's own recipes (so it is
- * always correct). Texts: book.wolfwalkers.moon.N (named by each page). Illustrations: textures/gui/book/<art>.png (64x64).
+ * always correct). Texts: book.wolfwalkers.moon.N. Illustrations: textures/gui/book/<art>.png (64x64).
  */
 public class MoonBookScreen extends Screen {
-    /** art: texture name; recipe: id of the recipe drawn as a crafting grid (or null); text: the number of the text key. */
-    private record Page(String art, @Nullable String recipe, int text) { }
+    private record Page(String art, @Nullable String recipe) { }
 
-    /**
-     * The order of the pages. Each page names its own text (book.wolfwalkers.moon.N), so a new page can be placed anywhere
-     * without renumbering the language files.
-     */
     private static final Page[] PAGES = {
-            new Page("page_1", null, 1), new Page("page_2", "wolfwalker_brooch", 2), new Page("page_3", null, 3),
-            new Page("page_4", null, 4), new Page("page_5", null, 5), new Page("page_6", null, 6),
-            new Page("page_7", null, 7), new Page("page_8", null, 8),
-            new Page("page_9", null, 9), new Page("page_10", null, 10), new Page("guard", null, 24),
-            new Page("salve", "healing_salve", 11), new Page("soup", "peace_soup", 12), new Page("bread", "pan_de_pascua", 13),
-            new Page("cookie", "gingerbread_cookie", 14), new Page("book", "moon_book", 15),
-            new Page("page_12", null, 16), new Page("page_13", null, 17),
-            new Page("mother", "pack_totem", 18), new Page("staff", "pack_staff", 19), new Page("bed", "straw_bed", 20),
-            new Page("breed", null, 21),
-            new Page("armor", "iron_wolf_armor", 25), new Page("trims", null, 26),
-            new Page("cave", null, 22), new Page("ruins", null, 27), new Page("home", null, 23),
-            new Page("talk", null, 28), new Page("opinions", null, 29), new Page("preachers", null, 30),
-            new Page("raid", null, 31)
+            new Page("page_1", null), new Page("page_2", "wolfwalker_brooch"), new Page("page_3", null), new Page("page_4", null),
+            new Page("page_5", null), new Page("page_6", null), new Page("page_7", null), new Page("page_8", null),
+            new Page("page_9", null), new Page("page_10", null),
+            new Page("salve", "healing_salve"), new Page("soup", "peace_soup"), new Page("bread", "pan_de_pascua"),
+            new Page("cookie", "gingerbread_cookie"), new Page("book", "moon_book"),
+            new Page("page_12", null), new Page("page_13", null),
+            new Page("mother", "pack_totem"), new Page("staff", "pack_staff"), new Page("bed", "straw_bed"),
+            new Page("breed", null), new Page("cave", null), new Page("home", null),
+            // village life (1.8.0 / 1.9.0): talking, opinions, children, favours, standing, trust, raids
+            new Page("village_talk", null), new Page("village_opinion", null), new Page("village_kids", null),
+            new Page("village_favor", null), new Page("village_standing", null), new Page("village_trust", null),
+            new Page("village_raid", null)
     };
     public static final int PAGE_COUNT = PAGES.length;
     private static final int W = 292, H = 190;
-    /** The text of the right page: its width and how many lines fit above the page number (check_book_text.py checks this). */
-    private static final int TEXT_WIDTH = W / 2 - 28, MAX_LINES = 16;
+    /** Lines of text that fit on the right page above the page number (9 px each, from y = 14). */
+    private static final int MAX_LINES = 16;
 
     private int page = 0;
     private Button prev, next;
@@ -167,7 +161,7 @@ public class MoonBookScreen extends Screen {
         if (p.recipe() != null) drawRecipe(g, p.recipe(), left + (W / 2 - 128) / 2 - 3, top + 98, mouseX, mouseY);
 
         // right page: the text
-        List<FormattedCharSequence> lines = this.font.split(Component.translatable("book.wolfwalkers.moon." + p.text()), TEXT_WIDTH);
+        List<FormattedCharSequence> lines = this.font.split(Component.translatable("book.wolfwalkers.moon." + (page + 1)), W / 2 - 34);
         for (int i = 0; i < Math.min(lines.size(), MAX_LINES); i++) {
             g.drawString(this.font, lines.get(i), left + W / 2 + 16, top + 14 + i * 9, 0x2A1A0A, false);
         }

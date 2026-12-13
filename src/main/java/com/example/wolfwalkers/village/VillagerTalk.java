@@ -32,21 +32,25 @@ import java.util.Set;
 /**
  * Everyday conversation with the villagers of vanilla villages: sneak + right-click a villager and a screen opens
  * where you can ask how its day is going, whether there is any news, how work is, about the weather, what it thinks of
- * wolfwalkers, or go to trade. (A plain right-click keeps trading, as in vanilla.)
+ * wolfwalkers, offer to help it with something (see {@link VillagerFavors}), or go to trade. (A plain right-click keeps
+ * trading, as in vanilla.)
  *
- * What it answers depends on the time of day, the weather, its job, whether it is a child, who lives around it and
- * its opinion of wolfwalkers. A friendly chat also warms the villager up to you a little (a small reputation gain
- * that lowers your trade prices, at most once every two minutes per villager).
+ * What it answers depends on the time of day, the weather, its job, who lives around it and its opinion of wolfwalkers.
+ * Children answer each question in their own way, by age and personality (see {@link KidTalk}). A friendly chat also warms
+ * the villager up to you a little (a small reputation gain that lowers your trade prices, and a little standing in the
+ * village, at most once every two minutes per villager).
  *
  * The server picks the line and sends it (translation key + English fallback, see Lang); the screen only displays it.
  */
 @Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID)
 public final class VillagerTalk {
-    public static final int DAY = 0, NEWS = 1, WORK = 2, WEATHER = 3, WOLVES = 4, TRADE = 5;
+    public static final int DAY = 0, NEWS = 1, WORK = 2, WEATHER = 3, WOLVES = 4, TRADE = 5, FAVOR = 6;
 
     // how many lines exist per key group (see lang_villagelife.py: keep both in step)
     private static final int HELLO_LINES = 4, DAY_LINES = 3, WEATHER_LINES = 2, NEWS_LINES = 8, NEWS_SPECIAL_LINES = 2,
-            WORK_LINES = 2, BABY_LINES = 4;
+            WORK_LINES = 2;
+    /** Standing in the village that small talk alone can give: past this, you have to earn it with favours. */
+    private static final int CHAT_STANDING_CEILING = 20;
     private static final Set<String> JOBS = Set.of("armorer", "butcher", "cartographer", "cleric", "farmer", "fisherman",
             "fletcher", "leatherworker", "librarian", "mason", "nitwit", "none", "shepherd", "toolsmith", "weaponsmith");
     private static final String CHATTED = "WwChatted";
@@ -73,11 +77,19 @@ public final class VillagerTalk {
         if (!player.isShiftKeyDown() || !canChat(villager) || refuses(player, villager)) return;
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
-        VillageMood.Mood mood = VillageMood.around(player.serverLevel(), villager.position());
+        ServerLevel level = player.serverLevel();
+        VillageMood.Mood mood = VillageMood.around(level, villager.position());
+        // a message errand for this villager is delivered the moment you start talking to it
+        VillagerFavors.Reply met = villager.isBaby() ? null : VillagerFavors.onMeet(player, villager);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                new OpenVillagerTalkPacket(villager.getId(), mood.voters(), mood.lovePct()));
+                new OpenVillagerTalkPacket(villager.getId(), mood.voters(), mood.lovePct(),
+                        VillagerFavors.standing(level, player, villager), VillagerFavors.hasTask(player, villager)));
+        if (met != null) {
+            reply(player, villager, met.line(), met.sound());
+            return;
+        }
         Component hello = villager.isBaby()
-                ? Lang.tr("talk.wolfwalkers.baby." + villager.getRandom().nextInt(BABY_LINES))
+                ? KidTalk.hello(villager)
                 : Lang.tr("talk.wolfwalkers.hello." + villager.getRandom().nextInt(HELLO_LINES));
         reply(player, villager, hello, SoundEvents.VILLAGER_AMBIENT);
     }
@@ -92,9 +104,16 @@ public final class VillagerTalk {
         }
         ServerLevel level = player.serverLevel();
         RandomSource random = villager.getRandom();
+        if (topic == FAVOR) {
+            VillagerFavors.Reply answer = villager.isBaby()
+                    ? new VillagerFavors.Reply(KidTalk.favor(villager), SoundEvents.VILLAGER_AMBIENT)
+                    : VillagerFavors.handle(player, villager);
+            reply(player, villager, answer.line(), answer.sound());
+            return;
+        }
         Component line;
         if (villager.isBaby()) {
-            line = Lang.tr("talk.wolfwalkers.baby." + random.nextInt(BABY_LINES));
+            line = KidTalk.reply(level, villager, topic);
         } else {
             line = switch (topic) {
                 case DAY -> dayLine(level, villager, random);
@@ -107,13 +126,17 @@ public final class VillagerTalk {
         }
         if (line == null) return;
         int opinion = VillagerOpinions.opinionOf(villager);
-        reply(player, villager, line, opinion <= VillagerOpinions.MIN ? SoundEvents.VILLAGER_NO
+        reply(player, villager, line, villager.isBaby() ? SoundEvents.VILLAGER_AMBIENT   // a child never "grunts" at you
+                : opinion <= VillagerOpinions.MIN ? SoundEvents.VILLAGER_NO
                 : opinion >= 1 ? SoundEvents.VILLAGER_YES : SoundEvents.VILLAGER_AMBIENT);
         warmUp(level, player, villager);
     }
 
+    /** Sends the answer, and with it the player's current standing here and whether they carry an errand from this villager. */
     private static void reply(ServerPlayer player, Villager villager, Component line, SoundEvent sound) {
-        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new VillagerReplyPacket(villager.getId(), line));
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                new VillagerReplyPacket(villager.getId(), line, VillagerFavors.standing(player.serverLevel(), player, villager),
+                        VillagerFavors.hasTask(player, villager)));
         villager.playSound(sound, 1.0F, 1.0F);
     }
 
@@ -124,13 +147,14 @@ public final class VillagerTalk {
         if (data.contains(CHATTED) && now - data.getLong(CHATTED) < WARM_UP_COOLDOWN) return;
         data.putLong(CHATTED, now);
         villager.getGossips().add(player.getUUID(), GossipType.MINOR_POSITIVE, 4);
+        VillageStanding.changeUpTo(level, player.getUUID(), villager.blockPosition(), 1, CHAT_STANDING_CEILING);
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, villager.getX(), villager.getEyeY() + 0.3D, villager.getZ(),
                 3, 0.25D, 0.15D, 0.25D, 0.0D);
     }
 
     // ---------------------------------------------------------------- what is said
     /** 0 morning, 1 midday, 2 evening, 3 night (the day starts at dawn: tick 0 is 6:00). */
-    private static int period(ServerLevel level) {
+    static int period(ServerLevel level) {
         long time = level.getDayTime() % 24000L;
         if (time >= 13000L && time < 23000L) return 3;
         if (time >= 9000L && time < 13000L) return 2;
@@ -145,32 +169,50 @@ public final class VillagerTalk {
         return Lang.tr("talk.wolfwalkers.day." + period(level) + "." + random.nextInt(DAY_LINES));
     }
 
-    private static Component weatherLine(ServerLevel level, BlockPos pos, RandomSource random) {
+    /** clear, rain, snow or thunder: the weather that this spot really gets (a desert never rains). */
+    static String weatherKind(ServerLevel level, BlockPos pos) {
         var biome = level.getBiome(pos).value();
-        String kind = "clear";
         if (level.isRaining() && biome.hasPrecipitation()) {
-            kind = level.isThundering() ? "thunder" : biome.coldEnoughToSnow(pos) ? "snow" : "rain";
+            return level.isThundering() ? "thunder" : biome.coldEnoughToSnow(pos) ? "snow" : "rain";
         }
-        return Lang.tr("talk.wolfwalkers.weather." + kind + "." + random.nextInt(WEATHER_LINES));
+        return "clear";
     }
 
-    private static Component newsLine(ServerLevel level, Villager villager, RandomSource random) {
+    private static Component weatherLine(ServerLevel level, BlockPos pos, RandomSource random) {
+        return Lang.tr("talk.wolfwalkers.weather." + weatherKind(level, pos) + "." + random.nextInt(WEATHER_LINES));
+    }
+
+    /**
+     * "golem" when an iron golem patrols nearby, "lonely" when the villager has hardly any neighbours, otherwise null
+     * (and then it is ordinary news). Each is only a one-in-four chance, so the common news still come up most of the time.
+     */
+    static String newsSpecial(ServerLevel level, Villager villager, RandomSource random) {
         int roll = random.nextInt(4);
         if (roll == 0 && !level.getEntitiesOfClass(IronGolem.class, villager.getBoundingBox().inflate(24.0D, 8.0D, 24.0D),
                 IronGolem::isAlive).isEmpty()) {
-            return Lang.tr("talk.wolfwalkers.news.golem." + random.nextInt(NEWS_SPECIAL_LINES));
+            return "golem";
         }
         if (roll == 1 && level.getEntitiesOfClass(Villager.class, villager.getBoundingBox().inflate(24.0D, 8.0D, 24.0D),
                 n -> n != villager && n.isAlive() && !VillagerOpinions.isDecoration(n)).size() < 2) {
-            return Lang.tr("talk.wolfwalkers.news.lonely." + random.nextInt(NEWS_SPECIAL_LINES));
+            return "lonely";
         }
+        return null;
+    }
+
+    private static Component newsLine(ServerLevel level, Villager villager, RandomSource random) {
+        String special = newsSpecial(level, villager, random);
+        if (special != null) return Lang.tr("talk.wolfwalkers.news." + special + "." + random.nextInt(NEWS_SPECIAL_LINES));
         return Lang.tr("talk.wolfwalkers.news." + random.nextInt(NEWS_LINES));
     }
 
-    private static Component workLine(Villager villager, RandomSource random) {
+    /** The villager's trade as a key word (armorer, farmer...), or "none" for no trade or a trade from another mod. */
+    static String jobOf(Villager villager) {
         ResourceLocation key = ForgeRegistries.VILLAGER_PROFESSIONS.getKey(villager.getVillagerData().getProfession());
         String job = key != null && key.getNamespace().equals("minecraft") ? key.getPath() : "none";
-        if (!JOBS.contains(job)) job = "none";   // a profession from another mod: talk like someone without a trade
-        return Lang.tr("talk.wolfwalkers.work." + job + "." + random.nextInt(WORK_LINES));
+        return JOBS.contains(job) ? job : "none";   // a profession from another mod: talk like someone without a trade
+    }
+
+    private static Component workLine(Villager villager, RandomSource random) {
+        return Lang.tr("talk.wolfwalkers.work." + jobOf(villager) + "." + random.nextInt(WORK_LINES));
     }
 }

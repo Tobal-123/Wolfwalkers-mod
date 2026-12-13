@@ -105,6 +105,38 @@ public final class VillageKeeper {
         return village;
     }
 
+    /**
+     * The key (chunk where the structure starts, the same key this class uses to remember villages) of the village this
+     * position belongs to, or null when it is not in or next to one. A village counts out to 24 blocks beyond its edge
+     * (villagers wander), and if two overlap the one with the closest centre wins. Looks only at the 3x3 loaded chunks
+     * around the position, so it is cheap enough to call when somebody talks to a villager.
+     */
+    @Nullable
+    public static Long villageAt(ServerLevel level, BlockPos pos) {
+        Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        ChunkPos here = new ChunkPos(pos);
+        Long best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int cx = here.x + dx, cz = here.z + dz;
+                if (!level.getChunkSource().hasChunk(cx, cz)) continue;
+                for (StructureStart start : level.structureManager().startsForStructure(new ChunkPos(cx, cz),
+                        s -> isVillage(registry, s))) {
+                    if (!start.isValid()) continue;
+                    BoundingBox box = start.getBoundingBox();
+                    if (!box.inflatedBy(24).isInside(pos)) continue;
+                    double distance = box.getCenter().distSqr(pos);
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
+                        best = start.getChunkPos().toLong();
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
     // ---------------------------------------------------------------- one village
     private static void look(ServerLevel level, StructureStart start, boolean wolfwalkers) {
         BoundingBox box = start.getBoundingBox();

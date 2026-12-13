@@ -5,6 +5,7 @@ import com.example.wolfwalkers.network.OpenVillagerTalkPacket;
 import com.example.wolfwalkers.network.VillagerReplyPacket;
 import com.example.wolfwalkers.network.VillagerTalkPacket;
 import com.example.wolfwalkers.village.VillageMood;
+import com.example.wolfwalkers.village.VillageStanding;
 import com.example.wolfwalkers.village.VillagerTalk;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -17,39 +18,52 @@ import net.minecraft.world.entity.npc.Villager;
 import java.util.List;
 
 /**
- * Everyday conversation with a villager (sneak + right-click): what the villager says in a box, six things to ask
- * (day, news, work, weather, wolfwalkers, trade) and, at the bottom, a bar with what the village thinks of wolfwalkers.
- * The answers come from the server (see VillagerTalk); this screen only shows them.
+ * Everyday conversation with a villager (sneak + right-click): what the villager says in a box, what the village thinks
+ * of wolfwalkers (a bar) and of YOU (a word: stranger, esteemed...), six things to ask (day, news, work, weather,
+ * wolfwalkers, trade) and a wide button to offer help (it turns into "About your errand" while you carry one from this
+ * villager). The answers come from the server (see VillagerTalk and VillagerFavors); this screen only shows them.
  */
 public class VillagerTalkScreen extends Screen {
     private static final int W = 280;
-    private static final int H = 214;
+    private static final int H = 250;
     private static final int PAD = 12;
-    private static final int SPEECH_LINES = 4;
+    private static final int SPEECH_LINES = 5;
 
     private final int entityId;
     private final int voters;
     private final int lovePct;
+    private int standing;
+    private boolean favorActive;
+    private Button favorButton;
     private Component speech = Component.empty();
 
-    private VillagerTalkScreen(Villager villager, int voters, int lovePct) {
+    private VillagerTalkScreen(Villager villager, int voters, int lovePct, int standing, boolean favorActive) {
         super(villager.getDisplayName());
         this.entityId = villager.getId();
         this.voters = voters;
         this.lovePct = lovePct;
+        this.standing = standing;
+        this.favorActive = favorActive;
     }
 
     public static void open(OpenVillagerTalkPacket msg) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getEntity(msg.entityId) instanceof Villager villager) {
-            mc.setScreen(new VillagerTalkScreen(villager, msg.voters, msg.lovePct));
+            mc.setScreen(new VillagerTalkScreen(villager, msg.voters, msg.lovePct, msg.standing, msg.favorActive));
         }
     }
 
     public static void reply(VillagerReplyPacket msg) {
         if (Minecraft.getInstance().screen instanceof VillagerTalkScreen screen && screen.entityId == msg.entityId) {
             screen.speech = msg.line;
+            screen.standing = msg.standing;
+            screen.favorActive = msg.favorActive;
+            if (screen.favorButton != null) screen.favorButton.setMessage(screen.favorLabel());
         }
+    }
+
+    private Component favorLabel() {
+        return Component.translatable(this.favorActive ? "screen.wolfwalkers.talk.favor.report" : "screen.wolfwalkers.talk.favor");
     }
 
     @Override
@@ -57,7 +71,7 @@ public class VillagerTalkScreen extends Screen {
         int left = this.width / 2 - W / 2 + PAD;
         int top = this.height / 2 - H / 2;
         int col = (W - PAD * 2 - 6) / 2;
-        int rowY = top + 118;
+        int rowY = top + 128;
         addTopic("screen.wolfwalkers.talk.day", VillagerTalk.DAY, left, rowY, col);
         addTopic("screen.wolfwalkers.talk.news", VillagerTalk.NEWS, left + col + 6, rowY, col);
         addTopic("screen.wolfwalkers.talk.work", VillagerTalk.WORK, left, rowY + 22, col);
@@ -65,8 +79,12 @@ public class VillagerTalkScreen extends Screen {
         addTopic("screen.wolfwalkers.talk.wolves", VillagerTalk.WOLVES, left, rowY + 44, col);
         Button trade = addTopic("screen.wolfwalkers.talk.trade", VillagerTalk.TRADE, left + col + 6, rowY + 44, col);
         if (currentVillager() == null || currentVillager().isBaby()) trade.active = false;
+        // offer to help: children answer it too (they send you to a grown-up), so it is never disabled
+        this.favorButton = addRenderableWidget(Button.builder(favorLabel(),
+                b -> ModNetwork.CHANNEL.sendToServer(new VillagerTalkPacket(entityId, VillagerTalk.FAVOR)))
+                .bounds(left, rowY + 66, W - PAD * 2, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("screen.wolfwalkers.talk.leave"), b -> this.onClose())
-                .bounds(left, rowY + 70, W - PAD * 2, 20).build());
+                .bounds(left, rowY + 90, W - PAD * 2, 20).build());
     }
 
     private Button addTopic(String key, int topic, int x, int y, int width) {
@@ -110,7 +128,7 @@ public class VillagerTalkScreen extends Screen {
         }
 
         // what the village thinks of wolfwalkers
-        int barTop = top + 88;
+        int barTop = top + 86;
         int barLeft = left + PAD;
         int barWidth = W - PAD * 2;
         if (this.voters >= VillageMood.MIN_VOTERS) {
@@ -125,6 +143,13 @@ public class VillagerTalkScreen extends Screen {
             g.drawCenteredString(this.font, Component.translatable("screen.wolfwalkers.talk.mood.unknown"),
                     cx, barTop + 8, 0x8F8470);
         }
+
+        // what the village thinks of the player
+        int tier = VillageStanding.tier(this.standing);
+        String signed = (this.standing > 0 ? "+" : "") + this.standing;
+        g.drawCenteredString(this.font, Component.translatable("screen.wolfwalkers.talk.standing",
+                        Component.translatable("screen.wolfwalkers.talk.standing." + tier), signed),
+                cx, top + 112, tier <= 1 ? 0xE06666 : tier == 2 ? 0xC8B89A : 0xE8C766);
         super.render(g, mouseX, mouseY, partialTick);
     }
 
