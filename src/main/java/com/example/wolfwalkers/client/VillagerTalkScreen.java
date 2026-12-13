@@ -3,6 +3,7 @@ package com.example.wolfwalkers.client;
 import com.example.wolfwalkers.network.ModNetwork;
 import com.example.wolfwalkers.network.OpenVillagerTalkPacket;
 import com.example.wolfwalkers.network.VillagerReplyPacket;
+import com.example.wolfwalkers.network.VillagerTalkClosePacket;
 import com.example.wolfwalkers.network.VillagerTalkPacket;
 import com.example.wolfwalkers.village.VillageMood;
 import com.example.wolfwalkers.village.VillageStanding;
@@ -36,6 +37,7 @@ public class VillagerTalkScreen extends Screen {
     private boolean favorActive;
     private Button favorButton;
     private Component speech = Component.empty();
+    private int aliveTicks;
 
     private VillagerTalkScreen(Villager villager, int voters, int lovePct, int standing, boolean favorActive) {
         super(villager.getDisplayName());
@@ -106,7 +108,19 @@ public class VillagerTalkScreen extends Screen {
         Villager villager = currentVillager();
         if (villager == null || mc.player == null || mc.player.distanceToSqr(villager) > 64.0D) {
             this.onClose();
+            return;
         }
+        // the server keeps the villager still only while it hears from the screen: a sign of life every 10 seconds
+        if (++this.aliveTicks % 200 == 0) {
+            ModNetwork.CHANNEL.sendToServer(new VillagerTalkClosePacket(entityId, true));
+        }
+    }
+
+    /** Whatever closes the screen (Leave, Esc, trade, distance), the villager is told it may walk again. */
+    @Override
+    public void removed() {
+        ModNetwork.CHANNEL.sendToServer(new VillagerTalkClosePacket(entityId, false));
+        super.removed();
     }
 
     @Override

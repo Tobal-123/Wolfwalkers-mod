@@ -39,7 +39,9 @@ public class MoonBookScreen extends Screen {
             // village life (1.8.0 / 1.9.0): talking, opinions, children, favours, standing, trust, raids
             new Page("village_talk", null), new Page("village_opinion", null), new Page("village_kids", null),
             new Page("village_favor", null), new Page("village_standing", null), new Page("village_trust", null),
-            new Page("village_raid", null)
+            new Page("village_raid", null),
+            // reputation (1.9.1): the side bar, the two extremes, angry raids
+            new Page("village_bar", null), new Page("village_extremes", null), new Page("village_angry", null)
     };
     public static final int PAGE_COUNT = PAGES.length;
     private static final int W = 292, H = 190;

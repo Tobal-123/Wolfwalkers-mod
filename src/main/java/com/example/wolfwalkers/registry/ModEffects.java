@@ -1,6 +1,7 @@
 package com.example.wolfwalkers.registry;
 
 import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.effect.EvilEyeEffect;
 import com.example.wolfwalkers.effect.PeaceEffect;
 import com.example.wolfwalkers.effect.WolfFormEffect;
 import net.minecraft.world.effect.MobEffect;
@@ -18,6 +19,9 @@ public class ModEffects {
 
     /** Wolves will not pick you as a target while this lasts. */
     public static final RegistryObject<MobEffect> PEACE = EFFECTS.register("peace", PeaceEffect::new);
+
+    /** "Mal de Ojo": the curse of a village that despises the player (red reputation bar full). */
+    public static final RegistryObject<MobEffect> EVIL_EYE = EFFECTS.register("evil_eye", EvilEyeEffect::new);
 
     public static boolean isWolf(LivingEntity entity) {
         return entity.hasEffect(WOLF_FORM.get());

@@ -6,7 +6,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModNetwork {
-    private static final String PROTOCOL = "6";
+    private static final String PROTOCOL = "7";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(WolfwalkersMod.MODID, "main"),
@@ -23,5 +23,7 @@ public class ModNetwork {
         CHANNEL.registerMessage(7, OpenVillagerTalkPacket.class, OpenVillagerTalkPacket::encode, OpenVillagerTalkPacket::decode, OpenVillagerTalkPacket::handle);
         CHANNEL.registerMessage(8, VillagerTalkPacket.class, VillagerTalkPacket::encode, VillagerTalkPacket::decode, VillagerTalkPacket::handle);
         CHANNEL.registerMessage(9, VillagerReplyPacket.class, VillagerReplyPacket::encode, VillagerReplyPacket::decode, VillagerReplyPacket::handle);
+        CHANNEL.registerMessage(10, VillagerTalkClosePacket.class, VillagerTalkClosePacket::encode, VillagerTalkClosePacket::decode, VillagerTalkClosePacket::handle);
+        CHANNEL.registerMessage(11, ReputationPacket.class, ReputationPacket::encode, ReputationPacket::decode, ReputationPacket::handle);
     }
 }
