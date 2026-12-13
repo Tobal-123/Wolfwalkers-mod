@@ -145,4 +145,18 @@ for y in range(18):
         u, v = (x - 8.5) / 6.5, -(y - 8.0) / 6.5
         if (u * u + v * v - 1) ** 3 - u * u * v ** 3 <= 0: h[y][x] = (255, 170, 205, 255)
 write_png(OUT + "/mob_effect/peace.png", 18, 18, h)
+ev = blank(18, 18)  # evil eye icon: a dark almond with a red slit pupil
+for y in range(18):
+    for x in range(18):
+        u, v = (x - 8.5) / 7.5, (y - 8.5) / 4.2
+        if u * u + v * v <= 1.0 and abs(v) <= 1.0 - u * u * 0.9:
+            ev[y][x] = (236, 226, 214, 255)
+for y in range(5, 13):
+    for x in range(7, 11):
+        if math.hypot(x - 8.5, (y - 8.5) * 0.55) <= 2.0: ev[y][x] = (150, 24, 40, 255)
+for y in range(6, 12): ev[y][8] = (20, 6, 10, 255); ev[y][9] = (20, 6, 10, 255)
+for x in range(2, 16):
+    for y in (4, 13):
+        if ev[y][x] == T and x in range(4, 14): ev[y][x] = (90, 26, 58, 255)
+write_png(OUT + "/mob_effect/evil_eye.png", 18, 18, ev)
 print("textures written")

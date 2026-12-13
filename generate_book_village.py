@@ -1,10 +1,10 @@
-"""Illustrations (64x64) of the village pages of the Book of the Moon (pages 24-30), in the style of the older pages:
+"""Illustrations (64x64) of the village pages of the Book of the Moon (pages 24-33), in the style of the older pages:
 a night sky with stars and a moon, a dark green ground, pixel art. Standard library only.
 
     python3 generate_book_village.py
 
-writes textures/gui/book/village_{talk,opinion,kids,favor,standing,trust,raid}.png. The page list is in
-client/MoonBookScreen.java and the texts in lang_villagefavors.py (book.wolfwalkers.moon.24 ... 30).
+writes textures/gui/book/village_{talk,opinion,kids,favor,standing,trust,raid,bar,extremes,angry}.png. The page list is in
+client/MoonBookScreen.java and the texts in lang_villagefavors.py (book.wolfwalkers.moon.24 ... 30 in lang_villagefavors.py, 31 ... 33 in lang_reputation.py).
 """
 import os
 import random
@@ -294,11 +294,57 @@ def raid():
     c.save("village_raid")
 
 
+def bar():
+    """Page 31: the reputation side bar (green up, red down, neutral line in the middle)."""
+    c = Canvas(31)
+    moon(c, 12, 9, 4)
+    house(c, 3, 13, 9)
+    c.rect(33, 6, 11, 44, (10, 10, 14))                                  # the bar's frame
+    c.rect(34, 7, 9, 21, (44, 110, 50))
+    c.rect(34, 28, 9, 21, (112, 34, 30))
+    c.rect(34, 17, 9, 11, (76, 194, 79))                                 # green fill, going up from the middle
+    c.rect(32, 28, 13, 1, (250, 246, 232))                               # neutral line
+    for y in (13, 20, 35, 42):
+        c.rect(34, y, 2, 1, (10, 10, 14))
+    c.sprite(47, 8, ["..#..", "..#..", "#####", "..#..", "..#.."], {"#": (130, 230, 150)})   # +
+    c.sprite(47, 42, ["#####"], {"#": (232, 100, 90)})                                     # -
+    person(c, 50, robe=(120, 84, 150), big=False, mood="happy")
+    c.save("village_bar")
+
+
+def extremes():
+    """Page 32: the two ends of the bar: a gift and discounts on one side, the evil eye on the other."""
+    c = Canvas(32)
+    moon(c, 32, 8, 4)
+    person(c, 4, robe=(120, 84, 150), mood="happy")                      # a villager who adores you...
+    heart(c, 6, 14)
+    c.sprite(17, 40, ["#####", "#GGG#", "#####"], {"#": (58, 200, 110), "G": (232, 199, 102)})   # ...and hands over a gift
+    person(c, 44, robe=(150, 40, 40), mood="angry")                      # ...and one who does not
+    c.sprite(40, 6, [".#######.", "##RRRRR##", "#RRBBBRR#", "##RRRRR##", ".#######."],
+             {"#": (90, 26, 58), "R": (236, 226, 214), "B": (150, 24, 40)})   # the evil eye
+    c.save("village_extremes")
+
+
+def angry():
+    """Page 33: villagers with torches marching on the wolfwalkers because of the player's bad name."""
+    c = Canvas(33)
+    moon(c, 52, 9, 4)
+    glow(c, 20, 38, 20, (255, 120, 40))
+    person(c, 2, robe=(150, 40, 40), mood="angry")
+    torch(c, 14)
+    person(c, 20, robe=(130, 60, 40), mood="angry")
+    c.sprite(36, 4, [".#######.", "##RRRRR##", "#RRBBBRR#", "##RRRRR##", ".#######."],
+             {"#": (90, 26, 58), "R": (236, 226, 214), "B": (150, 24, 40)})   # their hatred follows you
+    wolf(c, 44)
+    c.put(59, 43, (250, 220, 120))
+    c.save("village_angry")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for build in (talk, opinion, kids, favor, standing, trust, raid):
+    for build in (talk, opinion, kids, favor, standing, trust, raid, bar, extremes, angry):
         build()
-    print("7 illustrations written to", OUT)
+    print("10 illustrations written to", OUT)
 
 
 if __name__ == "__main__":

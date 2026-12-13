@@ -4,7 +4,48 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.9.0**.
+`mod_version` en `gradle.properties` está en **1.9.1**.
+
+## 1.9.1 · Conversaciones estables, barra de reputación y asaltos por mala fama
+
+### Corregido
+- **El aldeano se quedaba andando durante la charla** (`village/VillagerHold`): al abrir la conversación el aldeano seguía su rutina (cama,
+  puesto de trabajo, campana) y se alejaba hasta que la pantalla se cerraba sola. Ahora, mientras la pantalla está abierta, **se queda
+  quieto y te mira**: se le cancelan el camino y el movimiento cada tick, sin tocar su cerebro, así que al terminar retoma lo que hacía. Se
+  libera al instante al cerrar la pantalla (paquete nuevo `VillagerTalkClosePacket`), al pasar a comerciar, si le hacen daño, se duerme,
+  tú te alejas más de 10 bloques, mueres o te desconectas. Un seguro de 45 s sin señales de la pantalla evita que quede congelado por un
+  paquete perdido (la pantalla avisa cada 10 s mientras sigue abierta).
+
+### Nuevo
+- **Barra lateral de reputación** (`client/ReputationHud`, `village/ReputationEvents`, paquete `ReputationPacket`): en el borde derecho de la
+  pantalla, mientras estás en una aldea, una barra vertical con el centro neutro: **verde hacia arriba** (aceptación) y **roja hacia abajo**
+  (desconfianza y hostilidad). Se desliza suavemente al cambiar, brilla cuando llega al extremo, muestra el rango (Rechazado… Querido) y se
+  desvanece al salir de la aldea. El servidor la actualiza una vez por segundo.
+- **Reputación negativa al máximo** (≤ -90, barra roja llena): efecto **«Mal de Ojo»** (`effect/EvilEyeEffect`: -2 de suerte y -10 % de velocidad,
+  dura mientras sigas en la aldea y 12 s más), los aldeanos niegan con la cabeza y se enfurecen, **se niegan a comerciar** (hablar para
+  enmendarte sigue siendo posible), los **gólems de la aldea** (no los que construiste) te atacan y piden muchos menos favores. **Recuperar la
+  confianza cuesta el doble**: lo que ganas cuenta la mitad y el perdón diario pasa de 1 punto/día a 1 cada 2 días.
+- **Reputación positiva al máximo** (≥ 90, barra verde llena): los vecinos te hacen **descuento** (rumor positivo, como el Héroe de la aldea pero
+  más suave), cada aldeano con comercio te ofrece una **oferta especial** exclusiva (2 usos; si dejas de ser «Querido» desaparece), algunos
+  aldeanos te hacen **regalos de agradecimiento** según su oficio (máx. uno cada 5 min por jugador y cada 2 días por aldeano; los hostiles no
+  regalan) y te piden **favores** con +15 % de probabilidad.
+- **Asaltos automáticos por mala fama** (`WolfwalkerRaid`): quien tiene reputación «Rechazado» (≤ -41) en alguna aldea atrae a los aldeanos
+  enojados hasta las aldeas salvajes. Condiciones: peor reputación ≤ -41, al menos 3 caminantes lobo cerca, 15 min desde el último asalto
+  (30 min en los asaltos normales) y una tirada del 15 % (en -41) al 60 % (en -100). Llegan 1-2 asaltantes más. **Nunca hay dos asaltos
+  a la vez** en un radio de 200 bloques (se comprueba al iniciar cualquiera, también con `/wolfraid start`). Ganar un asalto provocado por
+  tu mala fama protege a los lobos pero **no da recompensa**.
+- **Libro de la Luna: 33 páginas.** 3 nuevas (la barra, los extremos y los asaltos por mala fama) con ilustraciones nuevas (`generate_book_village.py`).
+- Idiomas: `lang_reputation.py` (16 claves, es + en; copia a las variantes de español). Icono `mob_effect/evil_eye.png`.
+
+### Cambiado
+- Protocolo de red subido a **7** (dos paquetes nuevos): cliente y servidor deben tener la misma versión.
+- `mod_version` pasa a **1.9.1**.
+
+### Limitaciones conocidas
+- Sin acceso a los repositorios de Forge no se pudo compilar ni probar en el juego: la sintaxis está comprobada con `javac`, pero hay que
+  compilar con `gradlew build` y probar en un mundo nuevo.
+- La barra solo aparece en aldeas de estructura (las mismas que reconoce `VillageKeeper`), no en aldeanos sueltos fuera de una aldea.
+- Los umbrales están en `VillageStanding.HATED_AT` / `ADORED_AT` (±90) y en `WolfwalkerRaid.ANGRY_STANDING`, por si quieres ajustarlos.
 
 ## 1.9.0 · Niños que responden, favores a los aldeanos y reputación
 

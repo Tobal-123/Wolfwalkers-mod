@@ -169,7 +169,9 @@ Wolfwalkers Mod, creado por **Tobal Studio**. Licencia: MIT.
 - **Village standing** (-100..100, shown in the chat as Outcast ... Beloved): favours raise it, hitting or killing villagers
   (or their golem) lowers it, and it cools down on its own. When it is high, word spreads and neighbours think better of
   wolfwalkers; a wolf-form player who attacks villagers gives wolfwalkers a bad name.
-- **Book of the Moon:** now 30 pages (7 new ones about talking, opinions, children, favours, standing, trust and raids).
+- **Book of the Moon:** now 33 pages (the last 10 about talking, opinions, children, favours, standing, trust, raids, the reputation bar, its extremes and raids for a bad name).
+- **Reputation bar (1.9.1):** a green/red side bar shows your standing in the village you are in. Full green: discounts, a special trade, gifts and more favours. Full red: the Evil Eye, no trading, golems attack, and trust is twice as hard to win back. A bad name (Outcast) also brings angry villagers to raid wild wolfwalker villages, never two raids at once.
+- **Talking:** the villager stands still and faces you while the chat screen is open.
 - `python3 lang_villagefavors.py` regenerates the new texts, `python3 generate_book_village.py` the new book illustrations.
 - Network protocol is now **6** (client and server must have the same version).
 
