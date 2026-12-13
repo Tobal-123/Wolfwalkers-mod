@@ -80,6 +80,7 @@ public final class VillageKeeper {
                             s -> isVillage(registry, s))) {
                         if (!start.isValid() || !done.add(start.getChunkPos().toLong())) continue;
                         ResourceLocation key = registry.getKey(start.getStructure());
+                        if (key != null && key.getPath().contains("ruin")) continue;   // abandoned on purpose: the player may claim it
                         boolean wolfwalkers = key != null && key.getNamespace().equals(WolfwalkersMod.MODID);
                         look(level, start, wolfwalkers);
                     }

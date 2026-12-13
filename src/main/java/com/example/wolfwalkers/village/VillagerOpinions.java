@@ -16,13 +16,20 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.gossip.GossipType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -61,6 +68,10 @@ public final class VillagerOpinions {
     private static final String HEARD = "WwHeardOpinion";
     /** On an iron golem: the player this mod sent it after (a golem that is angry for vanilla reasons never carries it). */
     private static final String ALERTED = "WwAlerted";
+    /** On an iron golem: the wolfwalker villager (in wolf form) this mod sent it after. */
+    private static final String ALERTED_NPC = "WwAlertedNpc";
+    /** On a villager: when it last pointed a wolf-form wolfwalker villager out to the golems. */
+    private static final String ACCUSED = "WwAccusedNpc";
     /** Name keys of the nativity figures (Mary, Joseph, the Child), see generate_structures.py. */
     private static final String SCENERY_NAME = "nativity.wolfwalkers.";
 
@@ -145,6 +156,94 @@ public final class VillagerOpinions {
                 e -> e instanceof Player p && ModEffects.isWolf(p) && opinionOf(villager) <= -1));
         villager.goalSelector.addGoal(1, new AvoidEntityGoal<>(villager, WolfwalkerNpc.class, 7.0F, 0.55D, 0.7D,
                 e -> e instanceof WolfwalkerNpc n && n.isWolfForm() && opinionOf(villager) <= -1));
+    }
+
+    /**
+     * Villagers think with a Brain (walk targets, activities), and every few ticks it replaces whatever path an
+     * AvoidEntityGoal started, so the goals above alone often did nothing: wary and hostile villagers kept walking
+     * up to wolfwalkers. Once a second this also gives the Brain its own walk target away from the nearest wolfwalker
+     * (a wolf-form player or a wolfwalker villager in wolf form), which is what the Brain actually obeys.
+     *
+     * Hostile villagers (and the preacher of hate) also point a wolfwalker VILLAGER out to the iron golems, but only
+     * once it has turned into a wolf (at night, or when it is threatened): in human form nobody knows what it is.
+     */
+    @SubscribeEvent
+    public static void onVillagerTick(LivingEvent.LivingTickEvent event) {
+        if (!(event.getEntity() instanceof Villager villager) || !(villager.level() instanceof ServerLevel level)) return;
+        if ((villager.tickCount + villager.getId()) % 20 != 0) return;
+        if (!villager.isAlive() || villager.isSleeping() || villager.isTrading() || isDecoration(villager)) return;
+        int opinion = opinionOf(villager);
+        if (opinion > -1) return;
+
+        LivingEntity threat = null;
+        double best = 9.0D * 9.0D;
+        for (Player player : level.players()) {
+            if (player.isSpectator() || player.isCreative() || !ModEffects.isWolf(player)) continue;
+            double distance = player.distanceToSqr(villager);
+            if (distance < best) {
+                best = distance;
+                threat = player;
+            }
+        }
+        WolfwalkerNpc seen = null;
+        double seenDistance = 12.0D * 12.0D;
+        AABB area = villager.getBoundingBox().inflate(12.0D, 4.0D, 12.0D);
+        for (WolfwalkerNpc npc : level.getEntitiesOfClass(WolfwalkerNpc.class, area, n -> n.isAlive() && n.isWolfForm())) {
+            double distance = npc.distanceToSqr(villager);
+            if (distance < best) {
+                best = distance;
+                threat = npc;
+            }
+            if (distance < seenDistance && villager.hasLineOfSight(npc)) {
+                seenDistance = distance;
+                seen = npc;
+            }
+        }
+        if (opinion <= MIN && seen != null) accuseNpc(level, villager, seen);
+        if (threat == null) return;
+        Vec3 away = DefaultRandomPos.getPosAway(villager, 12, 5, threat.position());
+        if (away != null) {
+            villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(away, 0.65F, 1));
+        }
+    }
+
+    /** A hostile villager sees a wolf-form wolfwalker villager: up to two nearby iron golems are sent after it. */
+    private static void accuseNpc(ServerLevel level, Villager accuser, WolfwalkerNpc npc) {
+        CompoundTag data = accuser.getPersistentData();
+        long now = level.getGameTime();
+        if (now - data.getLong(ACCUSED) < 900L) return;
+        data.putLong(ACCUSED, now - 700L);                 // if the preacher of love calms things down, try again in 10 s
+        if (!level.getEntitiesOfClass(Villager.class, accuser.getBoundingBox().inflate(16.0D, 8.0D, 16.0D),
+                v -> preacherOf(v) == Preacher.LOVE && canTalk(v)).isEmpty()) return;
+        int alerted = 0;
+        for (IronGolem golem : level.getEntitiesOfClass(IronGolem.class, accuser.getBoundingBox().inflate(24.0D, 12.0D, 24.0D),
+                g -> g.isAlive() && !g.isPlayerCreated() && g.getTarget() == null)) {
+            if (alerted >= 2) break;
+            golem.setTarget(npc);
+            golem.getPersistentData().putUUID(ALERTED_NPC, npc.getUUID());
+            alerted++;
+        }
+        if (alerted == 0) return;
+        data.putLong(ACCUSED, now);
+        for (ServerPlayer player : level.players()) {
+            if (!player.isSpectator() && player.distanceToSqr(accuser) <= 16.0D * 16.0D) {
+                speak(player, accuser, Lang.tr("opinion.wolfwalkers.alarm"), SoundEvents.VILLAGER_NO);
+            }
+        }
+    }
+
+    /** A golem sent after a wolfwalker villager lets go when it turns back into a person, dies, or gets far away. */
+    @SubscribeEvent
+    public static void onGolemTick(LivingEvent.LivingTickEvent event) {
+        if (!(event.getEntity() instanceof IronGolem golem) || golem.level().isClientSide) return;
+        if (golem.tickCount % 20 != 11) return;
+        CompoundTag data = golem.getPersistentData();
+        if (!data.hasUUID(ALERTED_NPC)) return;
+        boolean keep = golem.isAlive() && golem.getTarget() instanceof WolfwalkerNpc npc && npc.isAlive() && npc.isWolfForm()
+                && npc.getUUID().equals(data.getUUID(ALERTED_NPC)) && golem.distanceToSqr(npc) <= 30.0D * 30.0D;
+        if (keep) return;
+        if (golem.getTarget() instanceof WolfwalkerNpc) golem.setTarget(null);
+        data.remove(ALERTED_NPC);
     }
 
     /** Trading with a wolf-form player: hostile ones refuse, wary ones charge more, friendly ones give a discount. */

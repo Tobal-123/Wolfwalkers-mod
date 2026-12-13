@@ -18,6 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraft.world.entity.EntityDimensions;
@@ -186,6 +187,33 @@ public class WolfFormEvents {
         if (!wolf) return;
         event.setNewSize(WOLF_SIZE);
         event.setNewEyeHeight(pose == Pose.CROUCHING ? WOLF_EYES_SNEAKING : WOLF_EYES);
+    }
+
+    /**
+     * POSE FIX (camera dropping to the floor and slow movement in tight places). Vanilla decides between standing,
+     * crouching and crawling by testing whether the HUMAN boxes (1.8, 1.5 and 0.6 tall) fit, and that test never goes
+     * through EntityEvent.Size. So a wolf-walker (0.85 tall) in a passage lower than 1.8 blocks was forced into the
+     * crouch pose (slow, camera lowered) and in one lower than 1.5 into the crawl pose (camera at 0.4), even though the
+     * wolf fits perfectly well. Vanilla picks the pose at the end of the player's tick; right after it (this runs both
+     * on the server and on the client, for every player) we replace a FORCED pose with the one the player really asked
+     * for, as long as the wolf box fits there. Real swimming, gliding, sleeping, etc. are left alone.
+     */
+    @SubscribeEvent
+    public static void onPlayerPose(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Player player = event.player;
+        Pose pose = player.getPose();
+        if (pose != Pose.CROUCHING && pose != Pose.SWIMMING) return;
+        if (player.isSwimming() || player.isSleeping() || player.isFallFlying() || player.isAutoSpinAttack()
+                || player.isPassenger() || player.isSpectator()) return;
+        if (!ModEffects.isWolf(player)) return;
+
+        Pose wanted = player.isShiftKeyDown() && !player.getAbilities().flying ? Pose.CROUCHING : Pose.STANDING;
+        if (pose == wanted) return;
+        AABB wolfBox = WOLF_SIZE.makeBoundingBox(player.position()).deflate(1.0E-7D);
+        if (player.level().noCollision(player, wolfBox)) {
+            player.setPose(wanted);
+        }
     }
 
     /** PEACE SOUP: wolves will not pick you as a target while the effect lasts. */
