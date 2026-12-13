@@ -4,7 +4,44 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.7.0**.
+`mod_version` en `gradle.properties` está en **1.8.0**.
+
+## 1.8.0 · Vida de aldea: conversaciones, Predicador de Ambos Caminos, asaltos y aldeas salvajes más escasas
+
+### Nuevo
+- **Conversar con los aldeanos** (`village/VillagerTalk`, `client/VillagerTalkScreen`): **Shift + clic derecho** a un aldeano de
+  aldea vanilla abre una pantalla con seis preguntas: «¿Qué tal el día?», «¿Alguna novedad?», «¿Cómo va el trabajo?»,
+  «¿Qué tal el tiempo?», «¿Y los caminantes lobo?» y «Comerciar». Lo que responde depende de la hora, el clima, su oficio
+  (15 oficios con 2 frases cada uno), si es niño, quién vive cerca (gólem, pocos vecinos) y su opinión de los caminantes lobo.
+  El clic derecho normal sigue comerciando como en vanilla. Una charla amable sube un poco su aprecio (rebaja pequeña de
+  precios, como mucho cada 2 minutos por aldeano). Los hostiles siguen rechazando a los jugadores-lobo.
+- **Predicador de Ambos Caminos** (`Preacher.DUAL`): tercer predicador de cada aldea vanilla (aparece si quedan 3 vecinos sin
+  nombre). Defiende un bando y luego el otro, o habla con palabras propias (6 frases). Oír las dos voces genera duda: acerca a
+  un vecino un paso hacia el centro.
+- **Barra de opinión de la aldea** (`village/VillageMood`): cerca de cualquier predicador aparece arriba una barra con el
+  porcentaje de la aldea que **«no son malos»** frente al que **«sigue al odio»** (hostil 0 %, receloso 25 %, dudoso 50 %,
+  amistoso 75 %, devoto 100 % de un voto; los predicadores no cuentan). La misma barra sale en la pantalla de conversación.
+- **Asaltos a los caminantes lobo** (`village/WolfwalkerRaid`) = primera misión secundaria. Cada 30 s, a quien esté junto a 3 o más
+  caminantes lobo, con enfriamiento de 30 min y 10 % de probabilidad (30 % la primera vez), llega un grupo de 3-7 **aldeanos
+  furiosos**. Los caminantes lobo se transforman y pelean, y barra roja + título avisan al jugador. Si caen todos los atacantes y
+  sobrevive algún caminante lobo hay recompensa; si caen todos los caminantes o pasan 5 minutos, los atacantes se van.
+  Recompensas (cada una se tira por separado, suman más de 100 %): libro encantado 10 %, 4-12 esmeraldas 50 %, lobo compañero
+  domesticado 20 %, 30 % diamantes y/o un objeto valioso del comercio de los supervivientes (o del mod). Nunca se termina con
+  las manos vacías (esmeraldas de consuelo). Comando para operadores: `/wolfraid start|cancel`.
+- Textos nuevos en los 8 idiomas: `lang_villagelife.py` (mezcla claves, se puede repetir sin riesgo).
+
+### Cambiado
+- **Aldeas salvajes más escasas:** `spacing 40 / separation 14 / frequency 0.85` (antes 14 / 6), unas 8 veces menos. Solo afecta
+  a chunks nuevos. Para ajustarlo edita `data/wolfwalkers/worldgen/structure_set/wild_village.json`.
+- Protocolo de red subido a **5** (3 paquetes nuevos).
+
+### Limpieza y rendimiento
+- Un solo oyente de `LivingTickEvent` para aldeanos y gólems (el evento se publica para TODA entidad viva en cada tick; antes
+  había dos).
+- `VillageKeeper` guarda en caché qué estructuras son aldeas (antes consultaba el registro por cada estructura de cada chunk
+  cada 20 s).
+- Eliminados 11 imports sin uso.
+- Los asaltos, la barra y las conversaciones no hacen nada mientras no haya un asalto, un predicador cerca o una pantalla abierta.
 
 ## 1.7.0 · Manadas, Tótem de la Sabiduría, armaduras, guardia y aldeas vivas
 

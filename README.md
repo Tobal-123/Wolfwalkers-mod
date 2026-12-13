@@ -62,7 +62,7 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - Only `plaza.nbt` changed in the structures; to see it, explore a NEW village. `generate_villager_skins.py baker` redraws just the baker skin.
 
 ## Version 1.6
-- **Many more villages:** the Wild Village now uses `spacing 14 / separation 5` (was 20 / 8) and also generates in taigas, meadows and groves, not only forests. Use `/locate structure wolfwalkers:wild_village`. Needs NEW chunks to appear.
+- **Many more villages:** the Wild Village now uses `spacing 14 / separation 5 (1.6; since 1.8 it is 40 / 14)` (was 20 / 8) and also generates in taigas, meadows and groves, not only forests. Use `/locate structure wolfwalkers:wild_village`. Needs NEW chunks to appear.
 - **Personalities:** 30 wolf personalities and 40 human personalities (`entity/Personalities.java`). Wolfwalker villagers have one of each and alternate between them with their form (human personality by day, wolf personality at night). Vanilla wolves, wild wolves and spirit wolves get a fixed wolf personality from their UUID. The speaker's personality is shown in chat: `<Baker (Kind)> ...`.
 - **New dialogue:** every personality has 4 lines (3 for anybody, 1 for a player in wolf form). One time in four a villager talks about its job instead. Lines live in `generate_dialogues.py` (edit and run it to rewrite the language files; `en_us` keeps the Spanish lines until they are translated).
 - **Talking to wolves:** in wolf form, **sneak + right-click with an empty hand** on any wolf (vanilla, wild, spirit) to talk to it normally. A plain right-click with an empty hand still befriends a calm wild wolf. Wolf-form villagers keep the Talk / Trade menu.
@@ -149,3 +149,11 @@ Wolfwalkers Mod, creado por **Tobal Studio**. Licencia: MIT.
 - **Aldeas que se repueblan** (vanilla y de caminantes lobo) y **opiniones divididas** de los aldeanos vanilla, con un Predicador del Odio y uno de la Compasión por aldea.
 - **Tótem de la Sabiduría**: es el hogar (en 3D, también en cuevas) de los lobos vinculados; menú nuevo con localizador y botones «Buscar» / «A casa».
 - Detalle completo en `CHANGELOG.md`. `generate_wolf_armor.py` redibuja las texturas de armadura.
+
+## Version 1.8: village life
+- **Talk to villagers:** sneak + right-click a vanilla villager to chat (day, news, work, weather, wolfwalkers) or trade.
+- **Preacher of Both Paths** and a **village-opinion bar** ("not evil" vs "follow the hatred") shown near any preacher.
+- **Raids on the wolfwalkers** (first side quest): furious villagers attack a wild village; defend it for rewards
+  (enchanted book 10%, emeralds 50%, tame wolf 20%, diamonds and/or a valuable gift 30%). Operators: `/wolfraid start|cancel`.
+- **Wild villages are now much rarer** (`spacing 40 / separation 14`).
+- `python3 lang_villagelife.py` regenerates the new texts.
