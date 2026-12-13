@@ -157,3 +157,19 @@ Wolfwalkers Mod, creado por **Tobal Studio**. Licencia: MIT.
   (enchanted book 10%, emeralds 50%, tame wolf 20%, diamonds and/or a valuable gift 30%). Operators: `/wolfraid start|cancel`.
 - **Wild villages are now much rarer** (`spacing 40 / separation 14`).
 - `python3 lang_villagelife.py` regenerates the new texts.
+
+## Version 1.9: favours and children
+- **Children that answer what you ask:** each child has an age (toddler / child) and a personality (curious, shy, playful, bold),
+  and answers the day, news, work, weather and wolfwalkers questions in its own voice. Children give no errands.
+- **"Can I help?" favours:** a new button in the villager chat. Errands: bring items of the villager's trade, hunt monsters
+  near the village, or carry a message to a neighbour (two days, up to four at once). Hand them in with the same button.
+- **Individual trust:** whether a villager asks you for anything depends on ITS opinion of wolfwalkers (hostile 10%, wary 35%,
+  doubtful 60%, friendly 80%, devoted 92%), on your standing in its village and on the trust you already earned with it.
+  Favours add trust; at a threshold its opinion rises one step. Hostile villagers need the most effort and forget over time.
+- **Village standing** (-100..100, shown in the chat as Outcast ... Beloved): favours raise it, hitting or killing villagers
+  (or their golem) lowers it, and it cools down on its own. When it is high, word spreads and neighbours think better of
+  wolfwalkers; a wolf-form player who attacks villagers gives wolfwalkers a bad name.
+- **Book of the Moon:** now 30 pages (7 new ones about talking, opinions, children, favours, standing, trust and raids).
+- `python3 lang_villagefavors.py` regenerates the new texts, `python3 generate_book_village.py` the new book illustrations.
+- Network protocol is now **6** (client and server must have the same version).
+

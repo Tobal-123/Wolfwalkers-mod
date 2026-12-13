@@ -6,6 +6,7 @@ other keys, so it can be run again after any of the other generate_*.py scripts)
 to the other Spanish variants (Minecraft only falls back to en_us); English goes into en_us.
 
 The number of lines per group must match the constants of village/VillagerTalk.java (HELLO_LINES, DAY_LINES, ...).
+The children's lines (talk.wolfwalkers.kid.* / tot.*) and the favours live in lang_villagefavors.py.
 """
 import json
 import os
@@ -72,12 +73,6 @@ ES.update(spread("talk.wolfwalkers.hello", [
     "Oh, hola. Siempre es bueno ver una cara amable.",
     "Mmm… ¿sí? Tengo un ratito, dime.",
     "¡Vaya, una visita! Pasa, pasa, no te quedes ahí parado.",
-]))
-ES.update(spread("talk.wolfwalkers.baby", [
-    "¡Hmm! ¿Quieres jugar al escondite?",
-    "Mi mamá dice que no hable con extraños. Pero tú pareces simpático.",
-    "¡Ayer vi una mariposa enorme! Bueno, era de este tamaño… más o menos.",
-    "¿Tienes galletas? ¿No? Bueno… ¿tienes pan?",
 ]))
 _day = {
     "morning": ["Madrugué como siempre. El aire de la mañana es lo mejor del día.",
@@ -207,12 +202,6 @@ EN.update(spread("talk.wolfwalkers.hello", [
     "Oh, hello. It's always good to see a friendly face.",
     "Hm... yes? I have a moment, go on.",
     "A visitor! Come in, come in, don't just stand there.",
-]))
-EN.update(spread("talk.wolfwalkers.baby", [
-    "Hmm! Wanna play hide and seek?",
-    "Mum says not to talk to strangers. But you seem nice.",
-    "Yesterday I saw a huge butterfly! Well, it was about this big... maybe.",
-    "Got any cookies? No? Well... got bread?",
 ]))
 _day_en = {
     "morning": ["Up early, as always. Morning air is the best part of the day.",

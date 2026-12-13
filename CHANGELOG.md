@@ -4,7 +4,55 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.8.0**.
+`mod_version` en `gradle.properties` está en **1.9.0**.
+
+## 1.9.0 · Niños que responden, favores a los aldeanos y reputación
+
+### Nuevo
+- **Diálogos infantiles** (`village/KidTalk`): antes un niño contestaba una de 4 frases fijas pregunte lo que se preguntara. Ahora
+  cada pregunta tiene su respuesta, según la **edad** (la primera mitad de la infancia es «pequeño»: palabras sueltas y repeticiones;
+  la segunda es «niño»: frases completas) y la **personalidad**, fija por niño y sacada de su UUID: curioso, tímido, juguetón o
+  valiente. «¿Qué tal el día?» responde por hora del día, «el tiempo» por el clima real del lugar, «novedades» con noticias de
+  niño (un escarabajo, una oveja suelta, el gólem, la aldea vacía), «trabajo» con lo que hace un niño (ayudar, jugar, crecer),
+  «caminantes lobo» según la opinión de su casa (5 grados) y «¿Puedo ayudarte?» enviando al jugador con un mayor. Unas 96 frases
+  por idioma (antes 4).
+- **Favores a los aldeanos** (`village/VillagerFavors`): botón nuevo «¿Puedo ayudarte?» en la pantalla de conversación (pasa a
+  «Sobre tu encargo» mientras llevas uno de ese aldeano). Tres tipos de encargo, con 2 días de plazo y hasta 4 a la vez:
+  **traer objetos** de su oficio (13 oficios con su propia lista), **cazar** zombis, esqueletos, arañas o creepers cerca de la aldea
+  (se cuenta mientras lo haces, con aviso en la barra de acción) y **llevar un recado** a un vecino (se entrega al hablar con él,
+  con Shift + clic, y hay que volver). Todos se entregan al aldeano que los dio.
+- **Disposición dinámica:** la probabilidad de que un aldeano te pida algo depende de SU opinión de los caminantes lobo (hostil 10 %,
+  receloso 35 %, dudoso 60 %, amistoso 80 %, devoto 92 %), de tu reputación en su aldea (hasta ±30 %) y de la confianza que ya ganaste
+  con él. Un «no» o un encargo reciente lo hacen esperar (7 min un hostil, 1,5 min un devoto). Un jugador-lobo tiene la mitad de
+  probabilidades con los hostiles y los recelosos.
+- **Aldeanos hostiles:** nunca superan el 40 % de probabilidad, esperan más entre favores, no dan esmeraldas, necesitan 10 puntos de
+  confianza (frente a 7, 5 y 6) para dar un paso y **olvidan** 1 punto por día (los recelosos, 1 cada 2). Además pasar de hostil a
+  receloso exige reputación ≥ 10. Los predicadores nunca cambian de opinión.
+- **Confianza individual y opinión** (`WwTrust` en el aldeano): cada favor suma confianza (más rápido con buena reputación, más lento con
+  mala); al llegar al tope la opinión sube un paso y el aldeano lo dice. También da un descuento de comercio (rumor, como en vanilla).
+- **Reputación en la aldea** (`village/VillageStanding`, datos guardados `wolfwalkers_standing`): de -100 a 100 por jugador y aldea
+  (misma clave que `VillageKeeper`; sin aldea, celdas de 64 bloques). Se muestra en la conversación como Rechazado / Mal visto /
+  Forastero / Conocido / Apreciado / Querido. **Sube** con favores (+4 por punto de esfuerzo), con recados entregados y con charlas
+  (hasta 20). **Baja** al golpear a un aldeano (-3, una vez cada 5 s), matarlo (-15), matar al gólem de la aldea (-10, salvo defensa
+  propia) o dejar caducar un encargo (-2). Se enfría sola: lo bueno pierde 1 punto cada 2 días, lo malo se perdona a 1 por día.
+- **Influencia en el pueblo:** con reputación «Apreciado» o más, hasta 2 vecinos por favor (30 %, 50 % si eres «Querido») mejoran un paso
+  su opinión de los lobos (sólo hasta amistoso, nunca los hostiles). Si un jugador-lobo ataca aldeanos, los testigos pueden empeorar
+  su opinión de los caminantes lobo. Un «Rechazado» no recibe encargos de hostiles, recelosos ni dudosos.
+- **Libro de la Luna: 30 páginas.** 7 nuevas (hablar con aldeanos, opiniones, niños, favores, reputación, confianza y asaltos) con
+  ilustraciones nuevas (`generate_book_village.py`). El texto de la página derecha admite 16 líneas (antes 14, y cortaba páginas largas).
+- Textos nuevos en los 8 idiomas: `lang_villagefavors.py` (mezcla claves, se puede repetir sin riesgo; quita las 4 frases `baby` obsoletas).
+
+### Cambiado
+- La pantalla de conversación es más alta (250 px): caja de diálogo de 5 líneas, línea de reputación y botón ancho de favor.
+- Los niños ya no hacen el sonido de «no» de un aldeano hostil.
+- `VillagerTalk` comparte con `KidTalk` el periodo del día, el clima y las noticias especiales (sin duplicar lógica).
+- Protocolo de red subido a **6** (`OpenVillagerTalkPacket` y `VillagerReplyPacket` llevan reputación y estado del encargo).
+- `mod_version` pasa a **1.9.0**. (Las etiquetas 1.9.x de antes eran etapas internas; esta es la primera versión pública con ese número.)
+
+### Limitaciones conocidas
+- Sin acceso a los repositorios de Forge no se pudo compilar ni probar en el juego: está revisado por sintaxis y por coherencia de
+  claves de idioma (184 textos nuevos en 8 idiomas). Compila con `gradlew build` y prueba en un mundo nuevo.
+- Los encargos viven en el jugador (NBT persistente) y se copian al morir; el enfriamiento y la confianza, en el aldeano.
 
 ## 1.8.0 · Vida de aldea: conversaciones, Predicador de Ambos Caminos, asaltos y aldeas salvajes más escasas
 
@@ -29,19 +77,6 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
   domesticado 20 %, 30 % diamantes y/o un objeto valioso del comercio de los supervivientes (o del mod). Nunca se termina con
   las manos vacías (esmeraldas de consuelo). Comando para operadores: `/wolfraid start|cancel`.
 - Textos nuevos en los 8 idiomas: `lang_villagelife.py` (mezcla claves, se puede repetir sin riesgo).
-
-### Libro de la Luna: de 23 a 31 páginas
-- **8 páginas nuevas** con lo que faltaba desde la 1.7.0: **El Guardia**, **Armaduras de lobo** (con la receta de la de hierro),
-  **Acabados** (plantillas de armadura), **Ruinas subterráneas**, **Conversar** con los aldeanos, **Opiniones**,
-  **Predicadores** (y la barra de opinión de la aldea) y **Asaltos**. Cada una tiene su ilustración de 64x64
-  (`generate_book_art.py`, mismo estilo nocturno que las anteriores).
-- **Textos corregidos o ampliados:** Aldea Salvaje (bosques, taigas y praderas, es rara, 8 oficios), manadas (dar agua con
-  cubo o botella), Vara de la Manada (errata «Tocal Tótem»), aldeas subterráneas (salón con canal y sala del pesebre) y hogar
-  (el localizador del Tótem: «Buscar» y «A casa»).
-- **Cada página nombra su propio texto** (`MoonBookScreen.Page.text`), así una página nueva se puede colocar en medio sin
-  renumerar los 8 idiomas. El texto de la página derecha ahora cabe en 16 líneas (antes 14) y es 6 px más ancho.
-- Textos en `lang_book.py` (se ejecuta DESPUÉS de `lang_extra.py` y `generate_pack_dialogues.py`, que aún guardan textos viejos
-  del libro) y comprobación de que todo cabe con `check_book_text.py`.
 
 ### Cambiado
 - **Aldeas salvajes más escasas:** `spacing 40 / separation 14 / frequency 0.85` (antes 14 / 6), unas 8 veces menos. Solo afecta
