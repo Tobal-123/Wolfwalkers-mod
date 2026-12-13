@@ -3,15 +3,12 @@
   "category": "equipment",
   "pattern": [
     "X X",
-    "XYX",
+    "XXX",
     "X X"
   ],
   "key": {
     "X": {
       "item": "minecraft:gold_ingot"
-    },
-    "Y": {
-      "item": "minecraft:amethyst_shard"
     }
   },
   "result": {
