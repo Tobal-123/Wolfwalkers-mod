@@ -2,5 +2,13 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "wolfwalkers:item/copper_wolf_armor"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "wolfwalkers:trimmed": 1.0
+      },
+      "model": "wolfwalkers:item/copper_wolf_armor_trimmed"
+    }
+  ]
 }
