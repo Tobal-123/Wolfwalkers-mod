@@ -441,6 +441,12 @@ public class WolfwalkerNpc extends AbstractVillager {
         return hurt;
     }
 
+    /** Called by a village raid: a raider is close, so this villager shifts into a wolf (the form check runs every second) and goes for it. */
+    public void alarm(LivingEntity raider) {
+        this.combatTicks = Math.max(this.combatTicks, 600);
+        if (raider.isAlive() && this.getTarget() != raider) this.setTarget(raider);
+    }
+
     /** The shaman mends the wounded around him: his neighbours, their villagers, tamed wolves and wolf-form players. */
     private void tendWounded() {
         List<LivingEntity> wounded = this.level().getEntitiesOfClass(LivingEntity.class,

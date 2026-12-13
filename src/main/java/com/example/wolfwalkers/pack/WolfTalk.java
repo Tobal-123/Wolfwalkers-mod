@@ -5,7 +5,6 @@ import com.example.wolfwalkers.entity.Personalities;
 import com.example.wolfwalkers.entity.WolfwalkerNpc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.player.Player;

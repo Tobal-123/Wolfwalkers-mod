@@ -1,6 +1,5 @@
 package com.example.wolfwalkers.totem;
 
-import com.example.wolfwalkers.pack.WolfOrder;
 import com.example.wolfwalkers.pack.WolfPackData;
 import com.example.wolfwalkers.pack.WolfTalk;
 import com.example.wolfwalkers.registry.ModBlockEntities;

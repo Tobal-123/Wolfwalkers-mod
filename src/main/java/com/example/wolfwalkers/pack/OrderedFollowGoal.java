@@ -1,6 +1,5 @@
 package com.example.wolfwalkers.pack;
 
-import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
 
 /** Vanilla "follow the owner", but only while the wolf's order is FOLLOW or PROTECT. */

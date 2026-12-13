@@ -39,7 +39,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Keeps the villages alive, in vanilla villages and in the wolfwalker villages (wild and cave):
@@ -59,6 +61,10 @@ public final class VillageKeeper {
     private static final long GUARD_KEY = 0x5DEECE66DL;
     private static final int VANILLA_SETTLERS = 3;
     private static final int WOLFWALKER_SETTLERS = 4;
+    /** Neighbours that must stay unnamed before one of them becomes the preacher of both paths. */
+    private static final int DUAL_MIN_NEIGHBOURS = 3;
+    /** Is-a-village answers per structure type: the scan below asks about every structure of every chunk, every 20 seconds. */
+    private static final Map<Structure, Boolean> VILLAGE_CACHE = new WeakHashMap<>();
 
     private VillageKeeper() { }
 
@@ -90,9 +96,13 @@ public final class VillageKeeper {
     }
 
     private static boolean isVillage(Registry<Structure> registry, Structure structure) {
+        Boolean cached = VILLAGE_CACHE.get(structure);
+        if (cached != null) return cached;
         ResourceLocation key = registry.getKey(structure);
-        if (key == null) return false;
-        return key.getNamespace().equals(WolfwalkersMod.MODID) || registry.wrapAsHolder(structure).is(StructureTags.VILLAGE);
+        boolean village = key != null && (key.getNamespace().equals(WolfwalkersMod.MODID)
+                || registry.wrapAsHolder(structure).is(StructureTags.VILLAGE));
+        VILLAGE_CACHE.put(structure, village);
+        return village;
     }
 
     // ---------------------------------------------------------------- one village
@@ -211,20 +221,30 @@ public final class VillageKeeper {
     }
 
     // ---------------------------------------------------------------- preachers
-    /** Each vanilla village has one preacher of hate and one of love, chosen among its adults (never one already named). */
+    /**
+     * Each vanilla village has one preacher of hate and one of love, chosen among its adults (never one already named).
+     * A village with enough neighbours left also gets the preacher of both paths, who argues both sides.
+     */
     private static void ensurePreachers(List<AbstractVillager> people) {
         List<Villager> adults = new ArrayList<>();
-        boolean hate = false, love = false;
+        boolean hate = false, love = false, dual = false;
         for (AbstractVillager person : people) {
             if (!(person instanceof Villager villager) || villager.isBaby()) continue;
             Preacher type = VillagerOpinions.preacherOf(villager);
             hate |= type == Preacher.HATE;
             love |= type == Preacher.LOVE;
+            dual |= type == Preacher.DUAL;
             if (type == Preacher.NONE && !villager.hasCustomName()) adults.add(villager);
         }
-        if ((hate && love) || adults.size() < (hate || love ? 1 : 2)) return;
+        if (hate && love && dual) return;
         adults.sort(Comparator.comparing(Villager::getUUID));
-        if (!hate) VillagerOpinions.makePreacher(adults.remove(0), Preacher.HATE);
-        if (!love && !adults.isEmpty()) VillagerOpinions.makePreacher(adults.remove(adults.size() - 1), Preacher.LOVE);
+        if (!(hate && love)) {
+            if (adults.size() < (hate || love ? 1 : 2)) return;
+            if (!hate) VillagerOpinions.makePreacher(adults.remove(0), Preacher.HATE);
+            if (!love && !adults.isEmpty()) VillagerOpinions.makePreacher(adults.remove(adults.size() - 1), Preacher.LOVE);
+        }
+        if (!dual && adults.size() >= DUAL_MIN_NEIGHBOURS) {
+            VillagerOpinions.makePreacher(adults.remove(adults.size() / 2), Preacher.DUAL);
+        }
     }
 }

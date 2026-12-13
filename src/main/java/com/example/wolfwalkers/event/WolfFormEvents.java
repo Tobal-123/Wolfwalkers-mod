@@ -3,7 +3,6 @@ package com.example.wolfwalkers.event;
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.entity.Personalities;
 import com.example.wolfwalkers.registry.ModEffects;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;

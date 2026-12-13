@@ -4,7 +4,6 @@ import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.pack.WolfOrder;
 import com.example.wolfwalkers.pack.WolfPackData;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.Wolf;

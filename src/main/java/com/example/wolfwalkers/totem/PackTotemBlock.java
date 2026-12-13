@@ -3,7 +3,6 @@ package com.example.wolfwalkers.totem;
 import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;

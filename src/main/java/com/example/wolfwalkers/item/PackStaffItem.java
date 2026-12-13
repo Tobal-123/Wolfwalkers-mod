@@ -1,7 +1,6 @@
 package com.example.wolfwalkers.item;
 
 import com.example.wolfwalkers.util.Lang;
-import com.example.wolfwalkers.pack.WolfOrder;
 import com.example.wolfwalkers.totem.PackTotemBlockEntity;
 import com.example.wolfwalkers.totem.WolfBinding;
 import net.minecraft.core.BlockPos;

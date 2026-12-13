@@ -4,7 +4,6 @@ import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.entity.WolfwalkerNpc;
 import com.example.wolfwalkers.item.WolfArmorItem;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;

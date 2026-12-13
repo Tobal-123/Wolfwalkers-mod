@@ -56,7 +56,7 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID)
 public final class VillagerOpinions {
-    public enum Preacher { NONE, HATE, LOVE }
+    public enum Preacher { NONE, HATE, LOVE, DUAL }
 
     public static final int MIN = -2;
     public static final int MAX = 2;
@@ -78,6 +78,8 @@ public final class VillagerOpinions {
     private static final int[] LINE_COUNT = {6, 6, 6, 6, 6};     // per opinion -2..+2
     private static final int REFUSE_LINES = 4;
     private static final int HATE_LINES = 8, HATE_AT_WOLF = 4, LOVE_LINES = 8, LOVE_AT_WOLF = 4;
+    /** Lines of the preacher of both paths (his own words, see preach). */
+    private static final int DUAL_LINES = 6;
 
     private VillagerOpinions() { }
 
@@ -89,7 +91,7 @@ public final class VillagerOpinions {
      * village life anyway).
      */
     public static boolean isDecoration(Villager villager) {
-        if (villager.isNoAi()) return true;
+        if (villager.isNoAi() || WolfwalkerRaid.isRaider(villager)) return true;   // raiders have a single purpose
         Component name = villager.getCustomName();
         return name != null && name.getContents() instanceof TranslatableContents key
                 && key.getKey().startsWith(SCENERY_NAME);
@@ -127,17 +129,18 @@ public final class VillagerOpinions {
 
     public static Preacher preacherOf(Villager villager) {
         int value = villager.getPersistentData().getInt(PREACHER);
-        return value == 1 ? Preacher.HATE : value == 2 ? Preacher.LOVE : Preacher.NONE;
+        return value == 1 ? Preacher.HATE : value == 2 ? Preacher.LOVE : value == 3 ? Preacher.DUAL : Preacher.NONE;
     }
 
     /** Makes this villager a preacher: a name over its head, and a heart that never changes. */
     public static void makePreacher(Villager villager, Preacher type) {
-        villager.getPersistentData().putInt(PREACHER, type == Preacher.HATE ? 1 : type == Preacher.LOVE ? 2 : 0);
+        villager.getPersistentData().putInt(PREACHER, type == Preacher.HATE ? 1 : type == Preacher.LOVE ? 2 : type == Preacher.DUAL ? 3 : 0);
         if (type == Preacher.NONE) return;
-        setOpinion(villager, type == Preacher.HATE ? MIN : MAX);
-        villager.setCustomName(Lang.tr(type == Preacher.HATE
-                        ? "entity.wolfwalkers.preacher_hate" : "entity.wolfwalkers.preacher_love")
-                .withStyle(type == Preacher.HATE ? ChatFormatting.DARK_RED : ChatFormatting.LIGHT_PURPLE));
+        setOpinion(villager, type == Preacher.HATE ? MIN : type == Preacher.LOVE ? MAX : 0);
+        villager.setCustomName(Lang.tr(type == Preacher.HATE ? "entity.wolfwalkers.preacher_hate"
+                        : type == Preacher.LOVE ? "entity.wolfwalkers.preacher_love" : "entity.wolfwalkers.preacher_dual")
+                .withStyle(type == Preacher.HATE ? ChatFormatting.DARK_RED
+                        : type == Preacher.LOVE ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GOLD));
         villager.setCustomNameVisible(true);
     }
 
@@ -168,8 +171,17 @@ public final class VillagerOpinions {
      * once it has turned into a wolf (at night, or when it is threatened): in human form nobody knows what it is.
      */
     @SubscribeEvent
-    public static void onVillagerTick(LivingEvent.LivingTickEvent event) {
-        if (!(event.getEntity() instanceof Villager villager) || !(villager.level() instanceof ServerLevel level)) return;
+    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (entity instanceof Villager villager) {
+            villagerTick(villager);
+        } else if (entity instanceof IronGolem golem) {
+            golemTick(golem);
+        }
+    }
+
+    private static void villagerTick(Villager villager) {
+        if (!(villager.level() instanceof ServerLevel level)) return;
         if ((villager.tickCount + villager.getId()) % 20 != 0) return;
         if (!villager.isAlive() || villager.isSleeping() || villager.isTrading() || isDecoration(villager)) return;
         int opinion = opinionOf(villager);
@@ -233,10 +245,8 @@ public final class VillagerOpinions {
     }
 
     /** A golem sent after a wolfwalker villager lets go when it turns back into a person, dies, or gets far away. */
-    @SubscribeEvent
-    public static void onGolemTick(LivingEvent.LivingTickEvent event) {
-        if (!(event.getEntity() instanceof IronGolem golem) || golem.level().isClientSide) return;
-        if (golem.tickCount % 20 != 11) return;
+    private static void golemTick(IronGolem golem) {
+        if (golem.level().isClientSide || golem.tickCount % 20 != 11) return;
         CompoundTag data = golem.getPersistentData();
         if (!data.hasUUID(ALERTED_NPC)) return;
         boolean keep = golem.isAlive() && golem.getTarget() instanceof WolfwalkerNpc npc && npc.isAlive() && npc.isWolfForm()
@@ -287,14 +297,17 @@ public final class VillagerOpinions {
 
         List<Villager> hatePreachers = new ArrayList<>();
         List<Villager> lovePreachers = new ArrayList<>();
+        List<Villager> dualPreachers = new ArrayList<>();
         for (Villager v : villagers) {
             Preacher type = preacherOf(v);
             if (type == Preacher.HATE) hatePreachers.add(v);
             if (type == Preacher.LOVE) lovePreachers.add(v);
+            if (type == Preacher.DUAL) dualPreachers.add(v);
         }
 
         for (Villager preacher : hatePreachers) preach(level, preacher, villagers, Preacher.HATE, now);
         for (Villager preacher : lovePreachers) preach(level, preacher, villagers, Preacher.LOVE, now);
+        for (Villager preacher : dualPreachers) preach(level, preacher, villagers, Preacher.DUAL, now);
 
         if (!wolf) return;
         incite(level, player, villagers, !lovePreachers.isEmpty(), now);
@@ -307,17 +320,29 @@ public final class VillagerOpinions {
         RandomSource random = preacher.getRandom();
         if (now - data.getLong(SPOKE) >= 600L) {
             data.putLong(SPOKE, now);
-            String kind = type == Preacher.HATE ? "hate" : "love";
+            // The preacher of both paths speaks his own words a third of the time and otherwise argues one side, then the other.
+            int mode = type == Preacher.DUAL ? random.nextInt(3) : -1;
+            Preacher voice = type != Preacher.DUAL ? type : mode == 2 ? Preacher.LOVE : Preacher.HATE;
+            String kind = voice == Preacher.HATE ? "hate" : "love";
+            ChatFormatting color = type == Preacher.DUAL ? ChatFormatting.GOLD
+                    : type == Preacher.HATE ? ChatFormatting.RED : ChatFormatting.LIGHT_PURPLE;
+            SoundEvent sound = type == Preacher.DUAL ? SoundEvents.VILLAGER_CELEBRATE
+                    : type == Preacher.HATE ? SoundEvents.VILLAGER_NO : SoundEvents.VILLAGER_YES;
             for (ServerPlayer listener : level.players()) {
                 if (listener.isSpectator() || listener.distanceToSqr(preacher) > 16.0D * 16.0D) continue;
-                boolean directed = ModEffects.isWolf(listener) && random.nextInt(3) != 0;
-                Component line = directed
-                        ? Lang.tr("opinion.wolfwalkers.preacher_" + kind + ".wolf." + random.nextInt(type == Preacher.HATE ? HATE_AT_WOLF : LOVE_AT_WOLF))
-                        : Lang.tr("opinion.wolfwalkers.preacher_" + kind + "." + random.nextInt(type == Preacher.HATE ? HATE_LINES : LOVE_LINES));
-                speak(listener, preacher, line.copy().withStyle(type == Preacher.HATE ? ChatFormatting.RED : ChatFormatting.LIGHT_PURPLE),
-                        type == Preacher.HATE ? SoundEvents.VILLAGER_NO : SoundEvents.VILLAGER_YES);
+                Component line;
+                if (type == Preacher.DUAL && mode == 0) {
+                    line = Lang.tr("opinion.wolfwalkers.preacher_dual." + random.nextInt(DUAL_LINES));
+                } else {
+                    boolean directed = ModEffects.isWolf(listener) && random.nextInt(3) != 0;
+                    line = directed
+                            ? Lang.tr("opinion.wolfwalkers.preacher_" + kind + ".wolf." + random.nextInt(voice == Preacher.HATE ? HATE_AT_WOLF : LOVE_AT_WOLF))
+                            : Lang.tr("opinion.wolfwalkers.preacher_" + kind + "." + random.nextInt(voice == Preacher.HATE ? HATE_LINES : LOVE_LINES));
+                }
+                speak(listener, preacher, line.copy().withStyle(color), sound);
             }
-            level.sendParticles(type == Preacher.HATE ? ParticleTypes.ANGRY_VILLAGER : ParticleTypes.HEART,
+            level.sendParticles(type == Preacher.DUAL ? ParticleTypes.ENCHANT
+                            : type == Preacher.HATE ? ParticleTypes.ANGRY_VILLAGER : ParticleTypes.HEART,
                     preacher.getX(), preacher.getEyeY() + 0.5D, preacher.getZ(), 4, 0.3D, 0.2D, 0.3D, 0.0D);
         }
         if (now - data.getLong(NUDGED) >= 400L) {
@@ -328,7 +353,15 @@ public final class VillagerOpinions {
             }
             if (!listeners.isEmpty() && random.nextInt(2) == 0) {
                 Villager v = listeners.get(random.nextInt(listeners.size()));
-                setOpinion(v, opinionOf(v) + (type == Preacher.HATE ? -1 : 1));
+                int step;
+                if (type == Preacher.DUAL) {
+                    // hearing both sides breeds doubt: he pulls a neighbour one step towards the middle (or stirs a doubter either way)
+                    int current = opinionOf(v);
+                    step = current > 0 ? -1 : current < 0 ? 1 : (random.nextBoolean() ? 1 : -1);
+                } else {
+                    step = type == Preacher.HATE ? -1 : 1;
+                }
+                setOpinion(v, opinionOf(v) + step);
             }
         }
     }
@@ -409,7 +442,13 @@ public final class VillagerOpinions {
     }
 
     // ---------------------------------------------------------------- speaking
-    private static Component refuseLine(RandomSource random) {
+    /** A line in the voice of this villager's opinion of wolfwalkers (the same lines it says when a wolf walks past). */
+    public static Component opinionLine(Villager villager) {
+        int index = opinionOf(villager) - MIN;
+        return Lang.tr("opinion.wolfwalkers.line." + index + "." + villager.getRandom().nextInt(LINE_COUNT[index]));
+    }
+
+    public static Component refuseLine(RandomSource random) {
         return Lang.tr("opinion.wolfwalkers.refuse." + random.nextInt(REFUSE_LINES));
     }
 
