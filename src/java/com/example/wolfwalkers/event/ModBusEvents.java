@@ -1,0 +1,33 @@
+package com.example.wolfwalkers.event;
+
+import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.entity.WolfwalkerNpc;
+import com.example.wolfwalkers.registry.ModEntities;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+public class ModBusEvents {
+    @SubscribeEvent
+    public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(ModEntities.SPIRIT_WOLF.get(), Wolf.createAttributes().build());
+        event.put(ModEntities.WILD_WOLF.get(), Wolf.createAttributes().build());
+        event.put(ModEntities.WOLFWALKER.get(), WolfwalkerNpc.createAttributes().build());
+    }
+
+    @SubscribeEvent
+    public static void spawnPlacements(SpawnPlacementRegisterEvent event) {
+        event.register(ModEntities.SPIRIT_WOLF.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.WILD_WOLF.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.OR);
+    }
+}
