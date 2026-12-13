@@ -1301,5 +1301,21 @@
   "book.wolfwalkers.moon.27": "§lFavores§r\n\nEn la charla pulsa «¿Puedo ayudarte?». Pueden pedirte objetos de su oficio, cazar monstruos cerca o llevar un recado a un vecino. Pulsa de nuevo para entregarlo. Tienes dos días y hasta 4 encargos.",
   "book.wolfwalkers.moon.28": "§lReputación§r\n\nCada aldea opina de ti, de Rechazado a Querido; lo ves en la charla. Los favores la suben. Golpear o matar aldeanos, o a su gólem, la baja, y como lobo deja mal a los tuyos. Si la descuidas, se enfría con los días.",
   "book.wolfwalkers.moon.29": "§lGanar confianza§r\n\nCada favor suma confianza con ese aldeano y, al llegar a un tope, piensa mejor de los lobos. Un hostil casi nunca pide ayuda, olvida rápido y exige constancia. Si te aprecian, la voz corre. Los predicadores no cambian.",
-  "book.wolfwalkers.moon.30": "§lAsaltos§r\n\nDe vez en cuando, si estás con 3 o más caminantes lobo, llega un grupo de aldeanos furiosos. Los lobos se transforman y pelean. Derrótalos protegiendo a algún lobo y recibirás esmeraldas, un libro encantado, diamantes o hasta un lobo compañero."
+  "book.wolfwalkers.moon.30": "§lAsaltos§r\n\nDe vez en cuando, si estás con 3 o más caminantes lobo, llega un grupo de aldeanos furiosos. Los lobos se transforman y pelean. Derrótalos protegiendo a algún lobo y recibirás esmeraldas, un libro encantado, diamantes o hasta un lobo compañero.",
+  "effect.wolfwalkers.evil_eye": "Mal de Ojo",
+  "reputation.wolfwalkers.hated.enter": "La aldea te desprecia. El Mal de Ojo cae sobre ti y los gólems te vigilan.",
+  "reputation.wolfwalkers.adored.enter": "La aldea te adora: ofertas especiales, regalos y favores te esperan.",
+  "reputation.wolfwalkers.refuse.0": "No te vendo nada. Largo de aquí.",
+  "reputation.wolfwalkers.refuse.1": "¿Tú? Ni un trato contigo. Aléjate de mi puesto.",
+  "reputation.wolfwalkers.refuse.2": "Mi gente ya sabe quién eres. No comercio con gente como tú.",
+  "reputation.wolfwalkers.gift.line.0": "Toma, es un detalle. Te lo has ganado.",
+  "reputation.wolfwalkers.gift.line.1": "Esto es de parte de todos nosotros. ¡Gracias por todo!",
+  "reputation.wolfwalkers.gift.line.2": "Guárdalo, amigo. Es lo mínimo que puedo hacer.",
+  "reputation.wolfwalkers.gift.line.3": "Para ti, que nunca nos has fallado.",
+  "reputation.wolfwalkers.gift": "Regalo de agradecimiento: %s× %s",
+  "quest.wolfwalkers.raid.angry": "Los aldeanos que te desprecian te han seguido hasta aquí. ¡Este asalto es por tu culpa!",
+  "quest.wolfwalkers.raid.win.angry": "Los caminantes lobo están a salvo, pero no te deben nada: esta pelea la provocaste tú.",
+  "book.wolfwalkers.moon.31": "§lLa barra§r\n\nEn una aldea verás una barra en el borde derecho de la pantalla. Verde hacia arriba: te aceptan. Rojo hacia abajo: desconfían de ti. Sube con favores y charlas; baja si golpeas o matas aldeanos o a su gólem. Se mueve poco a poco.",
+  "book.wolfwalkers.moon.32": "§lLos extremos§r\n\nCon la barra verde llena te hacen descuentos, te ofrecen un trato especial, te regalan cosas y te piden más favores. Con la roja llena caes bajo el Mal de Ojo, no comercian contigo, los gólems te atacan y recuperar su confianza cuesta el doble.",
+  "book.wolfwalkers.moon.33": "§lAsaltos por mala fama§r\n\nSi eres Rechazado en alguna aldea, sus aldeanos enojados pueden seguirte hasta las aldeas de caminantes lobo y asaltarlas. Cuanto peor tu fama, más y antes llegan. Nunca hay dos asaltos a la vez, y ganar uno así no da recompensa."
 }

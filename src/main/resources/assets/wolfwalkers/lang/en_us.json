@@ -1301,5 +1301,21 @@
   "book.wolfwalkers.moon.27": "§lFavours§r\n\nIn a chat press \"Can I help?\". A villager may ask for items of their trade, for monsters hunted near the village, or for a message taken to a neighbour. Press the button again to hand it in. You have two days and up to 4 errands at once.",
   "book.wolfwalkers.moon.28": "§lStanding§r\n\nEach village has an opinion of you, from Outcast to Beloved, shown in the chat. Favours raise it. Hitting or killing villagers, or their golem, lowers it, and as a wolf shames your kind. It cools down if you neglect it.",
   "book.wolfwalkers.moon.29": "§lEarning trust§r\n\nEvery favour adds trust with that villager; at a threshold they think better of wolves. A hostile one rarely asks for help, forgets fast and wants steady effort. If you are esteemed, word spreads. Preachers never change.",
-  "book.wolfwalkers.moon.30": "§lRaids§r\n\nNow and then, when you are with 3 or more wolfwalkers, a group of furious villagers arrives. The wolves transform and fight. Beat them while protecting a wolf and you will receive emeralds, an enchanted book, diamonds or even a companion wolf."
+  "book.wolfwalkers.moon.30": "§lRaids§r\n\nNow and then, when you are with 3 or more wolfwalkers, a group of furious villagers arrives. The wolves transform and fight. Beat them while protecting a wolf and you will receive emeralds, an enchanted book, diamonds or even a companion wolf.",
+  "effect.wolfwalkers.evil_eye": "Evil Eye",
+  "reputation.wolfwalkers.hated.enter": "The village despises you. The Evil Eye falls upon you and the golems are watching.",
+  "reputation.wolfwalkers.adored.enter": "The village adores you: special offers, gifts and favours await.",
+  "reputation.wolfwalkers.refuse.0": "I sell you nothing. Get out of here.",
+  "reputation.wolfwalkers.refuse.1": "You? Not a deal with you. Stay away from my stall.",
+  "reputation.wolfwalkers.refuse.2": "My people know who you are. I do not trade with your kind.",
+  "reputation.wolfwalkers.gift.line.0": "Here, a small token. You have earned it.",
+  "reputation.wolfwalkers.gift.line.1": "This is from all of us. Thank you for everything!",
+  "reputation.wolfwalkers.gift.line.2": "Keep it, friend. It is the least I can do.",
+  "reputation.wolfwalkers.gift.line.3": "For you, who have never let us down.",
+  "reputation.wolfwalkers.gift": "Thank-you gift: %s× %s",
+  "quest.wolfwalkers.raid.angry": "The villagers who despise you have followed you here. This raid is your doing!",
+  "quest.wolfwalkers.raid.win.angry": "The wolfwalkers are safe, but they owe you nothing: you brought this fight upon them.",
+  "book.wolfwalkers.moon.31": "§lThe bar§r\n\nIn a village a bar appears on the right edge of the screen. Green upwards: they accept you. Red downwards: they distrust you. It rises with favours and chats; it falls if you hit or kill villagers or their golem. It moves gradually.",
+  "book.wolfwalkers.moon.32": "§lThe extremes§r\n\nWith the green bar full you get discounts, a special trade, gifts and more requests for favours. With the red bar full you fall under the Evil Eye, nobody trades with you, the golems attack and winning back their trust costs twice as much.",
+  "book.wolfwalkers.moon.33": "§lRaids for a bad name§r\n\nIf you are an Outcast in some village, its angry villagers may follow you to the wolfwalkers' villages and raid them. The worse your name, the more of them and the sooner. Never two raids at once, and winning one of these earns no reward."
 }
