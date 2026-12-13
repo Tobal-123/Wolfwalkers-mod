@@ -23,6 +23,29 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
   `opinion.wolfwalkers.line.3.2`: ve la frase en inglés; con los idiomas cargados sigue viendo su idioma.
 
 ### Corregido en la revisión final de la 1.7.0
+- **Los aldeanos hostiles avisan a los golems de los aldeanos caminantes lobo.** Un aldeano hostil (o el Predicador del Odio)
+  que ve a un caminante lobo NPC **ya transformado en lobo** (de noche o amenazado) manda a hasta 2 golems de hierro tras él y
+  grita la alarma a los jugadores cercanos. De día, en forma humana, nadie lo reconoce. El Predicador de la Compasión lo calma
+  (reintento a los 10 s). El golem lo suelta si el NPC vuelve a ser persona, muere o se aleja más de 30 bloques
+  (`VillagerOpinions.accuseNpc` / `onGolemTick`).
+- **Aldeas subterráneas más ricas** (`generate_cave_village.py`, hay que regenerar las plantillas con `python3 generate_cave_village.py`):
+  - **Salón del canal** (`canal_hall`): canal de agua de 2 bloques de profundidad con tres puentes, nenúfares, bancos y dos
+    vecinos; entrada por el norte y tres salidas que llevan a más habitaciones (casas, jardín, cubil).
+  - **Sala del pesebre** (`nativity_room`): habitación propia, con el establo, María, José, el Niño, la vaca y el burro
+    (decorado, como en la aldea salvaje) y bancos para las visitas.
+  - La plaza viva ahora tiene el salón al norte, la sala del pesebre al oeste, cuatro casas y dos vecinos junto al estrado.
+    La estructura crece a 4 niveles de profundidad y 64 bloques de radio.
+  - **Ruinas subterráneas** (`cave_ruin`, estructura nueva y más rara): plaza oscura, casas y salón vacíos con telarañas y el
+    tótem sin dueño, para que el jugador la reclame como guarida. `VillageKeeper` las ignora a propósito (no las repuebla).
+- **Postura forzada del jugador-lobo (cámara pegada al suelo en pasillos bajos).** Vanilla elige de pie / agachado / gateo
+  probando si caben las cajas HUMANAS (1,8 / 1,5 / 0,6) y esa prueba no pasa por `EntityEvent.Size`: en un pasillo de menos de
+  1,8 bloques el lobo (0,85) quedaba agachado (lento, cámara baja) y en uno de menos de 1,5 gateando (cámara a 0,4), aunque
+  cabe de sobra. `WolfFormEvents.onPlayerPose` corrige, al final del tick y en cliente y servidor, toda postura forzada cuando
+  la caja del lobo cabe. No toca nadar, planear ni dormir.
+- **Los aldeanos recelosos u hostiles ahora sí se alejan de los caminantes lobo.** Los aldeanos piensan con un Brain que
+  pisaba el camino del `AvoidEntityGoal`, así que seguían acercándose. `VillagerOpinions.onVillagerTick` (una vez por segundo
+  por aldeano) le da al Brain un destino propio lejos del caminante lobo más cercano, sea un jugador en forma de lobo o un
+  aldeano caminante lobo en forma de lobo.
 - **Cámara y hitbox del jugador-lobo.** En 1.20.1 un efecto solo aplica sus atributos en el servidor, así que el servidor
   medía al jugador como lobo pero el cliente conservaba el tamaño anterior hasta que cambiaba la postura: la cámara se quedaba
   a altura humana en forma de lobo (o a altura de lobo al volver a ser humano) y el cliente chocaba con una caja distinta de
