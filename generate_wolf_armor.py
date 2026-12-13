@@ -1,4 +1,5 @@
-"""Paints the wolf armor: 6 worn textures (64x32, vanilla wolf UV layout), the leather overlay and 7 item icons (16x16).
+"""Paints the wolf armor: 6 worn textures (64x32, vanilla wolf UV layout), the leather overlay, 7 item icons (16x16),
+the 16 armor-trim patterns (white 64x32 masks the renderer tints with the trim material) and the trimmed-icon overlay.
 
 Run from the repo root: python3 generate_wolf_armor.py   (needs Pillow). Edit the palettes or the plate() rules freely.
 The worn texture is drawn by the renderer over the wolf model (slightly inflated), so only the armoured parts are opaque.
@@ -41,9 +42,9 @@ PAL = {
     "leather":   dict(base=(205, 205, 205), light=(235, 235, 235), dark=(150, 150, 150)),
     "copper":    dict(base=(196, 106, 70), light=(228, 138, 96), dark=(148, 76, 50), rust=(66, 160, 140), rivet=(104, 52, 36)),
     "iron":      dict(base=(196, 200, 205), light=(228, 231, 235), dark=(134, 138, 146), mail=(150, 154, 162), strap=(96, 70, 48)),
-    "gold":      dict(base=(246, 204, 56), light=(255, 234, 118), dark=(184, 134, 28), gem=(158, 96, 214), gem_l=(204, 160, 248), gem_d=(98, 58, 156)),
+    "gold":      dict(base=(246, 204, 56), light=(255, 234, 118), dark=(184, 134, 28), emb=(232, 182, 40), emb_l=(255, 244, 150), emb_d=(150, 104, 20)),
     "diamond":   dict(base=(84, 224, 214), light=(172, 255, 250), dark=(36, 150, 164), strap=(30, 34, 74)),
-    "netherite": dict(base=(72, 64, 68), light=(98, 88, 92), dark=(44, 38, 42), gold=(238, 188, 58), red=(150, 30, 40)),
+    "netherite": dict(base=(72, 64, 68), light=(98, 88, 92), dark=(44, 38, 42), bevel=(94, 84, 88), seam=(34, 29, 33)),
 }
 
 
@@ -109,13 +110,13 @@ def plate(tier, box, face, lx, ly, fw, fh, rnd):
         if box in ("mane", "body") and face in ("left", "right", "back") and fw >= 5 and fh >= 5:
             d = abs(lx - cx) / (fw / 2.4) + abs(ly - cy) / (fh / 2.4)
             if d <= 0.55:
-                c = p["gem_l"] if lx <= cx and ly <= cy else p["gem"]
+                c = p["emb_l"] if lx <= cx and ly <= cy else p["emb"]      # embossed gold lozenge (no gem)
             elif d <= 0.95:
-                c = p["gem_d"]
+                c = p["emb_d"]
         if box in ("body",) and face in ("front",) and lx in (fw // 2 - 1, fw // 2):
-            c = p["gem"]
+            c = p["emb"]
         if box == "leg" and ly in (6, 7) and face != "bottom":
-            c = p["gem"] if (lx + ly) % 2 else p["gem_d"]
+            c = p["emb"] if (lx + ly) % 2 else p["emb_d"]
     elif tier == "diamond":
         if not edge and (lx * 3 + ly * 5) % 7 == 0:
             c = p["light"]                                                     # facets
@@ -127,13 +128,13 @@ def plate(tier, box, face, lx, ly, fw, fh, rnd):
             c = p["dark"]
     elif tier == "netherite":
         if edge:
-            c = p["gold"] if box in ("mane", "body") and face in ("left", "right", "back") else shade(p["base"], 0.7)
+            c = p["bevel"] if box in ("mane", "body") and face in ("left", "right", "back") else shade(p["base"], 0.7)
         elif (box in ("body", "mane") and face in ("left", "right") and ly == fh // 2):
-            c = p["red"]
+            c = p["seam"]                                                      # plate seam
         elif box == "mane" and face == "back" and lx in (fw // 2 - 1, fw // 2):
-            c = p["red"]
+            c = p["seam"]
         elif box == "leg" and ly in (0, 7):
-            c = p["gold"]
+            c = p["bevel"]
         if not edge and hv(box, face, lx, ly) % 9 == 0:
             c = shade(c, 1.15)
     n = rnd.randint(-5, 5)
@@ -224,16 +225,16 @@ def icon(tier):
         elif tier == "iron" and y >= 8:
             c = p["mail"] if (x + y) % 2 == 0 else shade(p["mail"], 1.2)
         elif tier == "gold" and abs(x - 7.5) + abs(y - 7.5) < 2.6:
-            c = p["gem_l"] if x <= 7 and y <= 7 else p["gem"]
+            c = p["emb_l"] if x <= 7 and y <= 7 else p["emb"]
         elif tier == "diamond" and y >= 9:
             c = p["strap"]
         elif tier == "diamond" and (x * 3 + y * 5) % 7 == 0:
             c = p["light"]
         elif tier == "netherite":
             if y == 4 and 3 <= x <= 12:
-                c = p["gold"]
+                c = p["bevel"]
             if y in (8,) and 4 <= x <= 11:
-                c = p["red"]
+                c = p["seam"]
         n = rnd.randint(-5, 5)
         im.putpixel((x, y), tuple(clamp(v + n) for v in c) + (255,))
     if tier == "leather":
@@ -261,7 +262,91 @@ def build_icons():
             ov.save(os.path.join(ICONS, "leather_wolf_armor_overlay.png"))
 
 
+# ---------------------------------------------------------------------------------------------- armor trims
+TRIMS = os.path.join(WORN, "trims")
+PATTERNS = ["sentry", "dune", "coast", "wild", "ward", "eye", "vex", "tide",
+            "snout", "rib", "spire", "wayfinder", "shaper", "silence", "raiser", "host"]
+
+
+def trim_on(name, lx, ly, fw, fh):
+    """True where the pattern paints a texel of a face of fw x fh texels (local coordinates, y grows downwards)."""
+    cx, cy = (fw - 1) / 2, (fh - 1) / 2
+    edge = lx in (0, fw - 1) or ly in (0, fh - 1)
+    inner = (lx in (1, fw - 2) or ly in (1, fh - 2)) and not edge and fw > 3 and fh > 3
+    if name == "sentry":
+        return edge and (lx + ly) % 3 != 2
+    if name == "dune":
+        return (lx + ly) % 4 == 0
+    if name == "coast":
+        return (ly + (1 if lx % 2 else 0)) % 3 == 0
+    if name == "wild":
+        return lx % 3 == 1
+    if name == "ward":
+        return inner
+    if name == "eye":
+        d = abs(lx - cx) + abs(ly - cy)
+        return d <= 1.5 or 2.6 <= d <= 3.1
+    if name == "vex":
+        return lx % 3 == 1 and ly % 3 == 1
+    if name == "tide":
+        return ly % 4 == 1
+    if name == "snout":
+        return abs(lx - cx) <= 0.5 or abs(ly - cy) <= 0.5
+    if name == "rib":
+        return ly % 2 == 1 and 0 < lx < fw - 1
+    if name == "spire":
+        return abs(lx - cx) <= (ly / max(fh - 1, 1)) * (fw / 2)
+    if name == "wayfinder":
+        return lx == round(ly * (fw - 1) / max(fh - 1, 1)) or lx == round((fh - 1 - ly) * (fw - 1) / max(fh - 1, 1))
+    if name == "shaper":
+        blk = abs(lx - cx) <= fw / 4 and abs(ly - cy) <= fh / 4
+        return blk and not (fw >= 6 and fh >= 6 and abs(lx - cx) <= 0.5 and abs(ly - cy) <= 0.5)
+    if name == "silence":
+        return ly == 1 or abs(lx - cx) <= 0.5
+    if name == "raiser":
+        return lx % 2 == 0
+    if name == "host":
+        return (lx <= 1 or lx >= fw - 2) and (ly <= 1 or ly >= fh - 2)
+    return False
+
+
+def build_trims():
+    """One white mask per pattern, only on texels the armor covers; the renderer tints it with the material colour."""
+    os.makedirs(TRIMS, exist_ok=True)
+    rnd = random.Random(7)
+    for name in PATTERNS:
+        img = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+        for box, (u, v, w, h, d) in BOXES.items():
+            for face, (fx, fy, fw, fh) in face_rects(u, v, w, h, d).items():
+                for y in range(fh):
+                    for x in range(fw):
+                        if plate("iron", box, face, x, y, fw, fh, rnd) is None:
+                            continue                                  # no armor here, so no trim either
+                        on = trim_on(name, x, y, fw, fh)
+                        if box == "leg":
+                            on = y in (0, 6) and face != "bottom"      # a cuff on the thigh guard and the boot
+                        if on:
+                            tone = 255 if (x * 7 + y * 3) % 5 else 214  # a little relief so it is not flat
+                            img.putpixel((fx + x, fy + y), (tone, tone, tone, 255))
+        img.save(os.path.join(TRIMS, name + ".png"))
+
+
+def build_trim_icon():
+    """16x16 white overlay for the inventory icon of a trimmed armor (tinted with the material colour)."""
+    filled = {(x, y) for y, row in enumerate(MASK) for x, ch in enumerate(row) if ch == "X"}
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for x in range(4, 12):
+        if (x, 10) in filled:
+            im.putpixel((x, 10), (255, 255, 255, 255))
+    for x in (4, 7, 8, 11):
+        if (x, 11) in filled:
+            im.putpixel((x, 11), (226, 226, 226, 255))
+    im.save(os.path.join(ICONS, "wolf_armor_trim.png"))
+
+
 if __name__ == "__main__":
     build_worn()
     build_icons()
+    build_trims()
+    build_trim_icon()
     print("wolf armor textures written")

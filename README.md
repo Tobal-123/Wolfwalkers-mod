@@ -144,7 +144,7 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 Wolfwalkers Mod, creado por **Tobal Studio**. Licencia: MIT.
 
 ## Version 2.0 (sin publicar)
-- **Armaduras para lobos** (cuero teñible, cobre, hierro, oro y amatista, diamante, netherita): clic derecho a tu lobo para ponerla, tijeras para quitarla.
+- **Armaduras para lobos** (cuero teñible, cobre, hierro, oro, diamante, netherita): clic derecho a tu lobo para ponerla, tijeras para quitarla. Aceptan las **plantillas de armadura** (acabados) en la mesa de herrería, como cualquier armadura: el acabado se ve en el ítem y sobre el lobo.
 - **Guardia Caminante Lobo**: doble de vida, daño y resistencia; lleva armadura de lobo. Las aldeas de caminantes lobo siempre tienen uno.
 - **Aldeas que se repueblan** (vanilla y de caminantes lobo) y **opiniones divididas** de los aldeanos vanilla, con un Predicador del Odio y uno de la Compasión por aldea.
 - **Tótem de la Sabiduría**: es el hogar (en 3D, también en cuevas) de los lobos vinculados; menú nuevo con localizador y botones «Buscar» / «A casa».
