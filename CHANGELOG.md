@@ -30,6 +30,19 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
   las manos vacías (esmeraldas de consuelo). Comando para operadores: `/wolfraid start|cancel`.
 - Textos nuevos en los 8 idiomas: `lang_villagelife.py` (mezcla claves, se puede repetir sin riesgo).
 
+### Libro de la Luna: de 23 a 31 páginas
+- **8 páginas nuevas** con lo que faltaba desde la 1.7.0: **El Guardia**, **Armaduras de lobo** (con la receta de la de hierro),
+  **Acabados** (plantillas de armadura), **Ruinas subterráneas**, **Conversar** con los aldeanos, **Opiniones**,
+  **Predicadores** (y la barra de opinión de la aldea) y **Asaltos**. Cada una tiene su ilustración de 64x64
+  (`generate_book_art.py`, mismo estilo nocturno que las anteriores).
+- **Textos corregidos o ampliados:** Aldea Salvaje (bosques, taigas y praderas, es rara, 8 oficios), manadas (dar agua con
+  cubo o botella), Vara de la Manada (errata «Tocal Tótem»), aldeas subterráneas (salón con canal y sala del pesebre) y hogar
+  (el localizador del Tótem: «Buscar» y «A casa»).
+- **Cada página nombra su propio texto** (`MoonBookScreen.Page.text`), así una página nueva se puede colocar en medio sin
+  renumerar los 8 idiomas. El texto de la página derecha ahora cabe en 16 líneas (antes 14) y es 6 px más ancho.
+- Textos en `lang_book.py` (se ejecuta DESPUÉS de `lang_extra.py` y `generate_pack_dialogues.py`, que aún guardan textos viejos
+  del libro) y comprobación de que todo cabe con `check_book_text.py`.
+
 ### Cambiado
 - **Aldeas salvajes más escasas:** `spacing 40 / separation 14 / frequency 0.85` (antes 14 / 6), unas 8 veces menos. Solo afecta
   a chunks nuevos. Para ajustarlo edita `data/wolfwalkers/worldgen/structure_set/wild_village.json`.
