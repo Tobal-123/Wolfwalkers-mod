@@ -262,6 +262,9 @@ public final class VillagerFavors {
     /** The chance (0..1) that this villager has something to ask of this player now. */
     private static float willingness(Villager villager, int opinion, int standing, boolean wolf, long now) {
         float chance = BASE_CHANCE[opinion - VillagerOpinions.MIN] + standing * 0.003F;
+        // a village that adores you asks for your help far more often; one that despises you hardly does
+        if (VillageStanding.isAdored(standing)) chance += 0.15F;
+        else if (VillageStanding.isHated(standing)) chance -= 0.25F;
         chance += Math.min(0.10F, trustPoints(villager, opinion, now) * 0.02F);
         if (wolf && opinion < 0) chance *= 0.5F;
         return Math.max(0.03F, Math.min(opinion <= VillagerOpinions.MIN ? 0.40F : 0.97F, chance));

@@ -40,6 +40,9 @@ import java.util.Set;
  * the villager up to you a little (a small reputation gain that lowers your trade prices, and a little standing in the
  * village, at most once every two minutes per villager).
  *
+ * While the screen is open the villager stands still and looks at the player (see {@link VillagerHold}); when it closes,
+ * the villager goes back to what it was doing.
+ *
  * The server picks the line and sends it (translation key + English fallback, see Lang); the screen only displays it.
  */
 @Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID)
@@ -78,6 +81,7 @@ public final class VillagerTalk {
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
         ServerLevel level = player.serverLevel();
+        VillagerHold.hold(player, villager);          // it stays put (and faces the player) until the screen closes
         VillageMood.Mood mood = VillageMood.around(level, villager.position());
         // a message errand for this villager is delivered the moment you start talking to it
         VillagerFavors.Reply met = villager.isBaby() ? null : VillagerFavors.onMeet(player, villager);
@@ -99,9 +103,14 @@ public final class VillagerTalk {
         if (!(player.level().getEntity(entityId) instanceof Villager villager) || !canChat(villager)
                 || player.distanceToSqr(villager) > 64.0D || refuses(player, villager)) return;
         if (topic == TRADE) {
-            if (!villager.isBaby()) villager.mobInteract(player, InteractionHand.MAIN_HAND);   // exactly what a right-click does
+            VillagerHold.release(villager);            // vanilla trading keeps the villager in place by itself
+            // a village that despises you refuses; one that adores you adds its special offer (see ReputationEvents)
+            if (!villager.isBaby() && ReputationEvents.prepareTrade(player, villager)) {
+                villager.mobInteract(player, InteractionHand.MAIN_HAND);   // exactly what a right-click does
+            }
             return;
         }
+        VillagerHold.hold(player, villager);           // a topic was picked: the villager is still listening
         ServerLevel level = player.serverLevel();
         RandomSource random = villager.getRandom();
         if (topic == FAVOR) {

@@ -26,6 +26,10 @@ import java.util.UUID;
 public class VillageStanding extends SavedData {
     public static final int MIN = -100;
     public static final int MAX = 100;
+    /** At or below this the red bar is "full": the village despises the player (see {@link ReputationEvents}). */
+    public static final int HATED_AT = -90;
+    /** At or above this the green bar is "full": the village adores the player. */
+    public static final int ADORED_AT = 90;
     private static final String NAME = "wolfwalkers_standing";
     private static final long DAY = 24000L;
 
@@ -80,7 +84,10 @@ public class VillageStanding extends SavedData {
     public int add(UUID player, String village, int delta, long now) {
         String key = key(player, village);
         Entry entry = this.entries.get(key);
-        int next = Math.max(MIN, Math.min(MAX, (entry == null ? 0 : decayed(entry, now)) + delta));
+        int current = entry == null ? 0 : decayed(entry, now);
+        // a village that despises you does not forgive easily: what you earn back counts half
+        if (delta > 0 && current <= HATED_AT) delta = Math.max(1, delta / 2);
+        int next = Math.max(MIN, Math.min(MAX, current + delta));
         if (next == 0) {
             this.entries.remove(key);
         } else {
@@ -98,7 +105,27 @@ public class VillageStanding extends SavedData {
         long days = Math.max(0L, now - entry.time) / DAY;
         if (days == 0L) return entry.value;
         if (entry.value > 0) return (int) Math.max(0L, entry.value - days / 2L);
-        return (int) Math.min(0L, entry.value + days);
+        // a despised player is forgiven twice as slowly (1 point every 2 days instead of 1 a day)
+        long forgiven = entry.value <= HATED_AT ? days / 2L : days;
+        return (int) Math.min(0L, entry.value + forgiven);
+    }
+
+    public static boolean isHated(int value) {
+        return value <= HATED_AT;
+    }
+
+    public static boolean isAdored(int value) {
+        return value >= ADORED_AT;
+    }
+
+    /** The worst standing this player has in ANY village (0 if nobody holds a grudge). Used to decide on angry raids. */
+    public int worst(UUID player, long now) {
+        String prefix = player + "/";
+        int worst = 0;
+        for (Map.Entry<String, Entry> entry : this.entries.entrySet()) {
+            if (entry.getKey().startsWith(prefix)) worst = Math.min(worst, decayed(entry.getValue(), now));
+        }
+        return worst;
     }
 
     /**

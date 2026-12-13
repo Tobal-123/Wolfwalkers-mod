@@ -76,6 +76,10 @@ import java.util.UUID;
  * How it works, in short:
  *  - Trigger: every 30 s, for each player standing near 3 or more wolfwalker villagers, with a cooldown of 30 minutes
  *    since their last raid and a 10% chance (30% for the very first one). Operators can use /wolfraid start|cancel.
+ *  - ANGRY RAIDS (reputation): a player who is "Rechazado" (-41 or worse) in any village is followed by the villagers'
+ *    grudge. When such a player stands near 3 or more wolfwalkers, a raid is likelier (15% at -41 up to 60% at -100),
+ *    comes back sooner (every 15 minutes) and brings more raiders. They are the player's own doing, so winning one gives no
+ *    reward. Whatever the cause, only ONE raid can be active in an area: a new one never starts near another.
  *  - Raiders are ordinary villagers marked with {@link #RAIDER_TAG}. They have no attack of their own, so this class
  *    walks them to the nearest wolfwalker (through the Brain, which is what villagers obey) and hits for them.
  *    Everything runs on one server tick listener that does nothing unless a raid is active.
@@ -99,6 +103,13 @@ public final class WolfwalkerRaid {
     private static final int MIN_WOLFWALKERS = 3;
     private static final float CHANCE = 0.10F;
     private static final float FIRST_CHANCE = 0.30F;
+    // angry raids (see the class comment)
+    private static final int ANGRY_STANDING = -41;      // tier 0 of VillageStanding ("Rechazado")
+    private static final long ANGRY_COOLDOWN = 18000L;     // 15 minutes
+    private static final float ANGRY_MIN_CHANCE = 0.15F;
+    private static final float ANGRY_MAX_CHANCE = 0.60F;
+    /** No new raid starts within this many blocks of another active raid in the same dimension. */
+    private static final double RAID_SEPARATION = 200.0D;
     private static final double AREA = 64.0D;              // how far from the village centre the fight is followed
     private static final double REWARD_RANGE = 80.0D;
 
@@ -117,11 +128,13 @@ public final class WolfwalkerRaid {
         final BlockPos center;
         final long started;
         final Set<UUID> raiders = new HashSet<>();
+        final boolean angry;                  // started by the player's bad reputation, not by chance
         final ServerBossEvent bar;
         int total;
         int lastShown = -1;
 
-        Raid(UUID owner, ResourceKey<Level> dimension, BlockPos center, long started) {
+        Raid(UUID owner, ResourceKey<Level> dimension, BlockPos center, long started, boolean angry) {
+            this.angry = angry;
             this.owner = owner;
             this.dimension = dimension;
             this.center = center;
@@ -146,12 +159,31 @@ public final class WolfwalkerRaid {
         ServerLevel level = player.serverLevel();
         CompoundTag data = player.getPersistentData();
         long now = level.getGameTime();
-        if (data.contains(LAST_RAID) && now - data.getLong(LAST_RAID) < COOLDOWN) return;
-        float chance = data.contains(LAST_RAID) || data.getInt(RAIDS_WON) > 0 ? CHANCE : FIRST_CHANCE;
+        // the worst grudge this player has in any village: below "Rechazado" the angry villagers come looking for them
+        int grudge = VillageStanding.get(level).worst(player.getUUID(), now);
+        boolean angry = grudge <= ANGRY_STANDING;
+        if (data.contains(LAST_RAID) && now - data.getLong(LAST_RAID) < (angry ? ANGRY_COOLDOWN : COOLDOWN)) return;
+        float chance = angry ? angryChance(grudge)
+                : data.contains(LAST_RAID) || data.getInt(RAIDS_WON) > 0 ? CHANCE : FIRST_CHANCE;
         if (level.random.nextFloat() >= chance) return;   // roll first: the search below is the expensive part
         List<WolfwalkerNpc> villagers = nearbyWolfwalkers(level, player.position(), 40.0D);
         if (villagers.size() < MIN_WOLFWALKERS) return;
-        start(level, player, villagers);
+        start(level, player, villagers, angry);           // start() makes sure no other raid is going on around here
+    }
+
+    /** 15% at the first point of "Rechazado" (-41), growing to 60% at -100 (the village's hatred is complete). */
+    private static float angryChance(int grudge) {
+        float t = Math.max(0.0F, Math.min(1.0F, (-grudge + ANGRY_STANDING) / (float) (100 + ANGRY_STANDING)));
+        return ANGRY_MIN_CHANCE + t * (ANGRY_MAX_CHANCE - ANGRY_MIN_CHANCE);
+    }
+
+    /** True when a raid is already going on within {@link #RAID_SEPARATION} blocks of this spot (same dimension). */
+    private static boolean raidActiveNear(ServerLevel level, BlockPos pos) {
+        for (Raid raid : RAIDS.values()) {
+            if (raid.dimension.equals(level.dimension())
+                    && raid.center.distSqr(pos) < RAID_SEPARATION * RAID_SEPARATION) return true;
+        }
+        return false;
     }
 
     private static boolean hasRaid(ServerPlayer player) {
@@ -166,13 +198,18 @@ public final class WolfwalkerRaid {
                 WolfwalkerNpc::isAlive);
     }
 
-    private static boolean start(ServerLevel level, ServerPlayer owner, List<WolfwalkerNpc> villagers) {
+    private static boolean start(ServerLevel level, ServerPlayer owner, List<WolfwalkerNpc> villagers, boolean angry) {
         Vec3 sum = Vec3.ZERO;
         for (WolfwalkerNpc npc : villagers) sum = sum.add(npc.position());
         BlockPos center = BlockPos.containing(sum.scale(1.0D / villagers.size()));
-        Raid raid = new Raid(owner.getUUID(), level.dimension(), center, level.getGameTime());
+        if (raidActiveNear(level, center) || raidActiveNear(level, owner.blockPosition())) return false;   // never two at once
+        Raid raid = new Raid(owner.getUUID(), level.dimension(), center, level.getGameTime(), angry);
         RAIDS.put(raid.id, raid);    // registered before the raiders exist, so the join check below lets them in
         int wanted = Mth.clamp(2 + villagers.size() / 2, 3, 7);
+        if (angry) {          // the angrier the village, the more of them: up to two extra raiders
+            int grudge = VillageStanding.get(level).worst(owner.getUUID(), level.getGameTime());
+            wanted = Math.min(9, wanted + (VillageStanding.isHated(grudge) ? 2 : 1));
+        }
         for (int i = 0; i < wanted; i++) {
             Villager raider = spawnRaider(level, raid);
             if (raider != null) raid.raiders.add(raider.getUUID());
@@ -195,6 +232,9 @@ public final class WolfwalkerRaid {
                 player.connection.send(new ClientboundSetSubtitleTextPacket(
                         Lang.tr("quest.wolfwalkers.raid.subtitle").withStyle(ChatFormatting.GOLD)));
                 player.sendSystemMessage(Lang.tr("quest.wolfwalkers.raid.start").withStyle(ChatFormatting.GOLD));
+                if (angry && player == owner) {
+                    player.sendSystemMessage(Lang.tr("quest.wolfwalkers.raid.angry").withStyle(ChatFormatting.DARK_RED));
+                }
             }
         }
         level.playSound(null, center, SoundEvents.WOLF_HOWL, SoundSource.NEUTRAL, 1.5F, 0.7F);
@@ -399,7 +439,12 @@ public final class WolfwalkerRaid {
                     player.connection.send(new ClientboundSetSubtitleTextPacket(
                             Lang.tr("quest.wolfwalkers.raid.win.subtitle").withStyle(ChatFormatting.GOLD)));
                     player.sendSystemMessage(Lang.tr("quest.wolfwalkers.raid.win").withStyle(ChatFormatting.GREEN));
-                    reward(level, player, defenders);
+                    if (raid.angry) {
+                        // the wolfwalkers are safe, but this fight was the player's own doing: no reward for it
+                        player.sendSystemMessage(Lang.tr("quest.wolfwalkers.raid.win.angry").withStyle(ChatFormatting.GRAY));
+                    } else {
+                        reward(level, player, defenders);
+                    }
                 }
                 case DEFEATED -> player.sendSystemMessage(Lang.tr("quest.wolfwalkers.raid.lose").withStyle(ChatFormatting.RED));
                 case RETREATED -> player.sendSystemMessage(Lang.tr("quest.wolfwalkers.raid.retreat").withStyle(ChatFormatting.GOLD));
@@ -528,12 +573,16 @@ public final class WolfwalkerRaid {
                         return 0;
                     }
                     ServerLevel level = player.serverLevel();
+                    if (raidActiveNear(level, player.blockPosition())) {
+                        ctx.getSource().sendFailure(Lang.tr("command.wolfwalkers.raid.busy"));
+                        return 0;
+                    }
                     List<WolfwalkerNpc> villagers = nearbyWolfwalkers(level, player.position(), 64.0D);
                     if (villagers.isEmpty()) {
                         ctx.getSource().sendFailure(Lang.tr("command.wolfwalkers.raid.nobody"));
                         return 0;
                     }
-                    if (!start(level, player, villagers)) {
+                    if (!start(level, player, villagers, false)) {
                         ctx.getSource().sendFailure(Lang.tr("command.wolfwalkers.raid.nospot"));
                         return 0;
                     }
