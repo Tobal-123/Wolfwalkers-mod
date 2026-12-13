@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.item;
 
+import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.registry.ModEffects;
 import com.example.wolfwalkers.util.WolfLook;
 import net.minecraft.network.chat.Component;
@@ -49,11 +50,11 @@ public class WolfwalkerBroochItem extends Item {
         } else {
             if (isWolf) {
                 player.removeEffect(ModEffects.WOLF_FORM.get());
-                player.displayClientMessage(Component.translatable("message.wolfwalkers.human"), true);
+                player.displayClientMessage(Lang.tr("message.wolfwalkers.human"), true);
             } else {
                 player.addEffect(new MobEffectInstance(ModEffects.WOLF_FORM.get(),
                         MobEffectInstance.INFINITE_DURATION, WolfLook.amplifier(player), false, false, true));
-                player.displayClientMessage(Component.translatable("message.wolfwalkers.wolf"), true);
+                player.displayClientMessage(Lang.tr("message.wolfwalkers.wolf"), true);
             }
             server.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.8, player.getZ(),
                     40, 0.5, 0.6, 0.5, 0.05);
@@ -84,13 +85,13 @@ public class WolfwalkerBroochItem extends Item {
         for (Monster monster : level.getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(8))) {
             monster.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 0));
         }
-        player.displayClientMessage(Component.translatable("message.wolfwalkers.howl", pack.size()), true);
+        player.displayClientMessage(Lang.tr("message.wolfwalkers.howl", pack.size()), true);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.wolfwalkers.brooch.1"));
-        tooltip.add(Component.translatable("tooltip.wolfwalkers.brooch.2"));
-        tooltip.add(Component.translatable("tooltip.wolfwalkers.brooch.3"));
+        tooltip.add(Lang.tr("tooltip.wolfwalkers.brooch.1"));
+        tooltip.add(Lang.tr("tooltip.wolfwalkers.brooch.2"));
+        tooltip.add(Lang.tr("tooltip.wolfwalkers.brooch.3"));
     }
 }

@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.event;
 
+import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.entity.WolfwalkerNpc;
 import com.example.wolfwalkers.item.WolfArmorItem;
@@ -49,13 +50,13 @@ public class WolfArmorEvents {
             if (!player.getAbilities().instabuild) held.shrink(1);
             if (wearing) give(player, worn);                          // swapping: the old one comes back to you
             wolf.level().playSound(null, wolf.blockPosition(), SoundEvents.ARMOR_EQUIP_GENERIC, SoundSource.NEUTRAL, 1.0F, 1.0F);
-            player.displayClientMessage(Component.translatable("message.wolfwalkers.wolf_armor.equipped", wolf.getDisplayName()), true);
+            player.displayClientMessage(Lang.tr("message.wolfwalkers.wolf_armor.equipped", wolf.getDisplayName()), true);
         } else {
             wolf.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
             give(player, worn);
             held.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
             wolf.level().playSound(null, wolf.blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.NEUTRAL, 1.0F, 1.0F);
-            player.displayClientMessage(Component.translatable("message.wolfwalkers.wolf_armor.removed", wolf.getDisplayName()), true);
+            player.displayClientMessage(Lang.tr("message.wolfwalkers.wolf_armor.removed", wolf.getDisplayName()), true);
         }
     }
 

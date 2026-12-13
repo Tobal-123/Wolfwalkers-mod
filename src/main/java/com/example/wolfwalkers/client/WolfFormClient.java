@@ -12,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -27,6 +28,37 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID, value = Dist.CLIENT)
 public class WolfFormClient {
     private static final Map<UUID, WildWolf> PROXIES = new HashMap<>();
+
+    private record Seen(Player player, boolean wolf) { }
+    private static final Map<UUID, Seen> SEEN = new HashMap<>();
+
+    /**
+     * HITBOX AND CAMERA, CLIENT SIDE. In 1.20.1 a mob effect only adds or removes its attribute modifiers on the server
+     * (WolfFormEffect.addAttributeModifiers never runs on the client), so the server re-measured the player but the client
+     * kept the old size until the pose changed: the camera stayed at human height in wolf form (or at wolf height after
+     * turning back), and the client moved and collided with a different box than the server. Here every player in the
+     * client world is re-measured the moment the wolf-form effect appears or disappears (and when its entity is replaced,
+     * as after changing dimension).
+     */
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            SEEN.clear();
+            return;
+        }
+        if (SEEN.size() > 128) SEEN.clear();
+        for (Player player : mc.level.players()) {
+            boolean wolf = ModEffects.isWolf(player);
+            Seen before = SEEN.get(player.getUUID());
+            boolean wasWolf = before != null && before.player() == player && before.wolf();
+            if (wolf != wasWolf) player.refreshDimensions();
+            if (before == null || before.player() != player || before.wolf() != wolf) {
+                SEEN.put(player.getUUID(), new Seen(player, wolf));
+            }
+        }
+    }
 
     @SuppressWarnings("unchecked")
     @SubscribeEvent

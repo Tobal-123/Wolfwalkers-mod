@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.entity;
 
+import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.client.NpcMenuScreen;
 import com.example.wolfwalkers.registry.ModEffects;
 import com.example.wolfwalkers.registry.ModItems;
@@ -86,7 +87,7 @@ public class WolfwalkerNpc extends AbstractVillager {
             SynchedEntityData.defineId(WolfwalkerNpc.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> WOLF_FORM =
             SynchedEntityData.defineId(WolfwalkerNpc.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDimensions WOLF_DIMENSIONS = EntityDimensions.scalable(0.6F, 0.7F);
+    private static final EntityDimensions WOLF_DIMENSIONS = EntityDimensions.scalable(0.6F, 0.85F);
     private static final UUID WOLF_HEALTH_ID = UUID.fromString("0c8e4f7b-3a21-4d5e-9f60-b2a1d7c3e805");
     private static final UUID WOLF_SPEED_ID = UUID.fromString("5b3f8e1a-2c7d-4a96-b1e0-9d4c6a7f2e11");
     private static final UUID GUARD_HEALTH_ID = UUID.fromString("7d2c9a40-81b3-4e6f-a5d7-3f0e1b8c4a92");
@@ -550,7 +551,7 @@ public class WolfwalkerNpc extends AbstractVillager {
         int personality = npcWolf ? getWolfPersonality() : getHumanPersonality();
         Component line;
         if (this.random.nextInt(4) == 0) {
-            line = Component.translatable("dialogue.wolfwalkers.role." + this.getRole().id()
+            line = Lang.tr("dialogue.wolfwalkers.role." + this.getRole().id()
                     + (npcWolf ? ".wolf" : ".human"));
         } else {
             line = Personalities.line(this.getUUID(), npcWolf, personality, playerWolf, this.random);
@@ -662,7 +663,7 @@ public class WolfwalkerNpc extends AbstractVillager {
     // ---------------------------------------------------------------- misc
     @Override
     protected Component getTypeName() {
-        return Component.translatable("role.wolfwalkers." + this.getRole().id());
+        return Lang.tr("role.wolfwalkers." + this.getRole().id());
     }
 
     @Nullable

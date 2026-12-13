@@ -100,7 +100,8 @@ public final class VillageKeeper {
         if (!allLoaded(level, box)) return;     // counting people is only honest when the whole village is loaded
         AABB area = AABB.of(box).inflate(16.0D, 12.0D, 16.0D);
         List<AbstractVillager> people = level.getEntitiesOfClass(AbstractVillager.class, area,
-                v -> v.isAlive() && (v instanceof Villager || v instanceof WolfwalkerNpc));
+                v -> v.isAlive() && ((v instanceof Villager villager && !VillagerOpinions.isDecoration(villager))
+                        || v instanceof WolfwalkerNpc));
         VillageKeeperData data = VillageKeeperData.get(level);
         long key = start.getChunkPos().toLong();
         long now = level.getGameTime();

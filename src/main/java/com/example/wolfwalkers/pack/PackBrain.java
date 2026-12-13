@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.pack;
 
+import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.pack.WolfPackData.Member;
 import com.example.wolfwalkers.pack.WolfPackData.Pack;
 import com.example.wolfwalkers.registry.ModEffects;
@@ -314,7 +315,7 @@ public final class PackBrain {
         if (now - data.getLong("WwAlert") < 600 && data.contains("WwAlert")) return;   // no spam
         data.putLong("WwAlert", now);
 
-        net.minecraft.network.chat.Component msg = net.minecraft.network.chat.Component.translatable(
+        net.minecraft.network.chat.Component msg = Lang.tr(
                         "message.wolfwalkers.pack.help", wolf.getDisplayName(),
                         wolf.getBlockX(), wolf.getBlockY(), wolf.getBlockZ())
                 .withStyle(net.minecraft.ChatFormatting.RED);

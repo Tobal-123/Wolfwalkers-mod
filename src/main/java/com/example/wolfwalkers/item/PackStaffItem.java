@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.item;
 
+import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.pack.WolfOrder;
 import com.example.wolfwalkers.totem.PackTotemBlockEntity;
 import com.example.wolfwalkers.totem.WolfBinding;
@@ -47,19 +48,19 @@ public class PackStaffItem extends Item {
     public static void useOnTotem(ServerPlayer player, ItemStack stack, BlockPos pos, PackTotemBlockEntity totem) {
         if (totem.getOwner() == null) totem.setOwner(player.getUUID(), player.getGameProfile().getName());
         if (!player.getUUID().equals(totem.getOwner())) {
-            player.displayClientMessage(Component.translatable("message.wolfwalkers.staff.not_yours"), true);
+            player.displayClientMessage(Lang.tr("message.wolfwalkers.staff.not_yours"), true);
             return;
         }
         if (player.isShiftKeyDown()) {
             stack.removeTagKey(POS);
             stack.removeTagKey(DIM);
-            player.displayClientMessage(Component.translatable("message.wolfwalkers.staff.cleared"), true);
+            player.displayClientMessage(Lang.tr("message.wolfwalkers.staff.cleared"), true);
             return;
         }
         stack.getOrCreateTag().putLong(POS, pos.asLong());
         stack.getOrCreateTag().putString(DIM, player.level().dimension().location().toString());
         player.serverLevel().playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.3F);
-        player.displayClientMessage(Component.translatable("message.wolfwalkers.staff.attuned"), true);
+        player.displayClientMessage(Lang.tr("message.wolfwalkers.staff.attuned"), true);
     }
 
     /** Right-click on one of the player's own tamed wolves. */
@@ -69,19 +70,19 @@ public class PackStaffItem extends Item {
         if (player.isShiftKeyDown()) {
             if (WolfBinding.totemOf(wolf) != null) {
                 WolfBinding.unbind(level, wolf);
-                player.displayClientMessage(Component.translatable("message.wolfwalkers.staff.freed", wolf.getDisplayName()), true);
+                player.displayClientMessage(Lang.tr("message.wolfwalkers.staff.freed", wolf.getDisplayName()), true);
             }
             return;
         }
         BlockPos totem = linkedTotem(stack, level);
         if (totem == null || !(level.getBlockEntity(totem) instanceof PackTotemBlockEntity be) || !player.getUUID().equals(be.getOwner())) {
-            player.displayClientMessage(Component.translatable("message.wolfwalkers.staff.no_totem"), true);
+            player.displayClientMessage(Lang.tr("message.wolfwalkers.staff.no_totem"), true);
             return;
         }
         WolfBinding.bind(level, wolf, totem);
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, wolf.getX(), wolf.getY() + 0.8D, wolf.getZ(), 10, 0.4D, 0.4D, 0.4D, 0.0D);
         level.playSound(null, wolf.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.0F);
-        player.displayClientMessage(Component.translatable("message.wolfwalkers.staff.bound", wolf.getDisplayName()), true);
+        player.displayClientMessage(Lang.tr("message.wolfwalkers.staff.bound", wolf.getDisplayName()), true);
     }
 
     /** Right-click in the air (or on any block that is not a totem): the staff shows the way to water and food. */
@@ -106,11 +107,11 @@ public class PackStaffItem extends Item {
         CompoundTag t = stack.getTag();
         if (t != null && t.contains(POS)) {
             BlockPos p = BlockPos.of(t.getLong(POS));
-            tooltip.add(Component.translatable("item.wolfwalkers.pack_staff.linked", p.getX(), p.getY(), p.getZ()).withStyle(ChatFormatting.GREEN));
+            tooltip.add(Lang.tr("item.wolfwalkers.pack_staff.linked", p.getX(), p.getY(), p.getZ()).withStyle(ChatFormatting.GREEN));
         } else {
-            tooltip.add(Component.translatable("item.wolfwalkers.pack_staff.unlinked").withStyle(ChatFormatting.GRAY));
+            tooltip.add(Lang.tr("item.wolfwalkers.pack_staff.unlinked").withStyle(ChatFormatting.GRAY));
         }
-        tooltip.add(Component.translatable("item.wolfwalkers.pack_staff.hint").withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.translatable("item.wolfwalkers.pack_staff.guide").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Lang.tr("item.wolfwalkers.pack_staff.hint").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Lang.tr("item.wolfwalkers.pack_staff.guide").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

@@ -70,7 +70,7 @@ public class ModItems {
     public static final RegistryObject<Item> WOLFWALKER_SPAWN_EGG = ITEMS.register("wolfwalker_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.WOLFWALKER, 0x7A5A3A, 0xB8E0FF, new Item.Properties()));
 
-    // ---- wolf armor (concepts: leather, copper, iron, gold & amethyst, diamond, netherite)
+    // ---- wolf armor (concepts: leather, copper, iron, gold, diamond, netherite)
     public static final RegistryObject<Item> LEATHER_WOLF_ARMOR = ITEMS.register("leather_wolf_armor",
             () -> new com.example.wolfwalkers.item.DyeableWolfArmorItem(com.example.wolfwalkers.item.WolfArmorTier.LEATHER));
     public static final RegistryObject<Item> COPPER_WOLF_ARMOR = ITEMS.register("copper_wolf_armor",

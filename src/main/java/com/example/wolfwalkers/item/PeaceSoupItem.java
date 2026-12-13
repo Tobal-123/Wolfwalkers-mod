@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.item;
 
+import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.registry.ModEffects;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -42,6 +43,6 @@ public class PeaceSoupItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.wolfwalkers.soup"));
+        tooltip.add(Lang.tr("tooltip.wolfwalkers.soup"));
     }
 }

@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.entity;
 
+import com.example.wolfwalkers.util.Lang;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -54,7 +55,7 @@ public final class Personalities {
 
     public static Component name(boolean wolf, int index) {
         String[] ids = wolf ? WOLF : HUMAN;
-        return Component.translatable("personality.wolfwalkers." + (wolf ? "wolf." : "human.")
+        return Lang.tr("personality.wolfwalkers." + (wolf ? "wolf." : "human.")
                 + ids[Math.floorMod(index, ids.length)]);
     }
 
@@ -98,7 +99,7 @@ public final class Personalities {
             k = useKin ? GENERAL_LINES + random.nextInt(KIN_LINES) : random.nextInt(GENERAL_LINES);
         }
         if (speaker != null) LAST.put(speaker, k);
-        return Component.translatable("dialogue.wolfwalkers.pers." + (wolfSpeaker ? "w." : "h.") + id + "." + k);
+        return Lang.tr("dialogue.wolfwalkers.pers." + (wolfSpeaker ? "w." : "h.") + id + "." + k);
     }
 
     /** Any wolf (vanilla, wild, spirit) says something in its own personality. A wolf-form player always counts as kin. */

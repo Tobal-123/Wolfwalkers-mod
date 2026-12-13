@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.pack;
 
+import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.pack.WolfPackData.Pack;
 import com.mojang.brigadier.Command;
@@ -260,10 +261,10 @@ public class PackEvents {
             ServerLevel level = ctx.getSource().getLevel();
             WolfPackData data = WolfPackData.get(level);
             long now = level.getGameTime();
-            ctx.getSource().sendSuccess(() -> Component.translatable("command.wolfwalkers.pack.summary",
+            ctx.getSource().sendSuccess(() -> Lang.tr("command.wolfwalkers.pack.summary",
                     data.packs().size(), data.looseCount()), false);
             for (Pack pack : data.packs()) {
-                ctx.getSource().sendSuccess(() -> Component.translatable("command.wolfwalkers.pack.entry",
+                ctx.getSource().sendSuccess(() -> Lang.tr("command.wolfwalkers.pack.entry",
                         pack.id.toString().substring(0, 8), pack.size(), pack.loadedCount(),
                         pack.owner == null ? "wild" : "tamed", pack.isResting(now) ? "resting" : "active",
                         pack.territory.getX(), pack.territory.getY(), pack.territory.getZ()), false);
@@ -281,12 +282,12 @@ public class PackEvents {
                     try {
                         order = WolfOrder.valueOf(name);
                     } catch (IllegalArgumentException e) {
-                        ctx.getSource().sendFailure(Component.translatable("command.wolfwalkers.order.unknown", name.toLowerCase()));
+                        ctx.getSource().sendFailure(Lang.tr("command.wolfwalkers.order.unknown", name.toLowerCase()));
                         return 0;
                     }
                     List<Wolf> wolves = ownedNearby(player);
                     for (Wolf w : wolves) WolfOrder.apply(w, order);
-                    ctx.getSource().sendSuccess(() -> Component.translatable("command.wolfwalkers.order.done",
+                    ctx.getSource().sendSuccess(() -> Lang.tr("command.wolfwalkers.order.done",
                             wolves.size(), order.name().toLowerCase()), false);
                     return wolves.size();
                 })));
@@ -297,13 +298,13 @@ public class PackEvents {
             List<Wolf> wolves = ownedNearby(player);
             CommandSourceStack src = ctx.getSource();
             if (wolves.isEmpty()) {
-                src.sendSuccess(() -> Component.translatable("command.wolfwalkers.status.none"), false);
+                src.sendSuccess(() -> Lang.tr("command.wolfwalkers.status.none"), false);
                 return 0;
             }
             WolfPackData data = WolfPackData.get(player.serverLevel());
             for (Wolf w : wolves) {
                 Pack pack = data.packOf(w.getUUID());
-                src.sendSuccess(() -> Component.translatable("command.wolfwalkers.status.entry", w.getDisplayName(),
+                src.sendSuccess(() -> Lang.tr("command.wolfwalkers.status.entry", w.getDisplayName(),
                         Math.round(w.getHealth()), Math.round(w.getMaxHealth()), WolfNeeds.hunger(w), WolfNeeds.thirst(w),
                         WolfNeeds.energy(w), WolfNeeds.company(w), WolfOrder.of(w).name().toLowerCase(),
                         pack == null ? "-" : pack.size() + ""), false);

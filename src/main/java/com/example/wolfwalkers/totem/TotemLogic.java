@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.totem;
 
+import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.network.ModNetwork;
 import com.example.wolfwalkers.network.TotemDataPacket;
 import com.example.wolfwalkers.pack.WolfOrder;
@@ -114,8 +115,8 @@ public final class TotemLogic {
             if (!player.getInventory().add(gift)) player.drop(gift, false);
         }
         level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 0.8F);
-        player.displayClientMessage(Component.translatable("message.wolfwalkers.totem.claimed",
-                Component.translatable("totem.wolfwalkers.power." + power.key())), true);
+        player.displayClientMessage(Lang.tr("message.wolfwalkers.totem.claimed",
+                Lang.tr("totem.wolfwalkers.power." + power.key())), true);
     }
 
     // ------------------------------------------------------------------ calling back a fallen wolf
@@ -127,7 +128,7 @@ public final class TotemLogic {
         if (!isActive(tier, prog, TotemPower.ADVANCED) || prog.fallen.isEmpty()) return;
         if (reviveLeft(level, tier, prog) > 0) return;
         if (wolves(level, player.getUUID()) >= MAX_WOLVES) {
-            player.displayClientMessage(Component.translatable("message.wolfwalkers.totem.full"), true);
+            player.displayClientMessage(Lang.tr("message.wolfwalkers.totem.full"), true);
             return;
         }
 
@@ -140,7 +141,7 @@ public final class TotemLogic {
             level.sendParticles(ParticleTypes.END_ROD, totem.getX() + 0.5D, totem.getY() + 1.5D, totem.getZ() + 0.5D,
                     30, 0.4D, 0.6D, 0.4D, 0.02D);
             level.playSound(null, totem, SoundEvents.WOLF_HOWL, SoundSource.NEUTRAL, 1.0F, 1.2F);
-            player.displayClientMessage(Component.translatable("message.wolfwalkers.totem.revived", wolf.getDisplayName()), true);
+            player.displayClientMessage(Lang.tr("message.wolfwalkers.totem.revived", wolf.getDisplayName()), true);
         } else {
             prog.fallen.add(tag);                                           // it did not work: nothing is lost
             data.setDirty();
@@ -225,9 +226,9 @@ public final class TotemLogic {
         int idx = Math.floorMod((int) Math.round(Math.atan2(dx, -dz) / (Math.PI / 4.0D)), 8);
         int dy = (int) Math.round(y - player.getY());
         Component height = Math.abs(dy) < 3 ? Component.empty()
-                : Component.translatable(dy > 0 ? "message.wolfwalkers.locate.above" : "message.wolfwalkers.locate.below", Math.abs(dy));
-        return Component.translatable("message.wolfwalkers.locate.where", meters,
-                Component.translatable("direction.wolfwalkers." + COMPASS[idx]), height, x, y, z);
+                : Lang.tr(dy > 0 ? "message.wolfwalkers.locate.above" : "message.wolfwalkers.locate.below", Math.abs(dy));
+        return Lang.tr("message.wolfwalkers.locate.where", meters,
+                Lang.tr("direction.wolfwalkers." + COMPASS[idx]), height, x, y, z);
     }
 
     /** Wolf number {@code index} of the list: it glows for 15 seconds (you see it through walls, handy in caves). */
@@ -250,7 +251,7 @@ public final class TotemLogic {
                 found++;
             }
         }
-        player.displayClientMessage(Component.translatable("message.wolfwalkers.locate.all", found, list.size()), true);
+        player.displayClientMessage(Lang.tr("message.wolfwalkers.locate.all", found, list.size()), true);
         level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.4F);
     }
 
@@ -259,12 +260,12 @@ public final class TotemLogic {
         Wolf wolf = liveWolf(level, entry.getKey());
         if (wolf != null) {
             wolf.addEffect(new MobEffectInstance(MobEffects.GLOWING, 300, 0, false, false));
-            player.displayClientMessage(Component.translatable("message.wolfwalkers.locate.found", b.name,
+            player.displayClientMessage(Lang.tr("message.wolfwalkers.locate.found", b.name,
                     where(player, wolf.getBlockX(), wolf.getBlockY(), wolf.getBlockZ())), false);
             level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.4F);
         } else {
             long minutes = Math.max(0L, (level.getGameTime() - b.seen) / 1200L);
-            player.displayClientMessage(Component.translatable("message.wolfwalkers.locate.unseen", b.name,
+            player.displayClientMessage(Lang.tr("message.wolfwalkers.locate.unseen", b.name,
                     where(player, b.x, b.y, b.z), minutes), false);
         }
     }
@@ -277,11 +278,11 @@ public final class TotemLogic {
         if (index < 0 || index >= list.size()) return;
         Wolf wolf = liveWolf(level, list.get(index).getKey());
         if (wolf == null || !wolf.isOwnedBy(player)) {
-            player.displayClientMessage(Component.translatable("message.wolfwalkers.recall.far", list.get(index).getValue().name), true);
+            player.displayClientMessage(Lang.tr("message.wolfwalkers.recall.far", list.get(index).getValue().name), true);
             return;
         }
         WolfOrder.apply(wolf, WolfOrder.RETURN);
-        player.displayClientMessage(Component.translatable("message.wolfwalkers.recall.one", wolf.getDisplayName()), true);
+        player.displayClientMessage(Lang.tr("message.wolfwalkers.recall.one", wolf.getDisplayName()), true);
     }
 
     public static void recallAll(ServerPlayer player, BlockPos totem) {
@@ -295,7 +296,7 @@ public final class TotemLogic {
                 sent++;
             }
         }
-        player.displayClientMessage(Component.translatable("message.wolfwalkers.recall.all", sent, list.size()), true);
+        player.displayClientMessage(Lang.tr("message.wolfwalkers.recall.all", sent, list.size()), true);
     }
 
     /** The totem was broken: its wolves are no longer listed (they keep their home position but nothing guides them). */

@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.network;
 
+import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.pack.WolfOrder;
 import com.example.wolfwalkers.pack.WolfPackData;
 import net.minecraft.network.FriendlyByteBuf;
@@ -37,21 +38,21 @@ public class WolfOrderPacket {
         if (!wolf.isInLove()) return;
         if (!breed) {
             wolf.resetLove();
-            player.displayClientMessage(Component.translatable("message.wolfwalkers.breed.cancel", wolf.getDisplayName()), true);
+            player.displayClientMessage(Lang.tr("message.wolfwalkers.breed.cancel", wolf.getDisplayName()), true);
             return;
         }
         Wolf partner = player.serverLevel().getEntitiesOfClass(Wolf.class, wolf.getBoundingBox().inflate(24.0D),
                         w -> w != wolf && w.isAlive() && w.isInLove() && w.isOwnedBy(player)).stream()
                 .min(java.util.Comparator.comparingDouble(wolf::distanceToSqr)).orElse(null);
         if (partner == null) {
-            player.displayClientMessage(Component.translatable("message.wolfwalkers.breed.nopartner", wolf.getDisplayName()), true);
+            player.displayClientMessage(Lang.tr("message.wolfwalkers.breed.nopartner", wolf.getDisplayName()), true);
             return;
         }
         wolf.setOrderedToSit(false);
         partner.setOrderedToSit(false);
         wolf.getNavigation().moveTo(partner, 1.1D);                // they meet; the normal breeding does the rest
         partner.getNavigation().moveTo(wolf, 1.1D);
-        player.displayClientMessage(Component.translatable("message.wolfwalkers.breed.go", wolf.getDisplayName(), partner.getDisplayName()), true);
+        player.displayClientMessage(Lang.tr("message.wolfwalkers.breed.go", wolf.getDisplayName(), partner.getDisplayName()), true);
     }
 
     public static void handle(WolfOrderPacket msg, Supplier<NetworkEvent.Context> ctx) {
@@ -71,12 +72,12 @@ public class WolfOrderPacket {
                 WolfOrder order = WolfOrder.values()[msg.order];
                 if (order == WolfOrder.RETURN && !WolfOrder.hasHome(wolf)) {
                     // no totem, no home: the owner's house is not a home, only a Totem of Wisdom is
-                    player.displayClientMessage(Component.translatable("message.wolfwalkers.order.no_home", wolf.getDisplayName()), true);
+                    player.displayClientMessage(Lang.tr("message.wolfwalkers.order.no_home", wolf.getDisplayName()), true);
                     ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), WolfMenuDataPacket.of(wolf, pack));
                     return;
                 }
                 WolfOrder.apply(wolf, order);
-                player.displayClientMessage(Component.translatable("message.wolfwalkers.order." + order.name().toLowerCase(),
+                player.displayClientMessage(Lang.tr("message.wolfwalkers.order." + order.name().toLowerCase(),
                         wolf.getDisplayName()), true);
             }
             ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), WolfMenuDataPacket.of(wolf, pack));

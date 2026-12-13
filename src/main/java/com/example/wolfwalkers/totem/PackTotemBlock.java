@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.totem;
 
+import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -101,7 +102,7 @@ public class PackTotemBlock extends BaseEntityBlock {
         if (player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof PackTotemBlockEntity be) {
             if (be.getOwner() == null) {      // a wild totem: the first one to honour it becomes its keeper
                 be.setOwner(sp.getUUID(), sp.getGameProfile().getName());
-                sp.displayClientMessage(Component.translatable("message.wolfwalkers.totem.bound"), true);
+                sp.displayClientMessage(Lang.tr("message.wolfwalkers.totem.bound"), true);
             }
             TotemLogic.sendData(sp, pos, be.getOwner(), be.getOwnerName());
         }

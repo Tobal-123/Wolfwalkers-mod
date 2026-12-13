@@ -1,11 +1,13 @@
 package com.example.wolfwalkers.village;
 
+import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.entity.WolfwalkerNpc;
 import com.example.wolfwalkers.registry.ModEffects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -57,12 +59,36 @@ public final class VillagerOpinions {
     private static final String NUDGED = "WwNudged";
     private static final String INCITED = "WwIncited";
     private static final String HEARD = "WwHeardOpinion";
+    /** On an iron golem: the player this mod sent it after (a golem that is angry for vanilla reasons never carries it). */
+    private static final String ALERTED = "WwAlerted";
+    /** Name keys of the nativity figures (Mary, Joseph, the Child), see generate_structures.py. */
+    private static final String SCENERY_NAME = "nativity.wolfwalkers.";
 
     private static final int[] LINE_COUNT = {6, 6, 6, 6, 6};     // per opinion -2..+2
     private static final int REFUSE_LINES = 4;
     private static final int HATE_LINES = 8, HATE_AT_WOLF = 4, LOVE_LINES = 8, LOVE_AT_WOLF = 4;
 
     private VillagerOpinions() { }
+
+    // ---------------------------------------------------------------- scenery
+    /**
+     * Mary, Joseph and the Child of the nativity scene are villagers only in body: they are scenery. They are frozen
+     * (NoAI) and silent, and they must not have an opinion, talk, preach, accuse anyone, refuse to trade or count as
+     * inhabitants of the village. Anything frozen counts as scenery, too (a villager with no AI cannot take part in
+     * village life anyway).
+     */
+    public static boolean isDecoration(Villager villager) {
+        if (villager.isNoAi()) return true;
+        Component name = villager.getCustomName();
+        return name != null && name.getContents() instanceof TranslatableContents key
+                && key.getKey().startsWith(SCENERY_NAME);
+    }
+
+    /** A villager that can speak: alive, adult, awake, not scenery, not in the middle of a trade. */
+    private static boolean canTalk(Villager villager) {
+        return villager.isAlive() && !villager.isBaby() && !villager.isSleeping() && !villager.isTrading()
+                && !isDecoration(villager);
+    }
 
     // ---------------------------------------------------------------- data
     public static int opinionOf(Villager villager) {
@@ -98,7 +124,7 @@ public final class VillagerOpinions {
         villager.getPersistentData().putInt(PREACHER, type == Preacher.HATE ? 1 : type == Preacher.LOVE ? 2 : 0);
         if (type == Preacher.NONE) return;
         setOpinion(villager, type == Preacher.HATE ? MIN : MAX);
-        villager.setCustomName(Component.translatable(type == Preacher.HATE
+        villager.setCustomName(Lang.tr(type == Preacher.HATE
                         ? "entity.wolfwalkers.preacher_hate" : "entity.wolfwalkers.preacher_love")
                 .withStyle(type == Preacher.HATE ? ChatFormatting.DARK_RED : ChatFormatting.LIGHT_PURPLE));
         villager.setCustomNameVisible(true);
@@ -114,6 +140,7 @@ public final class VillagerOpinions {
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide || !(event.getEntity() instanceof Villager villager)) return;
+        if (isDecoration(villager)) return;
         villager.goalSelector.addGoal(1, new AvoidEntityGoal<>(villager, Player.class, 9.0F, 0.55D, 0.75D,
                 e -> e instanceof Player p && ModEffects.isWolf(p) && opinionOf(villager) <= -1));
         villager.goalSelector.addGoal(1, new AvoidEntityGoal<>(villager, WolfwalkerNpc.class, 7.0F, 0.55D, 0.7D,
@@ -126,6 +153,7 @@ public final class VillagerOpinions {
         if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getTarget() instanceof Villager villager)) return;
         Player player = event.getEntity();
         if (villager.level().isClientSide || !ModEffects.isWolf(player)) return;   // only the server knows what it thinks
+        if (isDecoration(villager)) return;                                        // scenery has no opinion
         int opinion = opinionOf(villager);
         if (opinion <= MIN) {
             event.setCancellationResult(InteractionResult.SUCCESS);
@@ -153,7 +181,7 @@ public final class VillagerOpinions {
         if (player.tickCount % 40 != 13 || player.isSpectator()) return;
         ServerLevel level = player.serverLevel();
         List<Villager> villagers = level.getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(16.0D, 8.0D, 16.0D),
-                v -> v.isAlive() && !v.isBaby());
+                VillagerOpinions::canTalk);
         if (villagers.isEmpty()) return;
         long now = level.getGameTime();
         boolean wolf = ModEffects.isWolf(player);
@@ -185,8 +213,8 @@ public final class VillagerOpinions {
                 if (listener.isSpectator() || listener.distanceToSqr(preacher) > 16.0D * 16.0D) continue;
                 boolean directed = ModEffects.isWolf(listener) && random.nextInt(3) != 0;
                 Component line = directed
-                        ? Component.translatable("opinion.wolfwalkers.preacher_" + kind + ".wolf." + random.nextInt(type == Preacher.HATE ? HATE_AT_WOLF : LOVE_AT_WOLF))
-                        : Component.translatable("opinion.wolfwalkers.preacher_" + kind + "." + random.nextInt(type == Preacher.HATE ? HATE_LINES : LOVE_LINES));
+                        ? Lang.tr("opinion.wolfwalkers.preacher_" + kind + ".wolf." + random.nextInt(type == Preacher.HATE ? HATE_AT_WOLF : LOVE_AT_WOLF))
+                        : Lang.tr("opinion.wolfwalkers.preacher_" + kind + "." + random.nextInt(type == Preacher.HATE ? HATE_LINES : LOVE_LINES));
                 speak(listener, preacher, line.copy().withStyle(type == Preacher.HATE ? ChatFormatting.RED : ChatFormatting.LIGHT_PURPLE),
                         type == Preacher.HATE ? SoundEvents.VILLAGER_NO : SoundEvents.VILLAGER_YES);
             }
@@ -214,6 +242,7 @@ public final class VillagerOpinions {
         double best = 10.0D * 10.0D;
         for (Villager v : villagers) {
             if (preacherOf(v) != Preacher.NONE || now - v.getPersistentData().getLong(SPOKE) < 900L) continue;
+            if (!v.hasLineOfSight(player)) continue;                 // nobody comments on what is behind a wall
             double d = v.distanceToSqr(player);
             if (d < best) { best = d; nearest = v; }
         }
@@ -223,23 +252,33 @@ public final class VillagerOpinions {
         nearest.getPersistentData().putLong(SPOKE, now);
         playerData.putLong(HEARD, now);
         int index = opinion - MIN;
-        Component line = Component.translatable("opinion.wolfwalkers.line." + index + "." + random.nextInt(LINE_COUNT[index]));
+        Component line = Lang.tr("opinion.wolfwalkers.line." + index + "." + random.nextInt(LINE_COUNT[index]));
         SoundEvent sound = opinion <= -2 ? SoundEvents.VILLAGER_NO : opinion >= 1 ? SoundEvents.VILLAGER_YES : SoundEvents.VILLAGER_AMBIENT;
         speak(player, nearest, line, sound);
     }
 
     /**
      * A hostile villager (or the preacher of hate) points a wolf-form player out to the iron golems nearby, unless
-     * the player is at peace or the preacher of love is there to calm everybody. Golems also give up when the
-     * player is far away, at peace, or among the friends of the village.
+     * the player is at peace or the preacher of love is there to calm everybody.
+     *
+     * Only golems that THIS MOD sent after the player (they carry a mark) are ever called off, and only when the
+     * player is at peace, or the preacher of love is near and the golem is still more than 8 blocks away, or the
+     * player got far away. A golem that is angry for any other reason (you hit it or a villager, or it was already
+     * hunting you) is never touched: before, any golem hunting a wolf-form player lost its target every two seconds
+     * whenever a preacher of love was in the village, so it walked up to you and never struck.
      */
     private static void incite(ServerLevel level, ServerPlayer player, List<Villager> villagers, boolean loveHere, long now) {
         List<IronGolem> golems = level.getEntitiesOfClass(IronGolem.class, player.getBoundingBox().inflate(40.0D, 16.0D, 40.0D),
                 g -> g.isAlive() && !g.isPlayerCreated());
-        boolean calm = loveHere || ModEffects.hasPeace(player);
+        boolean peace = ModEffects.hasPeace(player);
+        boolean calm = loveHere || peace;
         for (IronGolem golem : golems) {
-            if (golem.getTarget() == player && (calm || golem.distanceToSqr(player) > 30.0D * 30.0D)) {
+            if (golem.getTarget() != player || !alertedBy(golem, player)) continue;
+            boolean provoked = golem.getLastHurtByMob() == player && golem.tickCount - golem.getLastHurtByMobTimestamp() < 600;
+            double distance = golem.distanceToSqr(player);
+            if (!provoked && (peace || distance > 30.0D * 30.0D || (calm && distance > 8.0D * 8.0D))) {
                 golem.setTarget(null);
+                golem.getPersistentData().remove(ALERTED);
             }
         }
         if (calm || now - player.getPersistentData().getLong(INCITED) < 900L) return;
@@ -255,27 +294,34 @@ public final class VillagerOpinions {
         for (IronGolem golem : golems) {
             if (golem.getTarget() == null && golem.distanceToSqr(accuser) <= 24.0D * 24.0D && alerted < 2) {
                 golem.setTarget(player);
+                golem.getPersistentData().putUUID(ALERTED, player.getUUID());
                 alerted++;
             }
         }
         if (alerted > 0) {
             player.getPersistentData().putLong(INCITED, now);
-            speak(player, accuser, Component.translatable("opinion.wolfwalkers.alarm"), SoundEvents.VILLAGER_NO);
+            speak(player, accuser, Lang.tr("opinion.wolfwalkers.alarm"), SoundEvents.VILLAGER_NO);
         }
+    }
+
+    private static boolean alertedBy(IronGolem golem, ServerPlayer player) {
+        CompoundTag data = golem.getPersistentData();
+        return data.hasUUID(ALERTED) && data.getUUID(ALERTED).equals(player.getUUID());
     }
 
     // ---------------------------------------------------------------- speaking
     private static Component refuseLine(RandomSource random) {
-        return Component.translatable("opinion.wolfwalkers.refuse." + random.nextInt(REFUSE_LINES));
+        return Lang.tr("opinion.wolfwalkers.refuse." + random.nextInt(REFUSE_LINES));
     }
 
     /** Sends "&lt;Name (Opinion)&gt; line" to the player and plays the villager's voice. */
     private static void speak(ServerPlayer player, Villager villager, Component line, SoundEvent sound) {
+        if (isDecoration(villager)) return;
         Component name = villager.getDisplayName();
         Component header;
         if (preacherOf(villager) == Preacher.NONE) {
             header = Component.literal("<").append(name).append(" (")
-                    .append(Component.translatable("opinion.wolfwalkers.label." + (opinionOf(villager) - MIN))).append(")> ");
+                    .append(Lang.tr("opinion.wolfwalkers.label." + (opinionOf(villager) - MIN))).append(")> ");
         } else {
             header = Component.literal("<").append(name).append("> ");
         }

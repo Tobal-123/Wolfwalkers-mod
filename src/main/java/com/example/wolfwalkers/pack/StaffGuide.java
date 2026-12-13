@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.pack;
 
+import com.example.wolfwalkers.util.Lang;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -44,15 +45,15 @@ public final class StaffGuide {
 
         level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.8F);
         if (water == null && food == null) {
-            player.displayClientMessage(Component.translatable("message.wolfwalkers.staff.guide.none"), true);
+            player.displayClientMessage(Lang.tr("message.wolfwalkers.staff.guide.none"), true);
             return;
         }
         if (water != null) {
-            player.sendSystemMessage(Component.translatable("message.wolfwalkers.staff.guide.water", describe(player, water.water())));
+            player.sendSystemMessage(Lang.tr("message.wolfwalkers.staff.guide.water", describe(player, water.water())));
             trail(level, player, water.water(), true);
         }
         if (food != null) {
-            player.sendSystemMessage(Component.translatable("message.wolfwalkers.staff.guide.food", describe(player, food.pos())));
+            player.sendSystemMessage(Lang.tr("message.wolfwalkers.staff.guide.food", describe(player, food.pos())));
             trail(level, player, food.pos(), false);
         }
 
@@ -69,7 +70,7 @@ public final class StaffGuide {
             else WolfGuide.guide(w, WolfGuide.FOOD, food.pos(), now + GUIDE_TIME);
             sent++;
         }
-        if (sent > 0) player.displayClientMessage(Component.translatable("message.wolfwalkers.staff.guide.sent", sent), true);
+        if (sent > 0) player.displayClientMessage(Lang.tr("message.wolfwalkers.staff.guide.sent", sent), true);
     }
 
     /** The water block the player is looking at (the ray also hits fluids), within 8 blocks. */
@@ -89,8 +90,8 @@ public final class StaffGuide {
         int dx = pos.getX() - player.getBlockX(), dz = pos.getZ() - player.getBlockZ();
         String[] dirs = {"e", "se", "s", "sw", "w", "nw", "n", "ne"};
         int idx = Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dz, dx)) / 45.0D), 8);
-        return Component.translatable("message.wolfwalkers.staff.guide.where", (int) Math.sqrt((double) dx * dx + (double) dz * dz),
-                Component.translatable("direction.wolfwalkers." + dirs[idx]), pos.getX(), pos.getY(), pos.getZ());
+        return Lang.tr("message.wolfwalkers.staff.guide.where", (int) Math.sqrt((double) dx * dx + (double) dz * dz),
+                Lang.tr("direction.wolfwalkers." + dirs[idx]), pos.getX(), pos.getY(), pos.getZ());
     }
 
     @Nullable

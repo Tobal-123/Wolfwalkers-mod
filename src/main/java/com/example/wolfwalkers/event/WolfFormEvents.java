@@ -43,8 +43,11 @@ public class WolfFormEvents {
     /** Wounds above this share of max health count as superficial and heal fast in wolf form. */
     public static final float SUPERFICIAL = 0.4F;
 
-    /** Wolf form is low to the ground: 0.6 wide and 0.7 tall (a vanilla wolf is 0.85 tall). */
-    private static final EntityDimensions WOLF_SIZE = EntityDimensions.scalable(0.6F, 0.7F);
+    /** Wolf form is exactly as big as the wolf that is drawn: 0.6 wide and 0.85 tall, like a vanilla wolf. */
+    private static final EntityDimensions WOLF_SIZE = EntityDimensions.scalable(0.6F, 0.85F);
+    /** Camera height: a vanilla wolf looks out from 0.68 (80% of its height); a little lower when sneaking. */
+    private static final float WOLF_EYES = 0.68F;
+    private static final float WOLF_EYES_SNEAKING = 0.55F;
 
 
     /** STEALTH: mobs notice a wolf from far less away; sneaking makes you nearly invisible to them. */
@@ -165,7 +168,10 @@ public class WolfFormEvents {
         }
     }
 
-    /** HITBOX: in wolf form the player is exactly as big as a wolf (and the camera sits at wolf eye height). */
+    /**
+     * HITBOX: in wolf form the player is exactly as big as the wolf that is drawn (so what you see is what can be hit)
+     * and the camera sits at wolf eye height. The client has to re-measure too: see WolfFormClient.onClientTick.
+     */
     @SubscribeEvent
     public static void onSize(EntityEvent.Size event) {
         if (!(event.getEntity() instanceof Player player)) return;
@@ -179,7 +185,7 @@ public class WolfFormEvents {
         }
         if (!wolf) return;
         event.setNewSize(WOLF_SIZE);
-        event.setNewEyeHeight(pose == Pose.CROUCHING ? 0.45F : 0.56F);
+        event.setNewEyeHeight(pose == Pose.CROUCHING ? WOLF_EYES_SNEAKING : WOLF_EYES);
     }
 
     /** PEACE SOUP: wolves will not pick you as a target while the effect lasts. */

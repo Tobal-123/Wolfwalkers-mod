@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.pack;
 
+import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.entity.Personalities;
 import com.example.wolfwalkers.entity.WolfwalkerNpc;
 import net.minecraft.core.BlockPos;
@@ -28,7 +29,7 @@ public final class WolfTalk {
     }
 
     private static Component line(String kind, WolfVoice voice, net.minecraft.util.RandomSource random) {
-        return Component.translatable("dialogue.wolfwalkers." + kind + "." + voice.key() + "." + random.nextInt(VARIANTS));
+        return Lang.tr("dialogue.wolfwalkers." + kind + "." + voice.key() + "." + random.nextInt(VARIANTS));
     }
 
     /** The talk button of the wolf menu: it says what it needs (and where the water is), or its usual chatter. */
@@ -72,7 +73,7 @@ public final class WolfTalk {
         int dx = water.getX() - wolf.getBlockX(), dz = water.getZ() - wolf.getBlockZ();
         String[] dirs = {"e", "se", "s", "sw", "w", "nw", "n", "ne"};
         int idx = Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dz, dx)) / 45.0D), 8);
-        return Component.translatable("dialogue.wolfwalkers.hint.water", (int) Math.sqrt((double) dx * dx + (double) dz * dz),
-                Component.translatable("direction.wolfwalkers." + dirs[idx]), water.getX(), water.getY(), water.getZ());
+        return Lang.tr("dialogue.wolfwalkers.hint.water", (int) Math.sqrt((double) dx * dx + (double) dz * dz),
+                Lang.tr("direction.wolfwalkers." + dirs[idx]), water.getX(), water.getY(), water.getZ());
     }
 }
