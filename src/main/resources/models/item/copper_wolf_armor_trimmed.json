@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "wolfwalkers:item/copper_wolf_armor",
+    "layer1": "wolfwalkers:item/wolf_armor_trim"
+  }
+}

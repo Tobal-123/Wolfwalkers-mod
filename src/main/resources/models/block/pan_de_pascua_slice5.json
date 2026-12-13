@@ -1,0 +1,81 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "wolfwalkers:block/pan_de_pascua_side",
+    "bottom": "wolfwalkers:block/pan_de_pascua_bottom",
+    "top": "wolfwalkers:block/pan_de_pascua_top",
+    "side": "wolfwalkers:block/pan_de_pascua_side",
+    "inside": "wolfwalkers:block/pan_de_pascua_inner"
+  },
+  "elements": [
+    {
+      "from": [
+        12.667,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        8,
+        15
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            12.667,
+            1,
+            15,
+            15
+          ],
+          "texture": "#bottom",
+          "cullface": "down"
+        },
+        "up": {
+          "uv": [
+            12.667,
+            1,
+            15,
+            15
+          ],
+          "texture": "#top"
+        },
+        "north": {
+          "uv": [
+            1,
+            8,
+            3.333,
+            16
+          ],
+          "texture": "#side"
+        },
+        "south": {
+          "uv": [
+            12.667,
+            8,
+            15,
+            16
+          ],
+          "texture": "#side"
+        },
+        "east": {
+          "uv": [
+            1,
+            8,
+            15,
+            16
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            1,
+            8,
+            15,
+            16
+          ],
+          "texture": "#inside"
+        }
+      }
+    }
+  ]
+}

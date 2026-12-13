@@ -1,0 +1,11 @@
+{
+  "music_disc.stones_beneath_the_brook": {
+    "sounds": [ { "name": "wolfwalkers:records/stones_beneath_the_brook", "stream": true } ]
+  },
+  "music_disc.tales_by_the_hearth": {
+    "sounds": [ { "name": "wolfwalkers:records/tales_by_the_hearth", "stream": true } ]
+  },
+  "music_disc.breath_of_the_ancient_grove": {
+    "sounds": [ { "name": "wolfwalkers:records/breath_of_the_ancient_grove", "stream": true } ]
+  }
+}
