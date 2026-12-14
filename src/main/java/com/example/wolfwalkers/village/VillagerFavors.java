@@ -4,12 +4,15 @@ import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.registry.ModEffects;
 import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.village.VillagerOpinions.Preacher;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,9 +37,11 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Small favours for the villagers ("Can I help you?" in the conversation screen), and what they do to what the village
@@ -201,6 +206,77 @@ public final class VillagerFavors {
         return VillageStanding.of(level, player.getUUID(), villager.blockPosition());
     }
 
+    // ---------------------------------------------------------------- the errand list ("My errands")
+    /** One line of the errand list the player sees: who gave it (the villager's UUID), what it is, and the details. */
+    public record Quest(UUID villager, Component title, Component detail) { }
+
+    /** Everything the player has accepted and not handed in yet, for the "My errands" panel of the conversation screen. */
+    public static List<Quest> journal(ServerPlayer player) {
+        long now = player.serverLevel().getGameTime();
+        prune(player, now);
+        List<Quest> out = new ArrayList<>();
+        ListTag list = tasks(player);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag task = list.getCompound(i);
+            if (!task.hasUUID("V")) continue;
+            out.add(new Quest(task.getUUID("V"), questTitle(player, task), questDetail(task, now)));
+        }
+        return out;
+    }
+
+    private static Component questTitle(ServerPlayer player, CompoundTag task) {
+        switch (task.getInt("K")) {
+            case FETCH -> {
+                Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(task.getString("I")));
+                int need = task.getInt("N");
+                int have = item == null || item == Items.AIR ? 0 : Math.min(need, countItems(player, item));
+                return Lang.tr("quest.wolfwalkers.fetch", need, itemName(task), have);
+            }
+            case HUNT -> {
+                return Lang.tr("quest.wolfwalkers.hunt", preyName(task),
+                        Math.min(task.getInt("P"), task.getInt("N")), task.getInt("N"));
+            }
+            default -> {
+                return task.getBoolean("Done")
+                        ? Lang.tr("quest.wolfwalkers.message.done", jobName(task))
+                        : Lang.tr("quest.wolfwalkers.message", jobName(task), direction(task), task.getInt("DIST"));
+            }
+        }
+    }
+
+    private static Component questDetail(CompoundTag task, long now) {
+        String job = task.contains("VJ") ? task.getString("VJ") : "none";
+        long left = task.getLong("E") - now;
+        Component time = left <= 0L ? Lang.tr("quest.wolfwalkers.expired")
+                : Lang.tr("quest.wolfwalkers.time", Math.max(1L, left / 1200L));
+        return Lang.tr("quest.wolfwalkers.detail", Component.translatable("entity.minecraft.villager." + job),
+                task.getInt("AX"), task.getInt("AZ"), time);
+    }
+
+    /**
+     * The player gives up an errand: it is removed, the village thinks a little less of them (-2, like letting it expire)
+     * and the villager will not ask for anything again for a while. Returns false if there was no such errand.
+     */
+    public static boolean abandon(ServerPlayer player, UUID villagerId) {
+        ListTag list = tasks(player);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag task = list.getCompound(i);
+            if (!task.hasUUID("V") || !task.getUUID("V").equals(villagerId)) continue;
+            list.remove(i);
+            ServerLevel level = player.serverLevel();
+            long now = level.getGameTime();
+            ServerLevel home = player.server.getLevel(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(task.getString("D"))));
+            if (home == null) home = level;
+            VillageStanding.change(home, player.getUUID(), new BlockPos(task.getInt("AX"), task.getInt("AY"), task.getInt("AZ")), -2);
+            if (level.getEntity(villagerId) instanceof Villager villager) {
+                setNext(villager, now + DECLINED_COOLDOWN[VillagerOpinions.opinionOf(villager) - VillagerOpinions.MIN]);
+            }
+            player.displayClientMessage(Lang.tr("favor.wolfwalkers.abandoned", "-2"), true);
+            return true;
+        }
+        return false;
+    }
+
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
         if (!event.isWasDeath()) return;
@@ -289,6 +365,7 @@ public final class VillagerFavors {
     private static CompoundTag baseTask(ServerLevel level, Villager villager, int kind, int value, long now) {
         CompoundTag task = new CompoundTag();
         task.putUUID("V", villager.getUUID());
+        task.putString("VJ", VillagerTalk.jobOf(villager));      // for the errand list (the villager may be far away)
         task.putInt("K", kind);
         task.putInt("R", value);
         task.putLong("E", now + TASK_TIME);
