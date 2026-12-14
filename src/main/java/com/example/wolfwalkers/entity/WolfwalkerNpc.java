@@ -378,6 +378,9 @@ public class WolfwalkerNpc extends AbstractVillager {
     }
 
     private void transform(boolean wolf) {
+        if (!wolf && !WolfForm.hasRoomForHuman(this)) {
+            return;   // no cabe la caja humana aquí: se queda lobo (vale para cualquier llamada, no solo la del tick)
+        }
         float ratio = this.getHealth() / Math.max(1.0F, this.getMaxHealth());
         this.applyForm(wolf);
         this.setHealth(Math.max(1.0F, ratio * this.getMaxHealth()));
@@ -401,6 +404,15 @@ public class WolfwalkerNpc extends AbstractVillager {
                     this.bake();   // the first batch of the day comes out with the sunrise
                 }
             }
+        }
+    }
+
+    /** Servidor y cliente: un NPC en forma de lobo nunca conserva la hitbox humana (ver WolfForm#ensureWolfSize). */
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.isWolfForm()) {
+            WolfForm.ensureWolfSize(this);
         }
     }
 
