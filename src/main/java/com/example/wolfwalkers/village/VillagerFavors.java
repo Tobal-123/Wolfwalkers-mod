@@ -78,7 +78,8 @@ import java.util.UUID;
  * villagers also gives wolfwalkers a bad name: villagers who see it may think worse of them.
  *
  * Everything runs when a player presses a button, or when something dies or is hurt (and returns on the first test if it
- * is not a villager, a golem or a monster killed by a player). Nothing ticks.
+ * is not a villager, a golem or a monster killed by a player). Nothing ticks here; the only periodic work is the light
+ * scan of {@link FavorMarkers} (every two seconds), which asks {@link #marker} which villagers to mark with a "!" or a "?".
  */
 @Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID)
 public final class VillagerFavors {
@@ -100,6 +101,11 @@ public final class VillagerFavors {
     private static final long TASK_GRACE = 24000L;                // an expired errand is dropped for good a day later
     private static final double HUNT_RADIUS = 96.0D;
     private static final long OFFENCE_GAP = 100L;                 // one standing penalty per victim per five seconds
+    /** The dice of "will it ask me for something?" are thrown once per window (five minutes), see {@link #offerRoll}. */
+    private static final long OFFER_WINDOW = 6000L;
+
+    /** What {@link #marker} says about a villager: nothing, "has a favour to ask you" (!), "you can hand in its errand" (?). */
+    public static final int MARK_NONE = 0, MARK_OFFER = 1, MARK_READY = 2;
 
     /** By opinion -2..+2. */
     private static final float[] BASE_CHANCE = {0.10F, 0.35F, 0.60F, 0.80F, 0.92F};
@@ -320,7 +326,7 @@ public final class VillagerFavors {
             setNext(villager, now + DECLINED_COOLDOWN[index]);
             return new Reply(Lang.tr("favor.wolfwalkers.outcast." + random.nextInt(OUTCAST_LINES)), SoundEvents.VILLAGER_NO);
         }
-        CompoundTag created = random.nextFloat() < willingness(villager, opinion, standing, ModEffects.isWolf(player), now)
+        CompoundTag created = offerRoll(villager, player, now) < willingness(villager, opinion, standing, ModEffects.isWolf(player), now)
                 ? createTask(level, villager, random, now) : null;
         if (created == null) {
             setNext(villager, now + DECLINED_COOLDOWN[index]);
@@ -348,6 +354,70 @@ public final class VillagerFavors {
 
     private static void setNext(Villager villager, long when) {
         villager.getPersistentData().putLong(NEXT_ASK, when);
+    }
+
+    // ---------------------------------------------------------------- the marker over the villager's head
+    /**
+     * The dice of "does this villager have something to ask this player?" (0..1, compared with {@link #willingness}).
+     * They are not thrown when the button is pressed but worked out from the villager, the player, the current five-minute
+     * window and the villager's last "not yet" time, so the marker over its head and the button always agree: a villager
+     * that shows a "!" really does have a favour for you, and one that does not will say no. After a no (or a favour
+     * done) the cooldown changes the seed, and the window changes it again every five minutes, so nobody is stuck on a
+     * single answer. Pure arithmetic: it changes nothing.
+     */
+    private static float offerRoll(Villager villager, ServerPlayer player, long now) {
+        UUID v = villager.getUUID(), p = player.getUUID();
+        long h = v.getMostSignificantBits() * 0x9E3779B97F4A7C15L ^ v.getLeastSignificantBits()
+                ^ p.getLeastSignificantBits() * 0xC2B2AE3D27D4EB4FL
+                ^ (now / OFFER_WINDOW) * 0x165667B19E3779F9L
+                ^ villager.getPersistentData().getLong(NEXT_ASK);
+        h ^= h >>> 33;
+        h *= 0xFF51AFD7ED558CCDL;
+        h ^= h >>> 33;
+        h *= 0xC4CEB9FE1A85EC53L;
+        h ^= h >>> 33;
+        return (h >>> 40) / (float) (1L << 24);
+    }
+
+    /**
+     * What the villager should show over its head for this player: {@link #MARK_READY} if an errand it gave you can be
+     * handed in right now (items in your bag, prey hunted, message delivered), {@link #MARK_OFFER} if it would give you
+     * a new one when asked, {@link #MARK_NONE} otherwise (children, scenery, sleepers, hostile ones that will not talk
+     * to a wolf, villagers that said no or gave you something a moment ago, an errand still in progress or already
+     * expired, or four errands carried already). Same rules as {@link #handle}, without doing anything.
+     */
+    public static int marker(ServerLevel level, ServerPlayer player, Villager villager) {
+        if (!villager.isAlive() || villager.isBaby() || villager.isSleeping() || VillagerOpinions.isDecoration(villager)) {
+            return MARK_NONE;
+        }
+        long now = level.getGameTime();
+        int opinion = VillagerOpinions.opinionOf(villager);
+        boolean wolf = ModEffects.isWolf(player);
+        if (wolf && opinion <= VillagerOpinions.MIN) return MARK_NONE;           // it will not even open the conversation
+        prune(player, now);
+        CompoundTag task = findTask(player, villager);
+        if (task != null) return readyToHandIn(player, task, now) ? MARK_READY : MARK_NONE;
+        if (now < villager.getPersistentData().getLong(NEXT_ASK) || tasks(player).size() >= MAX_TASKS) return MARK_NONE;
+        int standing = standing(level, player, villager);
+        if (VillageStanding.tier(standing) == 0 && opinion <= 0) return MARK_NONE;
+        return offerRoll(villager, player, now) < willingness(villager, opinion, standing, wolf, now) ? MARK_OFFER : MARK_NONE;
+    }
+
+    /** Can this errand be handed in now? (Not once it has expired: handing it in would only cost reputation.) */
+    private static boolean readyToHandIn(ServerPlayer player, CompoundTag task, long now) {
+        if (now > task.getLong("E")) return false;
+        switch (task.getInt("K")) {
+            case FETCH -> {
+                Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(task.getString("I")));
+                return item != null && item != Items.AIR && countItems(player, item) >= task.getInt("N");
+            }
+            case HUNT -> {
+                return task.getInt("P") >= task.getInt("N");
+            }
+            default -> {
+                return task.getBoolean("Done");
+            }
+        }
     }
 
     // ---------------------------------------------------------------- making an errand
