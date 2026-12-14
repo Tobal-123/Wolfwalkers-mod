@@ -20,7 +20,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
-import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
 import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
@@ -28,7 +27,9 @@ import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import com.example.wolfwalkers.util.WolfForm;
 import com.example.wolfwalkers.util.WolfLook;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -42,12 +43,6 @@ import java.util.List;
 public class WolfFormEvents {
     /** Wounds above this share of max health count as superficial and heal fast in wolf form. */
     public static final float SUPERFICIAL = 0.4F;
-
-    /** Wolf form is exactly as big as the wolf that is drawn: 0.6 wide and 0.85 tall, like a vanilla wolf. */
-    private static final EntityDimensions WOLF_SIZE = EntityDimensions.scalable(0.6F, 0.85F);
-    /** Camera height: a vanilla wolf looks out from 0.68 (80% of its height); a little lower when sneaking. */
-    private static final float WOLF_EYES = 0.68F;
-    private static final float WOLF_EYES_SNEAKING = 0.55F;
 
 
     /** STEALTH: mobs notice a wolf from far less away; sneaking makes you nearly invisible to them. */
@@ -184,8 +179,8 @@ public class WolfFormEvents {
             return; // the player is still being constructed, effects do not exist yet
         }
         if (!wolf) return;
-        event.setNewSize(WOLF_SIZE);
-        event.setNewEyeHeight(pose == Pose.CROUCHING ? WOLF_EYES_SNEAKING : WOLF_EYES);
+        event.setNewSize(WolfForm.WOLF_SIZE);
+        event.setNewEyeHeight(pose == Pose.CROUCHING ? WolfForm.WOLF_EYES_SNEAKING : WolfForm.WOLF_EYES);
     }
 
     /**
@@ -209,9 +204,25 @@ public class WolfFormEvents {
 
         Pose wanted = player.isShiftKeyDown() && !player.getAbilities().flying ? Pose.CROUCHING : Pose.STANDING;
         if (pose == wanted) return;
-        AABB wolfBox = WOLF_SIZE.makeBoundingBox(player.position()).deflate(1.0E-7D);
+        AABB wolfBox = WolfForm.WOLF_SIZE.makeBoundingBox(player.position()).deflate(1.0E-7D);
         if (player.level().noCollision(player, wolfBox)) {
             player.setPose(wanted);
+        }
+    }
+
+    /**
+     * HUMAN FORM NEEDS ROOM. Every way of losing the wolf-form effect (the brooch, milk, /effect clear, other mods)
+     * goes through LivingEntity#removeEffect / removeAllEffects, which fire MobEffectEvent.Remove on the server before
+     * anything changes. If the 0.6 x 1.8 human box does not fit where the player stands, the removal is cancelled, so
+     * the player stays a wolf instead of being stuck inside blocks. WolfLook#set (which removes and re-adds the effect
+     * in the same tick to change the look) runs inside WolfForm.withoutHumanGuard and is not affected.
+     */
+    @SubscribeEvent
+    public static void onWolfFormRemove(MobEffectEvent.Remove event) {
+        LivingEntity entity = event.getEntity();
+        if (entity.level().isClientSide || event.getEffect() != ModEffects.WOLF_FORM.get()) return;
+        if (WolfForm.blocksHumanForm(entity)) {
+            event.setCanceled(true);
         }
     }
 

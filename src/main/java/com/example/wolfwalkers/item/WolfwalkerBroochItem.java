@@ -49,7 +49,10 @@ public class WolfwalkerBroochItem extends Item {
             player.getCooldowns().addCooldown(this, HOWL_COOLDOWN);
         } else {
             if (isWolf) {
-                player.removeEffect(ModEffects.WOLF_FORM.get());
+                // The removal is vetoed (and the player told why) when there is no room for the human box.
+                if (!player.removeEffect(ModEffects.WOLF_FORM.get())) {
+                    return InteractionResultHolder.fail(stack);
+                }
                 player.displayClientMessage(Lang.tr("message.wolfwalkers.human"), true);
             } else {
                 player.addEffect(new MobEffectInstance(ModEffects.WOLF_FORM.get(),

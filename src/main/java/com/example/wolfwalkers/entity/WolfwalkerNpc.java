@@ -1,6 +1,7 @@
 package com.example.wolfwalkers.entity;
 
 import com.example.wolfwalkers.util.Lang;
+import com.example.wolfwalkers.util.WolfForm;
 import com.example.wolfwalkers.client.NpcMenuScreen;
 import com.example.wolfwalkers.registry.ModEffects;
 import com.example.wolfwalkers.registry.ModItems;
@@ -88,7 +89,6 @@ public class WolfwalkerNpc extends AbstractVillager {
             SynchedEntityData.defineId(WolfwalkerNpc.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> WOLF_FORM =
             SynchedEntityData.defineId(WolfwalkerNpc.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDimensions WOLF_DIMENSIONS = EntityDimensions.scalable(0.6F, 0.85F);
     private static final UUID WOLF_HEALTH_ID = UUID.fromString("0c8e4f7b-3a21-4d5e-9f60-b2a1d7c3e805");
     private static final UUID WOLF_SPEED_ID = UUID.fromString("5b3f8e1a-2c7d-4a96-b1e0-9d4c6a7f2e11");
     private static final UUID GUARD_HEALTH_ID = UUID.fromString("7d2c9a40-81b3-4e6f-a5d7-3f0e1b8c4a92");
@@ -189,7 +189,16 @@ public class WolfwalkerNpc extends AbstractVillager {
 
     @Override
     public EntityDimensions getDimensions(Pose pose) {
-        return this.isWolfForm() ? WOLF_DIMENSIONS : super.getDimensions(pose);
+        return this.isWolfForm() ? WolfForm.WOLF_SIZE : WolfForm.HUMAN_SIZE;
+    }
+
+    /**
+     * The villager's own eye height (1.62) sits above a 0.85 tall wolf box: in a one-block tunnel the eyes would be
+     * inside the ceiling and the wolf would take suffocation damage. In wolf form the eyes follow the wolf's box.
+     */
+    @Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+        return this.isWolfForm() ? WolfForm.WOLF_EYES : super.getStandingEyeHeight(pose, dimensions);
     }
 
     private void rollPersonalities() {
@@ -426,7 +435,8 @@ public class WolfwalkerNpc extends AbstractVillager {
                 this.restockPending = true;
             }
             boolean wantWolf = night || this.combatTicks > 0;
-            if (wantWolf != this.isWolfForm()) {
+            // Back to a person only if the 0.6 x 1.8 box fits here; otherwise stay a wolf and try again next second.
+            if (wantWolf != this.isWolfForm() && (wantWolf || WolfForm.hasRoomForHuman(this))) {
                 this.transform(wantWolf);
             }
         }

@@ -30,14 +30,15 @@ public class MoonBookScreen extends Screen {
     private static final Page[] PAGES = {
             new Page("page_1", null), new Page("page_2", "wolfwalker_brooch"), new Page("page_3", null), new Page("page_4", null),
             new Page("page_5", null), new Page("page_6", null), new Page("page_7", null), new Page("page_8", null),
-            new Page("page_9", null), new Page("page_10", null),
+            new Page("page_9", null), new Page("page_10", null), new Page("guard", null),
             new Page("salve", "healing_salve"), new Page("soup", "peace_soup"), new Page("bread", "pan_de_pascua"),
             new Page("cookie", "gingerbread_cookie"), new Page("book", "moon_book"),
             new Page("page_12", null), new Page("page_13", null),
             new Page("mother", "pack_totem"), new Page("staff", "pack_staff"), new Page("bed", "straw_bed"),
-            new Page("breed", null), new Page("cave", null), new Page("home", null),
+            new Page("armor", "iron_wolf_armor"), new Page("trims", null),
+            new Page("breed", null), new Page("cave", null), new Page("ruins", null), new Page("home", null),
             // village life (1.8.0 / 1.9.0): talking, opinions, children, favours, standing, trust, raids
-            new Page("village_talk", null), new Page("village_opinion", null), new Page("village_kids", null),
+            new Page("village_talk", null), new Page("village_opinion", null), new Page("preachers", null), new Page("village_kids", null),
             new Page("village_favor", null), new Page("village_standing", null), new Page("village_trust", null),
             new Page("village_raid", null),
             // reputation (1.9.1): the side bar, the two extremes, angry raids
@@ -46,7 +47,7 @@ public class MoonBookScreen extends Screen {
     public static final int PAGE_COUNT = PAGES.length;
     private static final int W = 292, H = 190;
     /** Lines of text that fit on the right page above the page number (9 px each, from y = 14). */
-    private static final int MAX_LINES = 16;
+    private static final int MAX_LINES = 17;
 
     private int page = 0;
     private Button prev, next;
