@@ -1317,5 +1317,20 @@
   "quest.wolfwalkers.raid.win.angry": "The wolfwalkers are safe, but they owe you nothing: you brought this fight upon them.",
   "book.wolfwalkers.moon.31": "§lThe bar§r\n\nIn a village a bar appears on the right edge of the screen. Green upwards: they accept you. Red downwards: they distrust you. It rises with favours and chats; it falls if you hit or kill villagers or their golem. It moves gradually.",
   "book.wolfwalkers.moon.32": "§lThe extremes§r\n\nWith the green bar full you get discounts, a special trade, gifts and more requests for favours. With the red bar full you fall under the Evil Eye, nobody trades with you, the golems attack and winning back their trust costs twice as much.",
-  "book.wolfwalkers.moon.33": "§lRaids for a bad name§r\n\nIf you are an Outcast in some village, its angry villagers may follow you to the wolfwalkers' villages and raid them. The worse your name, the more of them and the sooner. Never two raids at once, and winning one of these earns no reward."
+  "book.wolfwalkers.moon.33": "§lRaids for a bad name§r\n\nIf you are an Outcast in some village, its angry villagers may follow you to the wolfwalkers' villages and raid them. The worse your name, the more of them and the sooner. Never two raids at once, and winning one of these earns no reward.",
+  "quest.wolfwalkers.fetch": "Bring %1$s × %2$s (you have %3$s)",
+  "quest.wolfwalkers.hunt": "Hunt: %1$s (%2$s/%3$s)",
+  "quest.wolfwalkers.message": "Take a message to the %1$s (to the %2$s, about %3$s blocks away)",
+  "quest.wolfwalkers.message.done": "Message delivered: go back to whoever sent you (%1$s)",
+  "quest.wolfwalkers.detail": "Errand from: %1$s, near %2$s, %3$s · %4$s",
+  "quest.wolfwalkers.time": "%1$s min left",
+  "quest.wolfwalkers.expired": "expired",
+  "favor.wolfwalkers.abandoned": "You gave up the errand (%1$s standing).",
+  "key.wolfwalkers.quests": "View my errands",
+  "screen.wolfwalkers.quests.title": "Your errands",
+  "screen.wolfwalkers.quests.abandon": "Give up",
+  "screen.wolfwalkers.quests.sure": "Sure?",
+  "screen.wolfwalkers.quests.close": "Close",
+  "screen.wolfwalkers.quests.none": "You are not carrying any errand.",
+  "screen.wolfwalkers.quests.loading": "Loading..."
 }

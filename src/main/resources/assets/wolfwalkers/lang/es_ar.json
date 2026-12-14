@@ -1317,5 +1317,20 @@
   "quest.wolfwalkers.raid.win.angry": "Los caminantes lobo están a salvo, pero no te deben nada: esta pelea la provocaste tú.",
   "book.wolfwalkers.moon.31": "§lLa barra§r\n\nEn una aldea verás una barra en el borde derecho de la pantalla. Verde hacia arriba: te aceptan. Rojo hacia abajo: desconfían de ti. Sube con favores y charlas; baja si golpeas o matas aldeanos o a su gólem. Se mueve poco a poco.",
   "book.wolfwalkers.moon.32": "§lLos extremos§r\n\nCon la barra verde llena te hacen descuentos, te ofrecen un trato especial, te regalan cosas y te piden más favores. Con la roja llena caes bajo el Mal de Ojo, no comercian contigo, los gólems te atacan y recuperar su confianza cuesta el doble.",
-  "book.wolfwalkers.moon.33": "§lAsaltos por mala fama§r\n\nSi eres Rechazado en alguna aldea, sus aldeanos enojados pueden seguirte hasta las aldeas de caminantes lobo y asaltarlas. Cuanto peor tu fama, más y antes llegan. Nunca hay dos asaltos a la vez, y ganar uno así no da recompensa."
+  "book.wolfwalkers.moon.33": "§lAsaltos por mala fama§r\n\nSi eres Rechazado en alguna aldea, sus aldeanos enojados pueden seguirte hasta las aldeas de caminantes lobo y asaltarlas. Cuanto peor tu fama, más y antes llegan. Nunca hay dos asaltos a la vez, y ganar uno así no da recompensa.",
+  "quest.wolfwalkers.fetch": "Traer %1$s × %2$s (llevas %3$s)",
+  "quest.wolfwalkers.hunt": "Cazar: %1$s (%2$s/%3$s)",
+  "quest.wolfwalkers.message": "Llevar un mensaje al %1$s (hacia el %2$s, a unos %3$s bloques)",
+  "quest.wolfwalkers.message.done": "Mensaje entregado: vuelve con quien te lo encargó (%1$s)",
+  "quest.wolfwalkers.detail": "Encargo de: %1$s, cerca de %2$s, %3$s · %4$s",
+  "quest.wolfwalkers.time": "quedan %1$s min",
+  "quest.wolfwalkers.expired": "expirado",
+  "favor.wolfwalkers.abandoned": "Te retiraste del encargo (%1$s de reputación).",
+  "key.wolfwalkers.quests": "Ver mis encargos",
+  "screen.wolfwalkers.quests.title": "Tus encargos",
+  "screen.wolfwalkers.quests.abandon": "Retirarse",
+  "screen.wolfwalkers.quests.sure": "¿Seguro?",
+  "screen.wolfwalkers.quests.close": "Cerrar",
+  "screen.wolfwalkers.quests.none": "No llevas ningún encargo.",
+  "screen.wolfwalkers.quests.loading": "Cargando..."
 }
