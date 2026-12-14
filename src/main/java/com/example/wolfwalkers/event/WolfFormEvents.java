@@ -196,6 +196,9 @@ public class WolfFormEvents {
     public static void onPlayerPose(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Player player = event.player;
+        if (ModEffects.isWolf(player)) {
+            WolfForm.ensureWolfSize(player);   // red de seguridad: nunca hitbox humana en forma de lobo
+        }
         Pose pose = player.getPose();
         if (pose != Pose.CROUCHING && pose != Pose.SWIMMING) return;
         if (player.isSwimming() || player.isSleeping() || player.isFallFlying() || player.isAutoSpinAttack()
