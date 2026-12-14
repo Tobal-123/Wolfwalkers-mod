@@ -33,6 +33,7 @@ public class ClientModEvents {
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(ClientKeys.CUSTOMIZE);
+        event.register(ClientKeys.QUESTS);
     }
 
     /** Wolf armor also shows on vanilla wolves (tamed ones, spawn-egg ones); ours add the layer in their own constructors. */

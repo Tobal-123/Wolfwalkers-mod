@@ -18,5 +18,10 @@ public class ClientForgeEvents {
                 mc.setScreen(new WolfCustomizeScreen());
             }
         }
+        while (ClientKeys.QUESTS.consumeClick()) {
+            if (mc.player != null && mc.screen == null) {
+                mc.setScreen(new QuestLogScreen());
+            }
+        }
     }
 }
