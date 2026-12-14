@@ -181,10 +181,11 @@ public class WolfwalkerNpc extends AbstractVillager {
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
         if (WOLF_FORM.equals(key)) {
+            // La forma ya está sincronizada: ahora recalculamos la hitbox y la altura de los ojos.
             this.refreshDimensions();
         }
-        super.onSyncedDataUpdated(key);
     }
 
     @Override
@@ -407,10 +408,19 @@ public class WolfwalkerNpc extends AbstractVillager {
         }
     }
 
-    /** Servidor y cliente: un NPC en forma de lobo nunca conserva la hitbox humana (ver WolfForm#ensureWolfSize). */
+    /**
+     * Servidor y cliente: reparamos la hitbox antes y después del tick vanilla.
+     * Así evitamos que la lógica de movimiento/colisión de ese mismo tick use la caja humana
+     * justo después de que el NPC haya cambiado a su forma de lobo.
+     */
     @Override
     public void tick() {
+        if (this.isWolfForm()) {
+            WolfForm.ensureWolfSize(this);
+        }
+
         super.tick();
+
         if (this.isWolfForm()) {
             WolfForm.ensureWolfSize(this);
         }
