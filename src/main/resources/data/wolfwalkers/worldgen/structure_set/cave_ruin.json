@@ -1,0 +1,19 @@
+{
+  "structures": [
+    {
+      "structure": "wolfwalkers:cave_ruin",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 28,
+    "separation": 10,
+    "salt": 719283646,
+    "frequency": 0.5,
+    "exclusion_zone": {
+      "other_set": "wolfwalkers:cave_village",
+      "chunk_count": 6
+    }
+  }
+}
