@@ -4,7 +4,74 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.9.1**.
+`mod_version` en `gradle.properties` está en **1.10.0**.
+
+## 1.10.0 · Armaduras de lobo encantables
+
+### Nuevo
+- **Las armaduras de lobo se pueden encantar** (`item/WolfArmorItem`, `item/WolfArmorTier`). Antes `getEnchantmentValue()` valía 0 y, como la
+  armadura no es un `ArmorItem`, las categorías de vanilla la rechazaban. Ahora cada material tiene su encantabilidad (cuero 15, cobre 8, hierro 9,
+  oro 25, diamante 10, netherita 15) y `canApplyAtEnchantingTable` acepta lo que admite un peto: **Protección, Protección contra el fuego,
+  contra explosiones y contra proyectiles, Espinas, Irrompibilidad, Reparación y Maldición de desaparición**. Funciona en la mesa de encantamientos,
+  con libros en el yunque y combinando dos armaduras. Los encantamientos de casco, botas y perneras (Respiración, Caída de pluma...) no se ofrecen. Las
+  incompatibilidades (las cuatro protecciones entre sí, Reparación/Irrompibilidad...) las aplica el propio encantamiento, igual que en vanilla.
+- **Los encantamientos actúan de verdad**: la armadura vive en la ranura de pecho del lobo, así que Protección y sus variantes entran en el cálculo
+  de daño de vanilla, Espinas devuelve daño al atacante e Irrompibilidad reduce el desgaste que ya aplica `WolfArmorEvents.onDamaged`.
+- **Reparación** (`event/WolfArmorEvents.onXpPickup`): el lobo nunca recoge orbes, así que la experiencia de su dueño lo repara. Al recoger un orbe,
+  si no llevas nada con Reparación que arreglar (vanilla va primero), un lobo tuyo a 16 bloques con armadura dañada y Reparación recupera 1 punto
+  de durabilidad por punto de experiencia. La experiencia sigue siendo tuya.
+- **Brillo de encantamiento sobre el lobo** (`client/WolfArmorLayer`): se usa el mismo buffer de brillo que la armadura de vanilla.
+
+### Sin cambios necesarios (ya funcionaba)
+- Moldes de armadura: el tag `minecraft:trimmable_armor` ya incluye las seis armaduras, así que las recetas de herrería de vanilla aceptan los 16
+  patrones y los 10 materiales; la capa de render dibuja el molde sobre el lobo y la etiqueta `Trim` viaja con el objeto al equipar, quitar con
+  tijeras o soltarlo al morir el lobo.
+
+### Cambiado
+- `mod_version` pasa a **1.10.0**. El texto de ayuda de la armadura menciona que se puede encantar y decorar.
+
+## 1.9.2 · Marcador sobre los aldeanos con favores y puertas más naturales
+
+### Nuevo
+- **Marcador flotante sobre el aldeano que tiene algo para ti** (`village/FavorMarkers`, `client/FavorMarkerRenderer`, paquete nuevo
+  `FavorMarkersPacket`, texturas `textures/entity/marker/favor_offer.png` y `favor_ready.png`): un pequeño **«!» dorado** flota sobre la cabeza
+  del aldeano que te daría un encargo nuevo si se lo pides, y un **«?» dorado** sobre el que ya puede recibir un encargo tuyo (llevas los objetos,
+  cazaste las presas o entregaste el recado). Se dibuja como un cartel que mira siempre a la cámara, **después** del aldeano y en su propia pose:
+  no toca el modelo ni las animaciones. Brilla (se ve de noche), sube y baja despacio, crece un poco con la distancia y se ve hasta **32 bloques**.
+  Si el aldeano tiene nombre (los predicadores) sube un poco para no tapar el cartel del nombre.
+- **Desaparece solo** cuando ya no corresponde: al entregar el encargo, al decir «no», durante el tiempo de espera entre favores, mientras el
+  encargo está en curso o caducado, si ya llevas cuatro encargos, si el aldeano duerme, es un niño, es decoración (belén, asaltantes), o es hostil
+  y vas en forma de lobo (no te habla).
+
+### Corregido
+- **Los Wolfwalkers abrían y cerraban las puertas sin parar** (`entity/NpcDoorGoal`, `entity/NpcStrollGoal`, `entity/WolfwalkerNpc`). Causas: el
+  `OpenDoorGoal` de vanilla cerraba la puerta a **1 segundo** de abrirla, hubiera cruzado el NPC o no (con velocidad 0,4 muchas veces no
+  llegaba), no sabía nada de otros NPC (uno cerraba la puerta en la cara del siguiente, que la reabría...), y el paseo aleatorio elegía destinos
+  al otro lado de las paredes porque abrir una puerta no costaba nada. Ahora:
+  - **`NpcDoorGoal`** sustituye al de vanilla: abre solo si su camino pasa de verdad por esa puerta (uno de los dos siguientes pasos) y ya está
+    junto a ella, sin esperar a chocar; no toca una puerta ya abierta; se queda con la puerta **hasta haber salido por el otro lado** (no por tiempo);
+    si se la cierran en la cara la reabre (máx. 2 veces); y **la cierra tras de sí** solo si la abrió él, nadie está en el umbral y ningún
+    vecino va a cruzarla enseguida (espera hasta 5 s y luego le toca al otro). Una puerta que dejó abierta un jugador sigue abierta; en combate no
+    recoge; si desiste de una puerta espera 3 s antes de reintentarlo. No usa banderas de movimiento: no compite con ninguna otra IA.
+  - **`NpcStrollGoal`** sustituye al paseo aleatorio: un paseo que cruzaría una puerta ya no sale por azar cada vez, sino que el NPC **decide** entrar
+    o salir de vez en cuando (tras cada salida/entrada no elige otra hasta pasados 1 a 4 minutos, distinto para cada uno); entre medias se queda de su lado.
+    Los desplazamientos que piden otras IA (volver a su zona, huir, combatir, comerciar) no pasan por aquí y nunca se frenan.
+  - **Navegación:** cruzar una puerta cerrada cuesta un poco en el cálculo de rutas (`DOOR_PATH_COST` = 1,5), así que prefieren un camino abierto si lo hay,
+    pero siguen usando las puertas cuando hacen falta. Rutinas, hogar (28 bloques), formas y combate no cambian.
+
+### Cambiado
+- **La tirada de «¿Puedo ayudarte?» ya no se hace al pulsar el botón** (`VillagerFavors.offerRoll`): se calcula a partir del aldeano, tú, una ventana
+  de 5 minutos y su última espera. Las probabilidades son las mismas (10 % hostil … 92 % devoto, con reputación y confianza), pero así el marcador y el botón
+  siempre coinciden: un aldeano con «!» de verdad tiene un favor, y uno sin él te dirá que no. Tras un «no» o un favor hecho la semilla cambia.
+- Escaneo nuevo: cada **2 segundos** y por jugador, una consulta pequeña de aldeanos a 40 bloques; solo se envía un paquete si la lista cambió.
+- Protocolo de red subido a **9** (un paquete nuevo): cliente y servidor deben tener la misma versión.
+- `mod_version` pasa a **1.9.2**.
+
+### Limitaciones conocidas
+- Sin acceso a los repositorios de Forge no se pudo compilar ni probar en el juego: la sintaxis está comprobada con `javac`, pero hay que
+  compilar con `gradlew build` y probar en un mundo con aldeas. Si el cartel saliera espejado o muy oscuro, el ajuste está en `FavorMarkerRenderer.draw`.
+- El marcador solo aparece en aldeanos (`Villager`); los NPC lobo no piden favores. Tamaño y distancia: `SIZE` y `MAX_DISTANCE` en `FavorMarkerRenderer`.
+- Puertas: solo las de madera (las de hierro necesitan redstone). Ajustes en `NpcDoorGoal` (esperas) y `NpcStrollGoal` (`MIN_GAP`/`MAX_GAP`). Si `BlockPathTypes.WALKABLE_DOOR` diera error al compilar, basta con quitar esa línea del constructor.
 
 ## 1.9.1 · Conversaciones estables, barra de reputación y asaltos por mala fama
 
