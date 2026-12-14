@@ -50,9 +50,18 @@ public final class WolfForm {
     public static void ensureWolfSize(Entity entity) {
         Pose pose = entity.getPose();
         if (pose != Pose.STANDING && pose != Pose.CROUCHING) {
-            return;   // nadando, durmiendo, planeando...: esas cajas no dependen de la forma
+            return; // nadando, durmiendo, planeando, etc.: esas poses tienen sus propias dimensiones
         }
-        if (entity.getBbHeight() > WOLF_HEIGHT + 1.0E-3F || entity.getEyeHeight() > WOLF_EYES + 1.0E-3F) {
+
+        float expectedEyeHeight = entity instanceof Player && pose == Pose.CROUCHING
+                ? WOLF_EYES_SNEAKING
+                : WOLF_EYES;
+        boolean wrongHeight = Math.abs(entity.getBbHeight() - WOLF_HEIGHT) > 1.0E-3F;
+        boolean wrongEyeHeight = Math.abs(entity.getEyeHeight() - expectedEyeHeight) > 1.0E-3F;
+
+        // No basta con comprobar que la caja sea más alta que la del lobo: también reparamos
+        // cualquier dimensión incorrecta que haya quedado tras un cambio de pose o sincronización.
+        if (wrongHeight || wrongEyeHeight) {
             entity.refreshDimensions();
         }
     }
