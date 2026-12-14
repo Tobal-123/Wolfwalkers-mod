@@ -2,6 +2,7 @@ package com.example.wolfwalkers.util;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
@@ -39,6 +40,23 @@ public final class WolfForm {
         return entity.level().noCollision(entity, box);
     }
 
+    /**
+     * RED DE SEGURIDAD: una entidad en forma de lobo (jugador o aldeano) NUNCA debe conservar la caja humana
+     * (1,8 de alto, ojos a 1,62). Si por cualquier camino el cambio de forma no re-midió la hitbox (efecto que se
+     * añade sin refresco, paquete que llega tarde al cliente, mod que cambia la pose, carga de chunk...), los ojos
+     * quedan dentro del techo de un hueco de 1 bloque y la entidad se ahoga. Se llama cada tick, en servidor y cliente;
+     * solo hace trabajo si la medida actual no coincide con la de lobo.
+     */
+    public static void ensureWolfSize(Entity entity) {
+        Pose pose = entity.getPose();
+        if (pose != Pose.STANDING && pose != Pose.CROUCHING) {
+            return;   // nadando, durmiendo, planeando...: esas cajas no dependen de la forma
+        }
+        if (entity.getBbHeight() > WOLF_HEIGHT + 1.0E-3F || entity.getEyeHeight() > WOLF_EYES + 1.0E-3F) {
+            entity.refreshDimensions();
+        }
+    }
+
     public static boolean hasRoomForHuman(Entity entity) {
         return fits(entity, HUMAN_SIZE);
     }
@@ -74,11 +92,18 @@ public final class WolfForm {
      * mismo tick para cambiar pelaje/ojos) en los que NO se debe aplicar el veto de espacio.
      */
     public static void withoutHumanGuard(Runnable action) {
+        // Se restaura el valor ANTERIOR (no un false fijo): si dos llamadas se anidan, la interna no debe
+        // reactivar el veto mientras la externa todavía está trabajando.
+        boolean previous = GUARD_OFF.get();
         GUARD_OFF.set(Boolean.TRUE);
         try {
             action.run();
         } finally {
-            GUARD_OFF.set(Boolean.FALSE);
+            if (previous) {
+                GUARD_OFF.set(Boolean.TRUE);
+            } else {
+                GUARD_OFF.remove();   // no deja la entrada colgada en el hilo del servidor
+            }
         }
     }
 }
