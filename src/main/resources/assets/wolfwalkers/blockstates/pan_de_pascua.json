@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "bites=0": {
+      "model": "wolfwalkers:block/pan_de_pascua_whole"
+    },
+    "bites=1": {
+      "model": "wolfwalkers:block/pan_de_pascua_slice1"
+    },
+    "bites=2": {
+      "model": "wolfwalkers:block/pan_de_pascua_slice2"
+    },
+    "bites=3": {
+      "model": "wolfwalkers:block/pan_de_pascua_slice3"
+    },
+    "bites=4": {
+      "model": "wolfwalkers:block/pan_de_pascua_slice4"
+    },
+    "bites=5": {
+      "model": "wolfwalkers:block/pan_de_pascua_slice5"
+    }
+  }
+}
