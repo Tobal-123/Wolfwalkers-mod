@@ -54,6 +54,21 @@ public class WolfFormEvents {
         }
     }
 
+    /**
+     * HITBOX SAFETY: actualizamos las dimensiones al comienzo del tick, tanto en servidor como en cliente.
+     * Esto evita que el movimiento y las colisiones de ese tick se calculen con la caja humana después
+     * de aplicar el efecto de transformación.
+     */
+    @SubscribeEvent
+    public static void onPlayerTickStart(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) return;
+
+        Player player = event.player;
+        if (ModEffects.isWolf(player)) {
+            WolfForm.ensureWolfSize(player);
+        }
+    }
+
     /** Night vision + PACK bonus, refreshed once per second on the server. */
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
