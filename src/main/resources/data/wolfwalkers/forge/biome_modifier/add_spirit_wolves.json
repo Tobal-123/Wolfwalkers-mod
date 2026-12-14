@@ -1,0 +1,4 @@
+{ "type": "forge:add_spawns", "biomes": "#wolfwalkers:wolfwood_biomes",
+  "spawners": [
+    { "type": "wolfwalkers:wild_wolf", "weight": 8, "minCount": 2, "maxCount": 4 },
+    { "type": "wolfwalkers:spirit_wolf", "weight": 2, "minCount": 1, "maxCount": 2 } ] }

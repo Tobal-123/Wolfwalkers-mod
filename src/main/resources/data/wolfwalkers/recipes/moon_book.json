@@ -1,0 +1,3 @@
+{ "type": "minecraft:crafting_shapeless", "category": "misc",
+  "ingredients": [ { "item": "minecraft:bone" }, { "item": "minecraft:book" } ],
+  "result": { "item": "wolfwalkers:moon_book", "count": 1 } }

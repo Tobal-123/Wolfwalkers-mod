@@ -1,0 +1,3 @@
+{ "type": "minecraft:crafting_shapeless", "category": "misc",
+  "ingredients": [ { "item": "wolfwalkers:spirit_bloom" }, { "item": "wolfwalkers:spirit_bloom" }, { "item": "minecraft:honey_bottle" } ],
+  "result": { "item": "wolfwalkers:healing_salve", "count": 2 } }
