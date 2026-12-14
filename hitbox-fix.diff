@@ -1,0 +1,169 @@
+diff -ru '--exclude=lang' orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/entity/WolfwalkerNpc.java Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/entity/WolfwalkerNpc.java
+--- orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/entity/WolfwalkerNpc.java	2026-12-14 12:06:17.000000000 +0000
++++ Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/entity/WolfwalkerNpc.java	2026-12-14 20:15:21.801552517 +0000
+@@ -1,6 +1,7 @@
+ package com.example.wolfwalkers.entity;
+ 
+ import com.example.wolfwalkers.util.Lang;
++import com.example.wolfwalkers.util.WolfForm;
+ import com.example.wolfwalkers.client.NpcMenuScreen;
+ import com.example.wolfwalkers.registry.ModEffects;
+ import com.example.wolfwalkers.registry.ModItems;
+@@ -88,7 +89,6 @@
+             SynchedEntityData.defineId(WolfwalkerNpc.class, EntityDataSerializers.INT);
+     private static final EntityDataAccessor<Boolean> WOLF_FORM =
+             SynchedEntityData.defineId(WolfwalkerNpc.class, EntityDataSerializers.BOOLEAN);
+-    private static final EntityDimensions WOLF_DIMENSIONS = EntityDimensions.scalable(0.6F, 0.85F);
+     private static final UUID WOLF_HEALTH_ID = UUID.fromString("0c8e4f7b-3a21-4d5e-9f60-b2a1d7c3e805");
+     private static final UUID WOLF_SPEED_ID = UUID.fromString("5b3f8e1a-2c7d-4a96-b1e0-9d4c6a7f2e11");
+     private static final UUID GUARD_HEALTH_ID = UUID.fromString("7d2c9a40-81b3-4e6f-a5d7-3f0e1b8c4a92");
+@@ -189,7 +189,16 @@
+ 
+     @Override
+     public EntityDimensions getDimensions(Pose pose) {
+-        return this.isWolfForm() ? WOLF_DIMENSIONS : super.getDimensions(pose);
++        return this.isWolfForm() ? WolfForm.WOLF_SIZE : WolfForm.HUMAN_SIZE;
++    }
++
++    /**
++     * The villager's own eye height (1.62) sits above a 0.85 tall wolf box: in a one-block tunnel the eyes would be
++     * inside the ceiling and the wolf would take suffocation damage. In wolf form the eyes follow the wolf's box.
++     */
++    @Override
++    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
++        return this.isWolfForm() ? WolfForm.WOLF_EYES : super.getStandingEyeHeight(pose, dimensions);
+     }
+ 
+     private void rollPersonalities() {
+@@ -426,7 +435,8 @@
+                 this.restockPending = true;
+             }
+             boolean wantWolf = night || this.combatTicks > 0;
+-            if (wantWolf != this.isWolfForm()) {
++            // Back to a person only if the 0.6 x 1.8 box fits here; otherwise stay a wolf and try again next second.
++            if (wantWolf != this.isWolfForm() && (wantWolf || WolfForm.hasRoomForHuman(this))) {
+                 this.transform(wantWolf);
+             }
+         }
+diff -ru '--exclude=lang' orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/event/WolfFormEvents.java Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/event/WolfFormEvents.java
+--- orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/event/WolfFormEvents.java	2026-12-14 11:48:58.000000000 +0000
++++ Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/event/WolfFormEvents.java	2026-12-14 20:15:21.800711075 +0000
+@@ -20,7 +20,6 @@
+ import net.minecraft.world.phys.AABB;
+ import net.minecraft.world.phys.Vec3;
+ import net.minecraftforge.event.TickEvent;
+-import net.minecraft.world.entity.EntityDimensions;
+ import net.minecraft.world.entity.Pose;
+ import net.minecraftforge.event.entity.EntityEvent;
+ import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+@@ -28,7 +27,9 @@
+ import net.minecraftforge.event.entity.player.PlayerEvent;
+ import net.minecraft.nbt.CompoundTag;
+ import net.minecraft.server.level.ServerPlayer;
++import com.example.wolfwalkers.util.WolfForm;
+ import com.example.wolfwalkers.util.WolfLook;
++import net.minecraftforge.event.entity.living.MobEffectEvent;
+ import net.minecraftforge.event.entity.living.LivingFallEvent;
+ import net.minecraftforge.event.entity.living.LivingHurtEvent;
+ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+@@ -43,12 +44,6 @@
+     /** Wounds above this share of max health count as superficial and heal fast in wolf form. */
+     public static final float SUPERFICIAL = 0.4F;
+ 
+-    /** Wolf form is exactly as big as the wolf that is drawn: 0.6 wide and 0.85 tall, like a vanilla wolf. */
+-    private static final EntityDimensions WOLF_SIZE = EntityDimensions.scalable(0.6F, 0.85F);
+-    /** Camera height: a vanilla wolf looks out from 0.68 (80% of its height); a little lower when sneaking. */
+-    private static final float WOLF_EYES = 0.68F;
+-    private static final float WOLF_EYES_SNEAKING = 0.55F;
+-
+ 
+     /** STEALTH: mobs notice a wolf from far less away; sneaking makes you nearly invisible to them. */
+     @SubscribeEvent
+@@ -184,8 +179,8 @@
+             return; // the player is still being constructed, effects do not exist yet
+         }
+         if (!wolf) return;
+-        event.setNewSize(WOLF_SIZE);
+-        event.setNewEyeHeight(pose == Pose.CROUCHING ? WOLF_EYES_SNEAKING : WOLF_EYES);
++        event.setNewSize(WolfForm.WOLF_SIZE);
++        event.setNewEyeHeight(pose == Pose.CROUCHING ? WolfForm.WOLF_EYES_SNEAKING : WolfForm.WOLF_EYES);
+     }
+ 
+     /**
+@@ -209,12 +204,28 @@
+ 
+         Pose wanted = player.isShiftKeyDown() && !player.getAbilities().flying ? Pose.CROUCHING : Pose.STANDING;
+         if (pose == wanted) return;
+-        AABB wolfBox = WOLF_SIZE.makeBoundingBox(player.position()).deflate(1.0E-7D);
++        AABB wolfBox = WolfForm.WOLF_SIZE.makeBoundingBox(player.position()).deflate(1.0E-7D);
+         if (player.level().noCollision(player, wolfBox)) {
+             player.setPose(wanted);
+         }
+     }
+ 
++    /**
++     * HUMAN FORM NEEDS ROOM. Every way of losing the wolf-form effect (the brooch, milk, /effect clear, other mods)
++     * goes through LivingEntity#removeEffect / removeAllEffects, which fire MobEffectEvent.Remove on the server before
++     * anything changes. If the 0.6 x 1.8 human box does not fit where the player stands, the removal is cancelled, so
++     * the player stays a wolf instead of being stuck inside blocks. WolfLook#set (which removes and re-adds the effect
++     * in the same tick to change the look) runs inside WolfForm.withoutHumanGuard and is not affected.
++     */
++    @SubscribeEvent
++    public static void onWolfFormRemove(MobEffectEvent.Remove event) {
++        LivingEntity entity = event.getEntity();
++        if (entity.level().isClientSide || event.getEffect() != ModEffects.WOLF_FORM.get()) return;
++        if (WolfForm.blocksHumanForm(entity)) {
++            event.setCanceled(true);
++        }
++    }
++
+     /** PEACE SOUP: wolves will not pick you as a target while the effect lasts. */
+     @SubscribeEvent
+     public static void onChangeTarget(LivingChangeTargetEvent event) {
+diff -ru '--exclude=lang' orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/item/WolfwalkerBroochItem.java Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/item/WolfwalkerBroochItem.java
+--- orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/item/WolfwalkerBroochItem.java	2026-12-14 11:48:58.000000000 +0000
++++ Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/item/WolfwalkerBroochItem.java	2026-12-14 20:15:21.801081481 +0000
+@@ -49,7 +49,10 @@
+             player.getCooldowns().addCooldown(this, HOWL_COOLDOWN);
+         } else {
+             if (isWolf) {
+-                player.removeEffect(ModEffects.WOLF_FORM.get());
++                // The removal is vetoed (and the player told why) when there is no room for the human box.
++                if (!player.removeEffect(ModEffects.WOLF_FORM.get())) {
++                    return InteractionResultHolder.fail(stack);
++                }
+                 player.displayClientMessage(Lang.tr("message.wolfwalkers.human"), true);
+             } else {
+                 player.addEffect(new MobEffectInstance(ModEffects.WOLF_FORM.get(),
+diff -ru '--exclude=lang' orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/registry/ModEntities.java Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/registry/ModEntities.java
+--- orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/registry/ModEntities.java	2026-12-14 11:48:58.000000000 +0000
++++ Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/registry/ModEntities.java	2026-12-14 20:15:21.801920439 +0000
+@@ -29,7 +29,7 @@
+ 
+     public static final RegistryObject<EntityType<WolfwalkerNpc>> WOLFWALKER = ENTITIES.register("wolfwalker",
+             () -> EntityType.Builder.of(WolfwalkerNpc::new, MobCategory.MISC)
+-                    .sized(0.6F, 1.95F)
++                    .sized(0.6F, 1.8F)
+                     .clientTrackingRange(8)
+                     .build(new ResourceLocation(WolfwalkersMod.MODID, "wolfwalker").toString()));
+ }
+Only in Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/util: WolfForm.java
+diff -ru '--exclude=lang' orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/util/WolfLook.java Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/util/WolfLook.java
+--- orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/util/WolfLook.java	2026-12-14 11:48:58.000000000 +0000
++++ Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/util/WolfLook.java	2026-12-14 20:15:21.801304607 +0000
+@@ -56,9 +56,11 @@
+         data.putInt(COAT_KEY, clampCoat(coat));
+         data.putInt(EYES_KEY, clampEyes(eyes));
+         if (ModEffects.isWolf(player)) {
+-            player.removeEffect(ModEffects.WOLF_FORM.get());
+-            player.addEffect(new MobEffectInstance(ModEffects.WOLF_FORM.get(),
+-                    MobEffectInstance.INFINITE_DURATION, amplifier(player), false, false, true));
++            WolfForm.withoutHumanGuard(() -> {
++                player.removeEffect(ModEffects.WOLF_FORM.get());
++                player.addEffect(new MobEffectInstance(ModEffects.WOLF_FORM.get(),
++                        MobEffectInstance.INFINITE_DURATION, amplifier(player), false, false, true));
++            });
+         }
+         sync(player);
+     }
+Only in orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers: wolfwalkers
