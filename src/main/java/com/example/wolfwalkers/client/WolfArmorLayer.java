@@ -2,8 +2,12 @@ package com.example.wolfwalkers.client;
 
 import com.example.wolfwalkers.item.WolfArmorItem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.WolfModel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -49,7 +53,9 @@ public class WolfArmorLayer extends RenderLayer<Wolf, WolfModel<Wolf>> {
         poseStack.translate(0.0D, FEET, 0.0D);
         poseStack.scale(GROW, GROW, GROW);
         poseStack.translate(0.0D, -FEET, 0.0D);
-        renderColoredCutoutModel(this.getParentModel(), armor.tier().texture(), poseStack, buffer, light, wolf, r, g, b);
+        // the same foil buffer vanilla armor uses, so enchanted wolf armor glows on the wolf too
+        VertexConsumer base = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.entityCutoutNoCull(armor.tier().texture()), false, stack.hasFoil());
+        this.getParentModel().renderToBuffer(poseStack, base, light, LivingEntityRenderer.getOverlayCoords(wolf, 0.0F), r, g, b, 1.0F);
         if (armor.tier().dyeable()) {
             renderColoredCutoutModel(this.getParentModel(), armor.tier().overlay(), poseStack, buffer, light, wolf, 1.0F, 1.0F, 1.0F);
         }

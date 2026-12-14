@@ -40,14 +40,13 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.LookAtTradingPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
-import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
@@ -79,6 +78,8 @@ import java.util.UUID;
  * Behaviour:
  *  - Threatened (a monster close by, or hurt by anybody) it shifts into a wolf to fight, whatever the hour, and
  *    goes back to being a person some seconds after the danger has passed. Hurt one and the whole village answers.
+ *  - Doors: it opens one only when its path needs it, closes it behind itself when nobody else is about to use it, and
+ *    only goes in or out of a house now and then, by its own choice (see NpcDoorGoal and NpcStrollGoal).
  *  - The Shaman heals the wounded around him; the Baker bakes; the Guard fights in both forms with twice the health,
  *    twice the damage and heavy armor (see applyRoleStats), and wears wolf armor that shows when it turns wolf.
  */
@@ -97,6 +98,8 @@ public class WolfwalkerNpc extends AbstractVillager {
     private static final UUID GUARD_KNOCKBACK_ID = UUID.fromString("f1d84b36-27a9-4c05-83be-5c0e9a7d1f62");
     /** Health a wolf form adds. */
     private static final double WOLF_HEALTH_BONUS = 10.0D;
+    /** Extra path cost of going through a shut door (see the constructor and NpcDoorGoal). */
+    private static final float DOOR_PATH_COST = 1.5F;
 
     @Nullable
     private BlockPos home;
@@ -114,6 +117,8 @@ public class WolfwalkerNpc extends AbstractVillager {
         if (this.getNavigation() instanceof GroundPathNavigation navigation) {
             navigation.setCanOpenDoors(true);
         }
+        // a shut door costs a little to walk through (an open way round is preferred), but it is never forbidden
+        this.setPathfindingMalus(BlockPathTypes.WALKABLE_DOOR, DOOR_PATH_COST);
         this.setPersistenceRequired();
     }
 
@@ -141,9 +146,9 @@ public class WolfwalkerNpc extends AbstractVillager {
         });
         this.goalSelector.addGoal(1, new LookAtTradingPlayerGoal(this));
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.3D, true));
-        this.goalSelector.addGoal(4, new OpenDoorGoal(this, true));
+        this.goalSelector.addGoal(4, new NpcDoorGoal(this));
         this.goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 0.45D));
-        this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.4D));
+        this.goalSelector.addGoal(8, new NpcStrollGoal(this, 0.4D));
         this.goalSelector.addGoal(9, new InteractGoal(this, Player.class, 3.0F, 1.0F));
         this.goalSelector.addGoal(10, new LookAtPlayerGoal(this, Mob.class, 8.0F));
         this.goalSelector.addGoal(11, new RandomLookAroundGoal(this));

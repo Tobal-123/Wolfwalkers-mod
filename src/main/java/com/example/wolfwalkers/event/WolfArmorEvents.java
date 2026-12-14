@@ -15,7 +15,13 @@ import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShearsItem;
+
+import java.util.List;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.player.PlayerXpEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -73,5 +79,31 @@ public class WolfArmorEvents {
         if (!(stack.getItem() instanceof WolfArmorItem) || event.getSource().is(DamageTypeTags.BYPASSES_ARMOR)) return;
         int wear = Math.max(1, (int) (event.getAmount() / 4.0F));
         stack.hurtAndBreak(wear, entity, e -> e.broadcastBreakEvent(EquipmentSlot.CHEST));
+    }
+
+    /**
+     * Mending. Vanilla only repairs what the player wears, and a wolf never touches an orb, so the player's experience mends the
+     * wolves: when an orb is picked up and the player has no worn item that needs mending (vanilla takes care of those first), one
+     * tamed wolf of theirs within 16 blocks that wears damaged Mending armor gets it repaired, 1 point of durability per point of
+     * experience (vanilla gives 2 to the player's own gear). The experience itself still goes to the player.
+     */
+    @SubscribeEvent
+    public static void onXpPickup(PlayerXpEvent.PickupXp event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide) return;
+        if (EnchantmentHelper.getRandomItemWith(Enchantments.MENDING, player, ItemStack::isDamaged) != null) return;   // null = nothing to mend
+        ExperienceOrb orb = event.getOrb();
+        List<Wolf> wolves = player.level().getEntitiesOfClass(Wolf.class, player.getBoundingBox().inflate(16.0D),
+                w -> w.isAlive() && w.isTame() && w.isOwnedBy(player) && needsMending(w.getItemBySlot(EquipmentSlot.CHEST)));
+        if (wolves.isEmpty()) return;
+        Wolf wolf = wolves.get(player.getRandom().nextInt(wolves.size()));
+        ItemStack stack = wolf.getItemBySlot(EquipmentSlot.CHEST);
+        int repaired = Math.min(orb.getValue(), stack.getDamageValue());
+        stack.setDamageValue(stack.getDamageValue() - repaired);
+    }
+
+    private static boolean needsMending(ItemStack stack) {
+        return stack.getItem() instanceof WolfArmorItem && stack.isDamaged()
+                && EnchantmentHelper.getTagEnchantmentLevel(Enchantments.MENDING, stack) > 0;
     }
 }

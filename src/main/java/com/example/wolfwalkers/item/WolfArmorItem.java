@@ -11,6 +11,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentCategory;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -62,9 +64,23 @@ public class WolfArmorItem extends Item {
         return repair.is(this.tier.repairItem());
     }
 
+    /** Enchantability of the tier. It has to be above 0 for the enchanting table to accept the armor. */
     @Override
     public int getEnchantmentValue() {
-        return 0;
+        return this.tier.enchantability();
+    }
+
+    /**
+     * Wolf armor is not an ArmorItem, so vanilla's enchantment categories would reject it. Forge asks the item itself (enchanting
+     * table, anvil with books, ...), so here it accepts what a chestplate takes: protection (all four kinds), thorns, unbreaking,
+     * mending and the curse of vanishing. Helmet, boots and leggings enchantments (respiration, feather falling, ...) are left out,
+     * and the vanilla incompatibilities (protections among themselves) still apply because they live in the enchantment.
+     */
+    @Override
+    public boolean canApplyAtEnchantingTable(ItemStack stack, Enchantment enchantment) {
+        EnchantmentCategory category = enchantment.category;
+        return category == EnchantmentCategory.ARMOR || category == EnchantmentCategory.ARMOR_CHEST
+                || category == EnchantmentCategory.BREAKABLE || category == EnchantmentCategory.VANISHABLE;
     }
 
     @Override
