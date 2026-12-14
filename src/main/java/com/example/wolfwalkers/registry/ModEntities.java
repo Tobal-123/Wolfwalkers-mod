@@ -29,7 +29,7 @@ public class ModEntities {
 
     public static final RegistryObject<EntityType<WolfwalkerNpc>> WOLFWALKER = ENTITIES.register("wolfwalker",
             () -> EntityType.Builder.of(WolfwalkerNpc::new, MobCategory.MISC)
-                    .sized(0.6F, 1.95F)
+                    .sized(0.6F, 1.8F)
                     .clientTrackingRange(8)
                     .build(new ResourceLocation(WolfwalkersMod.MODID, "wolfwalker").toString()));
 }

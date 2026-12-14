@@ -56,9 +56,11 @@ public final class WolfLook {
         data.putInt(COAT_KEY, clampCoat(coat));
         data.putInt(EYES_KEY, clampEyes(eyes));
         if (ModEffects.isWolf(player)) {
-            player.removeEffect(ModEffects.WOLF_FORM.get());
-            player.addEffect(new MobEffectInstance(ModEffects.WOLF_FORM.get(),
-                    MobEffectInstance.INFINITE_DURATION, amplifier(player), false, false, true));
+            WolfForm.withoutHumanGuard(() -> {
+                player.removeEffect(ModEffects.WOLF_FORM.get());
+                player.addEffect(new MobEffectInstance(ModEffects.WOLF_FORM.get(),
+                        MobEffectInstance.INFINITE_DURATION, amplifier(player), false, false, true));
+            });
         }
         sync(player);
     }
