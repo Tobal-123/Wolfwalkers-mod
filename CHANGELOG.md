@@ -17,25 +17,12 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
   paquete perdido (la pantalla avisa cada 10 s mientras sigue abierta).
 
 ### Nuevo
-- **Barra lateral de reputación** (`client/ReputationHud`, `village/ReputationEvents`, paquete `ReputationPacket`): en el borde derecho de la
-  pantalla, mientras estás en una aldea, una barra vertical con el centro neutro: **verde hacia arriba** (aceptación) y **roja hacia abajo**
-  (desconfianza y hostilidad). Se desliza suavemente al cambiar, brilla cuando llega al extremo, muestra el rango (Rechazado… Querido) y se
-  desvanece al salir de la aldea. El servidor la actualiza una vez por segundo.
-- **Reputación negativa al máximo** (≤ -90, barra roja llena): efecto **«Mal de Ojo»** (`effect/EvilEyeEffect`: -2 de suerte y -10 % de velocidad,
-  dura mientras sigas en la aldea y 12 s más), los aldeanos niegan con la cabeza y se enfurecen, **se niegan a comerciar** (hablar para
-  enmendarte sigue siendo posible), los **gólems de la aldea** (no los que construiste) te atacan y piden muchos menos favores. **Recuperar la
-  confianza cuesta el doble**: lo que ganas cuenta la mitad y el perdón diario pasa de 1 punto/día a 1 cada 2 días.
-- **Reputación positiva al máximo** (≥ 90, barra verde llena): los vecinos te hacen **descuento** (rumor positivo, como el Héroe de la aldea pero
-  más suave), cada aldeano con comercio te ofrece una **oferta especial** exclusiva (2 usos; si dejas de ser «Querido» desaparece), algunos
-  aldeanos te hacen **regalos de agradecimiento** según su oficio (máx. uno cada 5 min por jugador y cada 2 días por aldeano; los hostiles no
-  regalan) y te piden **favores** con +15 % de probabilidad.
-- **Asaltos automáticos por mala fama** (`WolfwalkerRaid`): quien tiene reputación «Rechazado» (≤ -41) en alguna aldea atrae a los aldeanos
-  enojados hasta las aldeas salvajes. Condiciones: peor reputación ≤ -41, al menos 3 caminantes lobo cerca, 15 min desde el último asalto
-  (30 min en los asaltos normales) y una tirada del 15 % (en -41) al 60 % (en -100). Llegan 1-2 asaltantes más. **Nunca hay dos asaltos
-  a la vez** en un radio de 200 bloques (se comprueba al iniciar cualquiera, también con `/wolfraid start`). Ganar un asalto provocado por
-  tu mala fama protege a los lobos pero **no da recompensa**.
-- **Libro de la Luna: 33 páginas.** 3 nuevas (la barra, los extremos y los asaltos por mala fama) con ilustraciones nuevas (`generate_book_village.py`).
-- Idiomas: `lang_reputation.py` (16 claves, es + en; copia a las variantes de español). Icono `mob_effect/evil_eye.png`.
+- **Lista de encargos con tecla y «Retirarse»** (`client/QuestLogScreen`, `client/ClientKeys.QUESTS`, `village/VillagerFavors`, paquetes nuevos
+  `QuestListRequestPacket`, `QuestListPacket` y `QuestAbandonPacket`): una tecla nueva, **ñ por defecto** (reasignable en Controles →
+  «Ver mis encargos»), abre desde cualquier lugar la lista de lo que has aceptado y aún no entregaste (traer objetos con lo que llevas,
+  cazar con el progreso, mensajes con su destino), quién lo pidió, cerca de qué coordenadas y cuánto tiempo queda. Cada encargo tiene un
+  botón **Retirarse** (pide confirmación con un segundo clic: «¿Seguro?»). Abandonar cuesta -2 de reputación en esa aldea (igual que
+  dejarlo expirar) y el aldeano tarda en volver a pedirte algo. La misma tecla cierra la pantalla. El protocolo de red pasa a la versión 8.
 
 ### Cambiado
 - Protocolo de red subido a **7** (dos paquetes nuevos): cliente y servidor deben tener la misma versión.
