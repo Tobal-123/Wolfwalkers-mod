@@ -99,13 +99,14 @@ public final class VillagerFavors {
     private static final int MAX_TASKS = 4;
     private static final long TASK_TIME = 48000L;                 // two days
     private static final long TASK_GRACE = 24000L;                // an expired errand is dropped for good a day later
-    private static final double HUNT_RADIUS = 96.0D;
+    // monsters do not spawn in the village itself: they count anywhere within this many blocks of the villager that asked
+    private static final double HUNT_RADIUS = 160.0D;
     private static final long OFFENCE_GAP = 100L;                 // one standing penalty per victim per five seconds
     /** The dice of "will it ask me for something?" are thrown once per window (five minutes), see {@link #offerRoll}. */
     private static final long OFFER_WINDOW = 6000L;
 
     /** What {@link #marker} says about a villager: nothing, "has a favour to ask you" (!), "you can hand in its errand" (?). */
-    public static final int MARK_NONE = 0, MARK_OFFER = 1, MARK_READY = 2;
+    public static final int MARK_NONE = 0, MARK_OFFER = 1, MARK_READY = 2, MARK_MESSAGE = 3;
 
     /** By opinion -2..+2. */
     private static final float[] BASE_CHANCE = {0.10F, 0.35F, 0.60F, 0.80F, 0.92F};
@@ -225,7 +226,7 @@ public final class VillagerFavors {
         for (int i = 0; i < list.size(); i++) {
             CompoundTag task = list.getCompound(i);
             if (!task.hasUUID("V")) continue;
-            out.add(new Quest(task.getUUID("V"), questTitle(player, task), questDetail(task, now)));
+            out.add(new Quest(task.getUUID("V"), questTitle(player, task), questDetail(player, task, now)));
         }
         return out;
     }
@@ -243,20 +244,63 @@ public final class VillagerFavors {
                         Math.min(task.getInt("P"), task.getInt("N")), task.getInt("N"));
             }
             default -> {
-                return task.getBoolean("Done")
-                        ? Lang.tr("quest.wolfwalkers.message.done", jobName(task))
-                        : Lang.tr("quest.wolfwalkers.message", jobName(task), direction(task), task.getInt("DIST"));
+                if (task.getBoolean("Done")) return Lang.tr("quest.wolfwalkers.message.done", jobName(task));
+                BlockPos target = messageTarget(player, task);
+                if (target == null || !sameDimension(player, task)) {
+                    return Lang.tr("quest.wolfwalkers.message", jobName(task), direction(task), task.getInt("DIST"));
+                }
+                return Lang.tr("quest.wolfwalkers.message.where", jobName(task), distanceOf(player, target),
+                        compassOf(player, target), target.getX(), target.getY(), target.getZ());
             }
         }
     }
 
-    private static Component questDetail(CompoundTag task, long now) {
+    private static Component questDetail(ServerPlayer player, CompoundTag task, long now) {
         String job = task.contains("VJ") ? task.getString("VJ") : "none";
+        Component jobName = Component.translatable("entity.minecraft.villager." + job);
         long left = task.getLong("E") - now;
         Component time = left <= 0L ? Lang.tr("quest.wolfwalkers.expired")
                 : Lang.tr("quest.wolfwalkers.time", Math.max(1L, left / 1200L));
-        return Lang.tr("quest.wolfwalkers.detail", Component.translatable("entity.minecraft.villager." + job),
-                task.getInt("AX"), task.getInt("AZ"), time);
+        if (!sameDimension(player, task)) {
+            return Lang.tr("quest.wolfwalkers.detail.otherdim", jobName, task.getString("D"), time);
+        }
+        BlockPos giver = giverPos(player, task);
+        return Lang.tr("quest.wolfwalkers.detail.where", jobName, distanceOf(player, giver), compassOf(player, giver),
+                giver.getX(), giver.getY(), giver.getZ(), time);
+    }
+
+    private static boolean sameDimension(ServerPlayer player, CompoundTag task) {
+        return !task.contains("D") || task.getString("D").equals(player.level().dimension().location().toString());
+    }
+
+    /** Where the villager that gave the errand is: its live position if it is loaded, else where it was when it asked. */
+    private static BlockPos giverPos(ServerPlayer player, CompoundTag task) {
+        if (task.hasUUID("V") && player.serverLevel().getEntity(task.getUUID("V")) instanceof Villager live && live.isAlive()) {
+            return live.blockPosition();
+        }
+        return new BlockPos(task.getInt("AX"), task.getInt("AY"), task.getInt("AZ"));
+    }
+
+    /** Where the neighbour of a message errand is (live if loaded, else where it was), or null for errands made before 1.10.1. */
+    @Nullable
+    private static BlockPos messageTarget(ServerPlayer player, CompoundTag task) {
+        if (task.hasUUID("X") && player.serverLevel().getEntity(task.getUUID("X")) instanceof Villager live && live.isAlive()) {
+            return live.blockPosition();
+        }
+        return task.contains("TX") ? new BlockPos(task.getInt("TX"), task.getInt("TY"), task.getInt("TZ")) : null;
+    }
+
+    private static int distanceOf(ServerPlayer player, BlockPos pos) {
+        double dx = pos.getX() - player.getX(), dz = pos.getZ() - player.getZ();
+        return (int) Math.round(Math.sqrt(dx * dx + dz * dz));
+    }
+
+    /** "north", "southeast"... from the player to a place (same words as the totem and the staff). */
+    private static Component compassOf(ServerPlayer player, BlockPos pos) {
+        String[] dirs = {"e", "se", "s", "sw", "w", "nw", "n", "ne"};
+        double dx = pos.getX() - player.getX(), dz = pos.getZ() - player.getZ();
+        int idx = Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dz, dx)) / 45.0D), 8);
+        return Lang.tr("direction.wolfwalkers." + dirs[idx]);
     }
 
     /**
@@ -278,6 +322,7 @@ public final class VillagerFavors {
                 setNext(villager, now + DECLINED_COOLDOWN[VillagerOpinions.opinionOf(villager) - VillagerOpinions.MIN]);
             }
             player.displayClientMessage(Lang.tr("favor.wolfwalkers.abandoned", "-2"), true);
+            FavorMarkers.refresh(player);
             return true;
         }
         return false;
@@ -396,7 +441,9 @@ public final class VillagerFavors {
         if (wolf && opinion <= VillagerOpinions.MIN) return MARK_NONE;           // it will not even open the conversation
         prune(player, now);
         CompoundTag task = findTask(player, villager);
-        if (task != null) return readyToHandIn(player, task, now) ? MARK_READY : MARK_NONE;
+        if (task != null && readyToHandIn(player, task, now)) return MARK_READY;          // "!": hand it in
+        if (pendingMessageFrom(player, villager) != null) return MARK_MESSAGE;           // envelope: a message for this villager
+        if (task != null) return MARK_NONE;
         if (now < villager.getPersistentData().getLong(NEXT_ASK) || tasks(player).size() >= MAX_TASKS) return MARK_NONE;
         int standing = standing(level, player, villager);
         if (VillageStanding.tier(standing) == 0 && opinion <= 0) return MARK_NONE;
@@ -459,11 +506,16 @@ public final class VillagerFavors {
     private static CompoundTag huntTask(ServerLevel level, Villager villager, RandomSource random, long now) {
         EntityType<?> prey;
         int count, value = 2;
-        switch (random.nextInt(4)) {
+        switch (random.nextInt(9)) {
             case 0 -> { prey = EntityType.ZOMBIE; count = 3 + random.nextInt(3); }
             case 1 -> { prey = EntityType.SKELETON; count = 2 + random.nextInt(3); }
             case 2 -> { prey = EntityType.SPIDER; count = 2 + random.nextInt(3); }
-            default -> { prey = EntityType.CREEPER; count = 1 + random.nextInt(3); value = 3; }
+            case 3 -> { prey = EntityType.CREEPER; count = 1 + random.nextInt(3); value = 3; }
+            case 4 -> { prey = EntityType.DROWNED; count = 2 + random.nextInt(3); }
+            case 5 -> { prey = EntityType.HUSK; count = 2 + random.nextInt(3); }
+            case 6 -> { prey = EntityType.STRAY; count = 2 + random.nextInt(2); }
+            case 7 -> { prey = EntityType.CAVE_SPIDER; count = 2 + random.nextInt(3); }
+            default -> { prey = EntityType.WITCH; count = 1 + random.nextInt(2); value = 3; }
         }
         CompoundTag task = baseTask(level, villager, HUNT, value, now);
         task.putString("I", EntityType.getKey(prey).toString());
@@ -483,6 +535,9 @@ public final class VillagerFavors {
         double dx = target.getX() - villager.getX(), dz = target.getZ() - villager.getZ();
         CompoundTag task = baseTask(level, villager, MESSAGE, 2, now);
         task.putUUID("X", target.getUUID());
+        task.putInt("TX", target.getBlockX());       // where the neighbour was (for the errand list; it may wander off)
+        task.putInt("TY", target.getBlockY());
+        task.putInt("TZ", target.getBlockZ());
         task.putString("J", VillagerTalk.jobOf(target));
         task.putString("DIR", Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "east" : "west") : (dz > 0 ? "south" : "north"));
         task.putInt("DIST", (int) Math.max(10L, Math.round(Math.sqrt(dx * dx + dz * dz) / 5.0D) * 5L));
@@ -670,6 +725,24 @@ public final class VillagerFavors {
         return moved > 0;
     }
 
+    /**
+     * The job of the villager that sent a message the player still has to deliver to THIS villager (a message errand,
+     * not delivered, not expired), or null. The target shows an envelope over its head and a "Message from ..." button.
+     */
+    @Nullable
+    public static String pendingMessageFrom(ServerPlayer player, Villager villager) {
+        ListTag list = tasks(player);
+        long now = player.serverLevel().getGameTime();
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag task = list.getCompound(i);
+            if (task.getInt("K") == MESSAGE && !task.getBoolean("Done") && task.hasUUID("X")
+                    && task.getUUID("X").equals(villager.getUUID()) && now <= task.getLong("E")) {
+                return task.contains("VJ") ? task.getString("VJ") : "none";
+            }
+        }
+        return null;
+    }
+
     // ---------------------------------------------------------------- the message arrives
     /**
      * The player starts talking to a villager. If it is the neighbour of a message errand, the message is delivered: it
@@ -684,6 +757,7 @@ public final class VillagerFavors {
             if (task.getInt("K") != MESSAGE || task.getBoolean("Done") || !task.hasUUID("X")
                     || !task.getUUID("X").equals(villager.getUUID()) || now > task.getLong("E")) continue;
             task.putBoolean("Done", true);
+            FavorMarkers.refresh(player);                 // the giver shows its "!" at once
             ServerLevel level = player.serverLevel();
             VillageStanding.change(level, player.getUUID(), villager.blockPosition(), 2);
             villager.getGossips().add(player.getUUID(), GossipType.MINOR_POSITIVE, 8);
@@ -717,6 +791,7 @@ public final class VillagerFavors {
             player.displayClientMessage(done >= task.getInt("N")
                     ? Lang.tr("favor.wolfwalkers.hunt_done")
                     : Lang.tr("favor.wolfwalkers.progress", done, task.getInt("N"), preyName(task)), true);
+            if (done >= task.getInt("N")) FavorMarkers.refresh(player);       // the "!" shows up at once
         }
     }
 

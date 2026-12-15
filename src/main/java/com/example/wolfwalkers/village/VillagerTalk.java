@@ -47,7 +47,7 @@ import java.util.Set;
  */
 @Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID)
 public final class VillagerTalk {
-    public static final int DAY = 0, NEWS = 1, WORK = 2, WEATHER = 3, WOLVES = 4, TRADE = 5, FAVOR = 6;
+    public static final int DAY = 0, NEWS = 1, WORK = 2, WEATHER = 3, WOLVES = 4, TRADE = 5, FAVOR = 6, MESSAGE = 7;
 
     // how many lines exist per key group (see lang_villagelife.py: keep both in step)
     private static final int HELLO_LINES = 4, DAY_LINES = 3, WEATHER_LINES = 2, NEWS_LINES = 8, NEWS_SPECIAL_LINES = 2,
@@ -83,15 +83,12 @@ public final class VillagerTalk {
         ServerLevel level = player.serverLevel();
         VillagerHold.hold(player, villager);          // it stays put (and faces the player) until the screen closes
         VillageMood.Mood mood = VillageMood.around(level, villager.position());
-        // a message errand for this villager is delivered the moment you start talking to it
-        VillagerFavors.Reply met = villager.isBaby() ? null : VillagerFavors.onMeet(player, villager);
+        // a message errand for this villager is NOT delivered by merely talking any more: the screen shows its own
+        // "Message from ..." button (see MESSAGE below), so the player decides when to hand it over
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
                 new OpenVillagerTalkPacket(villager.getId(), mood.voters(), mood.lovePct(),
-                        VillagerFavors.standing(level, player, villager), VillagerFavors.hasTask(player, villager)));
-        if (met != null) {
-            reply(player, villager, met.line(), met.sound());
-            return;
-        }
+                        VillagerFavors.standing(level, player, villager), VillagerFavors.hasTask(player, villager),
+                        messageFrom(player, villager)));
         Component hello = villager.isBaby()
                 ? KidTalk.hello(villager)
                 : Lang.tr("talk.wolfwalkers.hello." + villager.getRandom().nextInt(HELLO_LINES));
@@ -118,6 +115,14 @@ public final class VillagerTalk {
                     ? new VillagerFavors.Reply(KidTalk.favor(villager), SoundEvents.VILLAGER_AMBIENT)
                     : VillagerFavors.handle(player, villager);
             reply(player, villager, answer.line(), answer.sound());
+            FavorMarkers.refresh(player);               // an errand was given, handed in or reminded: update the "?" / "!"
+            return;
+        }
+        if (topic == MESSAGE) {
+            // the message another villager sent with the player: delivered now, and the sender shows its "!"
+            VillagerFavors.Reply delivered = villager.isBaby() ? null : VillagerFavors.onMeet(player, villager);
+            if (delivered != null) reply(player, villager, delivered.line(), delivered.sound());
+            FavorMarkers.refresh(player);
             return;
         }
         Component line;
@@ -141,11 +146,18 @@ public final class VillagerTalk {
         warmUp(level, player, villager);
     }
 
+    /** The job of whoever sent the player with a message for this villager, or "" when there is none. */
+    private static String messageFrom(ServerPlayer player, Villager villager) {
+        if (villager.isBaby()) return "";
+        String from = VillagerFavors.pendingMessageFrom(player, villager);
+        return from == null ? "" : from;
+    }
+
     /** Sends the answer, and with it the player's current standing here and whether they carry an errand from this villager. */
     private static void reply(ServerPlayer player, Villager villager, Component line, SoundEvent sound) {
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
                 new VillagerReplyPacket(villager.getId(), line, VillagerFavors.standing(player.serverLevel(), player, villager),
-                        VillagerFavors.hasTask(player, villager)));
+                        VillagerFavors.hasTask(player, villager), messageFrom(player, villager)));
         villager.playSound(sound, 1.0F, 1.0F);
     }
 
