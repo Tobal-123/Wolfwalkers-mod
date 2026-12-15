@@ -10,8 +10,8 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
 
 ### Nuevo: Easter eggs por nombre (solo cambian cómo se DIBUJA el animal, `client/EasterEggs`)
 - **Gato llamado "Argos"** (etiqueta de nombre): usa la skin de Argos y su nombre se ve en **dorado** (`RenderNameTagEvent`).
-- **Lobo llamado "Link" en un bosque oscuro**: skin del lobo de ojos azules (Twilight Princess). Si sale del bosque oscuro vuelve a su pelaje normal.
-- **Lobo llamado "Loona" en el Nether**: skin de Loona (Helluva Boss). Si sale del Nether vuelve a su pelaje normal.
+- **Lobo llamado "Link"**: skin del lobo de ojos azules (Twilight Princess), en cualquier bioma y dimensión.
+- **Lobo llamado "Loona"**: skin de Loona (Helluva Boss), en cualquier bioma y dimensión.
 - Se ignoran mayúsculas y espacios en el nombre. Valen todos los lobos: vanilla, Lobo salvaje y Lobo Espíritu. Los ojos brillantes personalizados no se dibujan encima.
 - Texturas en `textures/entity/easter/` (`argos_cat`, `link_wolf`, `loona_wolf`, 64x32). Los renderers del lobo y el gato vanilla se sustituyen por
   `EasterWolfRenderer` y `EasterCatRenderer`, idénticos a los de vanilla salvo por la textura.
