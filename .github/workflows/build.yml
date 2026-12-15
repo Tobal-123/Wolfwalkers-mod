@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,26 +19,24 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.1.1
-          cache-disabled: true
 
       - name: Build mod
-        run: gradle clean build --no-daemon --stacktrace
+        run: ./gradlew clean build --no-daemon --stacktrace
 
       - name: Inspect generated JAR
         run: |
           echo "Generated files:"
           ls -lah build/libs/
+
           echo "Checking JAR contents:"
           for f in build/libs/*.jar; do
             if [ -f "$f" ]; then
               echo "Checking $f"
-              jar tf "$f" | head -40
+              jar tf "$f" | sed -n '1,40p'
             fi
           done
 
