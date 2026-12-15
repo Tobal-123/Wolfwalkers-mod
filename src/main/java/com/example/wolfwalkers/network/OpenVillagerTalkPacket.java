@@ -19,13 +19,16 @@ public class OpenVillagerTalkPacket {
     public final int lovePct;
     public final int standing;
     public final boolean favorActive;
+    /** Job of the villager that sent a message the player carries for this one ("" = none). */
+    public final String messageFrom;
 
-    public OpenVillagerTalkPacket(int entityId, int voters, int lovePct, int standing, boolean favorActive) {
+    public OpenVillagerTalkPacket(int entityId, int voters, int lovePct, int standing, boolean favorActive, String messageFrom) {
         this.entityId = entityId;
         this.voters = voters;
         this.lovePct = lovePct;
         this.standing = standing;
         this.favorActive = favorActive;
+        this.messageFrom = messageFrom;
     }
 
     public static void encode(OpenVillagerTalkPacket msg, FriendlyByteBuf buf) {
@@ -34,10 +37,11 @@ public class OpenVillagerTalkPacket {
         buf.writeByte(msg.lovePct);
         buf.writeByte(msg.standing);
         buf.writeBoolean(msg.favorActive);
+        buf.writeUtf(msg.messageFrom);
     }
 
     public static OpenVillagerTalkPacket decode(FriendlyByteBuf buf) {
-        return new OpenVillagerTalkPacket(buf.readVarInt(), buf.readVarInt(), buf.readByte(), buf.readByte(), buf.readBoolean());
+        return new OpenVillagerTalkPacket(buf.readVarInt(), buf.readVarInt(), buf.readByte(), buf.readByte(), buf.readBoolean(), buf.readUtf());
     }
 
     public static void handle(OpenVillagerTalkPacket msg, Supplier<NetworkEvent.Context> ctx) {

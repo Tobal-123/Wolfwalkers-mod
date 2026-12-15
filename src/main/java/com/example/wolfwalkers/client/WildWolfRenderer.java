@@ -16,6 +16,8 @@ public class WildWolfRenderer extends WolfRenderer {
 
     @Override
     public ResourceLocation getTextureLocation(Wolf wolf) {
+        ResourceLocation egg = EasterEggs.wolfSkin(wolf);
+        if (egg != null) return egg;
         if (wolf instanceof WildWolf wild) {
             return WolfCoat.byId(wild.getCoat()).texture();
         }

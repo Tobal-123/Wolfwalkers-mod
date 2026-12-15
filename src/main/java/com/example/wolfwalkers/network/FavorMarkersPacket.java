@@ -12,7 +12,7 @@ import java.util.function.Supplier;
 
 /**
  * Server -> client: the villagers near the player that carry a marker over their head (see village/FavorMarkers): for
- * each one its entity id and the marker (1 = has a favour to ask, 2 = an errand can be handed in). It always holds the
+ * each one its entity id and the marker (1 = "?" has a favour to ask, 2 = "!" an errand can be handed in, 3 = envelope: a message to deliver here). It always holds the
  * whole current list, so a villager that is missing from it has no marker any more (an empty list clears them all).
  */
 public class FavorMarkersPacket {

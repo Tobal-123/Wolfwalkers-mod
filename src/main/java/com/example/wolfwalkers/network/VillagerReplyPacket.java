@@ -18,12 +18,14 @@ public class VillagerReplyPacket {
     public final Component line;
     public final int standing;
     public final boolean favorActive;
+    public final String messageFrom;
 
-    public VillagerReplyPacket(int entityId, Component line, int standing, boolean favorActive) {
+    public VillagerReplyPacket(int entityId, Component line, int standing, boolean favorActive, String messageFrom) {
         this.entityId = entityId;
         this.line = line;
         this.standing = standing;
         this.favorActive = favorActive;
+        this.messageFrom = messageFrom;
     }
 
     public static void encode(VillagerReplyPacket msg, FriendlyByteBuf buf) {
@@ -31,10 +33,11 @@ public class VillagerReplyPacket {
         buf.writeComponent(msg.line);
         buf.writeByte(msg.standing);
         buf.writeBoolean(msg.favorActive);
+        buf.writeUtf(msg.messageFrom);
     }
 
     public static VillagerReplyPacket decode(FriendlyByteBuf buf) {
-        return new VillagerReplyPacket(buf.readVarInt(), buf.readComponent(), buf.readByte(), buf.readBoolean());
+        return new VillagerReplyPacket(buf.readVarInt(), buf.readComponent(), buf.readByte(), buf.readBoolean(), buf.readUtf());
     }
 
     public static void handle(VillagerReplyPacket msg, Supplier<NetworkEvent.Context> ctx) {

@@ -17,6 +17,7 @@ public class SpiritWolfRenderer extends WolfRenderer {
 
     @Override
     public ResourceLocation getTextureLocation(Wolf wolf) {
-        return TEXTURE;
+        ResourceLocation egg = EasterEggs.wolfSkin(wolf);
+        return egg != null ? egg : TEXTURE;
     }
 }

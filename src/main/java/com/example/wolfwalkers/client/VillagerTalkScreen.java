@@ -8,6 +8,7 @@ import com.example.wolfwalkers.network.VillagerTalkPacket;
 import com.example.wolfwalkers.village.VillageMood;
 import com.example.wolfwalkers.village.VillageStanding;
 import com.example.wolfwalkers.village.VillagerTalk;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -26,7 +27,7 @@ import java.util.List;
  */
 public class VillagerTalkScreen extends Screen {
     private static final int W = 280;
-    private static final int H = 250;
+    private static final int H = 274;
     private static final int PAD = 12;
     private static final int SPEECH_LINES = 5;
 
@@ -36,11 +37,16 @@ public class VillagerTalkScreen extends Screen {
     private int standing;
     private boolean favorActive;
     private Button favorButton;
+    private Button messageButton;
+    private Button leaveButton;
+    /** Job of the villager that sent a message for this one ("" = none): shows the "Message from ..." button. */
+    private String messageFrom;
     private Component speech = Component.empty();
     private int aliveTicks;
 
-    private VillagerTalkScreen(Villager villager, int voters, int lovePct, int standing, boolean favorActive) {
+    private VillagerTalkScreen(Villager villager, int voters, int lovePct, int standing, boolean favorActive, String messageFrom) {
         super(villager.getDisplayName());
+        this.messageFrom = messageFrom;
         this.entityId = villager.getId();
         this.voters = voters;
         this.lovePct = lovePct;
@@ -51,7 +57,7 @@ public class VillagerTalkScreen extends Screen {
     public static void open(OpenVillagerTalkPacket msg) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getEntity(msg.entityId) instanceof Villager villager) {
-            mc.setScreen(new VillagerTalkScreen(villager, msg.voters, msg.lovePct, msg.standing, msg.favorActive));
+            mc.setScreen(new VillagerTalkScreen(villager, msg.voters, msg.lovePct, msg.standing, msg.favorActive, msg.messageFrom));
         }
     }
 
@@ -60,7 +66,9 @@ public class VillagerTalkScreen extends Screen {
             screen.speech = msg.line;
             screen.standing = msg.standing;
             screen.favorActive = msg.favorActive;
+            screen.messageFrom = msg.messageFrom;
             if (screen.favorButton != null) screen.favorButton.setMessage(screen.favorLabel());
+            screen.updateMessageButton();
         }
     }
 
@@ -85,8 +93,29 @@ public class VillagerTalkScreen extends Screen {
         this.favorButton = addRenderableWidget(Button.builder(favorLabel(),
                 b -> ModNetwork.CHANNEL.sendToServer(new VillagerTalkPacket(entityId, VillagerTalk.FAVOR)))
                 .bounds(left, rowY + 66, W - PAD * 2, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.wolfwalkers.talk.leave"), b -> this.onClose())
+        // exclusive to message errands: only there while the player carries a message for this villager
+        this.messageButton = addRenderableWidget(Button.builder(messageLabel(),
+                b -> ModNetwork.CHANNEL.sendToServer(new VillagerTalkPacket(entityId, VillagerTalk.MESSAGE)))
+                .bounds(left, rowY + 88, W - PAD * 2, 20).build());
+        this.leaveButton = addRenderableWidget(Button.builder(Component.translatable("screen.wolfwalkers.talk.leave"), b -> this.onClose())
                 .bounds(left, rowY + 90, W - PAD * 2, 20).build());
+        updateMessageButton();
+    }
+
+    private Component messageLabel() {
+        return Component.translatable("screen.wolfwalkers.talk.message",
+                Component.translatable("entity.minecraft.villager." + (this.messageFrom.isEmpty() ? "none" : this.messageFrom)))
+                .withStyle(ChatFormatting.GOLD);
+    }
+
+    /** The button exists only while there is a message to hand over; "Leave" moves down to make room for it. */
+    private void updateMessageButton() {
+        if (this.messageButton == null || this.leaveButton == null) return;
+        boolean has = !this.messageFrom.isEmpty();
+        this.messageButton.visible = has;
+        this.messageButton.active = has;
+        this.messageButton.setMessage(messageLabel());
+        this.leaveButton.setY(this.height / 2 - H / 2 + 128 + (has ? 112 : 90));
     }
 
     private Button addTopic(String key, int topic, int x, int y, int width) {

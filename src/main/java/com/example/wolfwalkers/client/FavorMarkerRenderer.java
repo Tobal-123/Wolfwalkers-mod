@@ -21,8 +21,9 @@ import org.joml.Matrix4f;
 import java.util.Map;
 
 /**
- * The small floating marker over the villagers that have something for the player: a golden "!" over one that would
- * give a new errand when asked, a golden "?" over one you can hand an errand in to. The server decides who gets one
+ * The small floating marker over the villagers that have something for the player: a golden "?" over one that would
+ * give a new errand when asked, a golden "!" over one you can hand a finished errand in to, and an envelope over the
+ * villager a message errand is addressed to. The server decides who gets one
  * (see village/FavorMarkers) and sends the list; this class only draws it.
  *
  * It is drawn AFTER the villager, in its own pushed pose, as a flat picture that always faces the camera (like a name
@@ -34,6 +35,8 @@ import java.util.Map;
 public final class FavorMarkerRenderer {
     private static final ResourceLocation OFFER = new ResourceLocation(WolfwalkersMod.MODID, "textures/entity/marker/favor_offer.png");
     private static final ResourceLocation READY = new ResourceLocation(WolfwalkersMod.MODID, "textures/entity/marker/favor_ready.png");
+
+    private static final ResourceLocation MESSAGE = new ResourceLocation(WolfwalkersMod.MODID, "textures/entity/marker/favor_message.png");
 
     private static final double MAX_DISTANCE = 32.0D;
     private static final float SIZE = 0.5F;               // blocks, up close
@@ -75,7 +78,7 @@ public final class FavorMarkerRenderer {
         pose.translate(0.0D, height, 0.0D);
         pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
         pose.scale(size, size, size);
-        draw(pose, event.getMultiBufferSource(), mark == 2 ? READY : OFFER);
+        draw(pose, event.getMultiBufferSource(), mark == 3 ? MESSAGE : mark == 2 ? READY : OFFER);
         pose.popPose();
     }
 
