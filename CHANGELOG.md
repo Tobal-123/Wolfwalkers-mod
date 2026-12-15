@@ -4,7 +4,38 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.10.0**.
+`mod_version` en `gradle.properties` está en **1.10.1**.
+
+## 1.10.1 · Easter eggs con etiqueta y encargos menos ambiguos
+
+### Nuevo: Easter eggs por nombre (solo cambian cómo se DIBUJA el animal, `client/EasterEggs`)
+- **Gato llamado "Argos"** (etiqueta de nombre): usa la skin de Argos y su nombre se ve en **dorado** (`RenderNameTagEvent`).
+- **Lobo llamado "Link" en un bosque oscuro**: skin del lobo de ojos azules (Twilight Princess). Si sale del bosque oscuro vuelve a su pelaje normal.
+- **Lobo llamado "Loona" en el Nether**: skin de Loona (Helluva Boss). Si sale del Nether vuelve a su pelaje normal.
+- Se ignoran mayúsculas y espacios en el nombre. Valen todos los lobos: vanilla, Lobo salvaje y Lobo Espíritu. Los ojos brillantes personalizados no se dibujan encima.
+- Texturas en `textures/entity/easter/` (`argos_cat`, `link_wolf`, `loona_wolf`, 64x32). Los renderers del lobo y el gato vanilla se sustituyen por
+  `EasterWolfRenderer` y `EasterCatRenderer`, idénticos a los de vanilla salvo por la textura.
+
+### Cambiado: diario de encargos (`village/VillagerFavors`)
+- Cada encargo muestra ahora **dónde está el aldeano, desde donde estás tú**: distancia, rumbo (norte, suroeste...) y coordenadas X, Z. Si el aldeano
+  está cargado se usa su posición actual; si no, la última conocida. Antes solo ponía "cerca de X, Z" del día que te lo pidió.
+- Los **recados** guardan la posición del vecino (`TX/TY/TZ`) y el diario dice "a 85 m al sureste (120, -45)" en vez de "al bibliotecario de hacia el este":
+  ya no hay confusión cuando hay dos del mismo oficio. Los recados antiguos siguen con el texto de antes.
+- Si el encargo es de **otra dimensión**, el diario lo dice en lugar de dar unas coordenadas que no sirven aquí.
+- Textos nuevos: `quest.wolfwalkers.message.where`, `quest.wolfwalkers.detail.where`, `quest.wolfwalkers.detail.otherdim` (8 idiomas).
+
+### Ajustes de encargos (1.10.1)
+- **Caza:** el radio sube de 96 a **160 bloques** alrededor del aldeano que pidió el encargo (los monstruos no suelen aparecer dentro de la aldea). Nuevas presas:
+  **ahogado, disecado, vagabundo, araña de las cuevas y bruja**.
+- **Símbolos:** ahora **«?» = te puede dar un encargo** y **«!» = ya puedes entregarlo** (antes estaban al revés).
+- **Mensajes:** el aldeano destinatario muestra un **sobre** sobre la cabeza y su pantalla de charla tiene un botón propio, **«Mensaje de <oficio>»** (solo existe
+  mientras llevas ese recado). Ya no se entrega solo al empezar a hablar. Al entregarlo, el remitente muestra su «!».
+- **Ubicación exacta:** el diario da distancia, rumbo y **X, Y, Z** del aldeano que dio el encargo y del destinatario del recado.
+- **Fallo del «!» que no aparecía:** `FavorMarkers` miraba cada 2 s y solo enviaba la lista si cambiaba, así que tras un cambio de dimensión, una reaparición o un
+  cierre de sesión el cliente podía quedarse sin marcas. Ahora: revisión cada 1 s; revisión inmediata al terminar una caza, entregar un recado, recoger un objeto,
+  dar un encargo o abandonarlo; la lista se reenvía siempre al entrar/cambiar de dimensión/reaparecer y cada 10 s.
+
+> Sin compilar contra Forge (no hay acceso a los repositorios de Gradle en este entorno): hay que probarlo en juego.
 
 ## 1.10.0 · Armaduras de lobo encantables
 
