@@ -1,4 +1,3 @@
-
 package com.example.wolfwalkers.client;
 
 import com.example.wolfwalkers.WolfwalkersMod;
@@ -53,6 +52,18 @@ public class WolfFormClient {
         for (Player player : mc.level.players()) {
 
             boolean wolf = ModEffects.isWolf(player);
+
+            // DIAGNÓSTICO: comprobar la altura real de los ojos y la hitbox.
+            if (player == mc.player && player.tickCount % 40 == 0) {
+                System.out.println(
+                    "[Wolfwalkers Camera] " +
+                    "Wolf: " + wolf +
+                    " | Pose: " + player.getPose() +
+                    " | Hitbox: " + player.getBbHeight() +
+                    " | Eye Height: " + player.getEyeHeight() +
+                    " | Camera Y: " + player.getEyePosition().y
+                );
+            }
 
             Seen before = SEEN.get(player.getUUID());
 
