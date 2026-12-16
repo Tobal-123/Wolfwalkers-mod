@@ -6,7 +6,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModNetwork {
-    private static final String PROTOCOL = "9";
+    private static final String PROTOCOL = "10";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(WolfwalkersMod.MODID, "main"),
@@ -29,5 +29,6 @@ public class ModNetwork {
         CHANNEL.registerMessage(13, QuestListPacket.class, QuestListPacket::encode, QuestListPacket::decode, QuestListPacket::handle);
         CHANNEL.registerMessage(14, QuestAbandonPacket.class, QuestAbandonPacket::encode, QuestAbandonPacket::decode, QuestAbandonPacket::handle);
         CHANNEL.registerMessage(15, FavorMarkersPacket.class, FavorMarkersPacket::encode, FavorMarkersPacket::decode, FavorMarkersPacket::handle);
+        CHANNEL.registerMessage(16, WolfSleepPacket.class, WolfSleepPacket::encode, WolfSleepPacket::decode, WolfSleepPacket::handle);
     }
 }

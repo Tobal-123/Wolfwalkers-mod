@@ -26,6 +26,7 @@ public class WolfEyesLayer extends RenderLayer<Wolf, WolfModel<Wolf>> {
                        float limbSwing, float limbSwingAmount, float partialTick,
                        float ageInTicks, float netHeadYaw, float headPitch) {
         if (!(wolf instanceof WildWolf wild) || wild.isInvisible() || EasterEggs.wolfSkin(wolf) != null) return;
+        if (ClientWolfSleep.amount(wolf, partialTick) > 0.5F) return;     // asleep: the glow goes out
         int eyes = wild.getEyes();
         if (eyes <= 0) return;
         float[] c = WolfEyes.rgb(eyes);

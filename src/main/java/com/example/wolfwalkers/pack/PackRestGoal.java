@@ -120,6 +120,7 @@ final class PackRestGoal extends Goal {
         arrived = true;
         wolf.getNavigation().stop();
         wolf.setInSittingPose(true);
+        if (deep) WolfSleep.set(wolf, true);              // the light mode is only sitting down
     }
 
     @Override
@@ -158,6 +159,7 @@ final class PackRestGoal extends Goal {
 
     @Override
     public void stop() {
+        if (deep) WolfSleep.set(wolf, false);
         if (!wolf.isOrderedToSit()) wolf.setInSittingPose(false);
         spot = null;
         cooldownUntil = Math.max(cooldownUntil, wolf.level().getGameTime() + (deep ? 100 : 300));

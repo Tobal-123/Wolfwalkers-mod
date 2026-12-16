@@ -99,6 +99,7 @@ final class UseBedGoal extends Goal {
                 lying = true;
                 wolf.getNavigation().stop();
                 wolf.setInSittingPose(true);
+                WolfSleep.set(wolf, true);
             }
             return;
         }
@@ -113,6 +114,7 @@ final class UseBedGoal extends Goal {
 
     @Override
     public void stop() {
+        WolfSleep.set(wolf, false);
         if (!wolf.isOrderedToSit()) wolf.setInSittingPose(false);
         if (bed != null) data().releaseBed(bed, wolf.getUUID());
         bed = null;
