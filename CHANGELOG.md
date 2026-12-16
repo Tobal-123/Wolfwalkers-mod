@@ -6,6 +6,31 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
 `mod_version` en `gradle.properties` está en **1.10.1**.
 
+## 1.10.2 (pendiente de publicar) · Hambre y sed más lentas y cámara al dormir
+
+### Cambiado: velocidad de hambre y sed (`pack/WolfNeeds`, nuevo `pack/NeedsDecay`)
+- **Hambre y sed tardan ahora 60 minutos reales en pasar de 100 % a 0 %** en condiciones normales (antes: hambre ~21 min y sed ~15 min).
+  El consumo es continuo: 0,28 puntos cada 10 s. Cada necesidad tiene su propia constante (`HUNGER_DRAIN_TICKS`, `THIRST_DRAIN_TICKS`) y son independientes.
+- **Modificadores moderados** (antes no había ninguno): combatir +25 %, correr +15 %, y la personalidad suma o resta hasta un 8 % (los perezosos gastan menos,
+  los aventureros más). Descansar o estar sentado no acelera nada. Tope total: de x0,9 a x1,4 (el peor caso, un lobo aventurero peleando sin parar, aguanta 45 min).
+- Energía, compañía, curación y daño por inanición **no cambian**.
+
+### Corregido: temporizadores
+- El tiempo se mide con el reloj del mundo (`getGameTime`, el mismo en todas las dimensiones; dormir no lo toca) y la marca de la última actualización
+  se guarda en el propio lobo, así que guardar/cargar, descargar el chunk o cambiar de dimensión no reinician nada.
+- Si el reloj del mundo retrocedía (copia de seguridad restaurada, mundo copiado), el lobo **dejaba de consumir hambre y sed para siempre** hasta que el reloj
+  alcanzaba la marca antigua. Ahora se resincroniza solo.
+- El tiempo con el lobo descargado (jugador desconectado o lejos) sigue sin simularse más allá de 30 s por carga: nunca se vuelve a un lobo muerto de hambre.
+- `WolfData.hunger/thirst` (campos que nadie usa) se dejan como estaban, con una nota para que nadie los vuelva a conectar a un segundo temporizador.
+
+### Nuevo: cámara en tercera persona al dormir (`client/SleepCamera`)
+- Al acostarte en una cama la cámara pasa a **tercera persona** para ver al jugador en la cama; al despertar vuelve la cámara que tenías.
+  Solo es del cliente (no cambia nada en el mundo) y puedes seguir cambiando la vista con F5 mientras duermes.
+
+### Pruebas
+- `tools/needs_check/NeedsDecayCheck.java`: banco de pruebas autónomo (solo JDK) sobre la clase real `NeedsDecay`: 60 min, 20 lobos a la vez, comer/beber,
+  guardar/recargar, lag, desconexión, reloj retrocedido, personalidades y coste con 2000 lobos. Instrucciones en la cabecera del archivo.
+
 ## 1.10.1 · Easter eggs con etiqueta y encargos menos ambiguos
 
 ### Nuevo: Easter eggs por nombre (solo cambian cómo se DIBUJA el animal, `client/EasterEggs`)

@@ -81,7 +81,7 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - `/wolfpack` (op) lista las manadas de la dimensión, útil para probar.
 
 ### Etapa 2 + órdenes para lobos domesticados
-- **Necesidades** (`WolfNeeds`): hambre, sed, energía y compañía (0-100) guardadas en el propio lobo; la salud es la real. Se actualizan cada 10 s por lobo, escalonado. Bien cuidado se cura; con hambre o sed a 0 se debilita (sin morir solo por eso).
+- **Necesidades** (`WolfNeeds`): hambre, sed, energía y compañía (0-100) guardadas en el propio lobo; la salud es la real. Se actualizan cada 10 s por lobo, escalonado. **Hambre y sed tardan unos 60 minutos reales en pasar de 100 a 0** (`NeedsDecay`, reloj del mundo guardado en cada lobo; sin simular el tiempo descargado). Bien cuidado se cura; con hambre o sed a 0 se debilita (sin morir solo por eso).
 - **Comportamiento según necesidades:** sed baja -> busca agua y bebe (`SeekWaterGoal`); hambre -> carne en el suelo o caza (`SeekFoodGoal`, los lobos que cazan reparten con la manada); cansado -> se sienta a descansar (`PackRestGoal`); herido grave (<=30%) -> huye del agresor y se recupera sentado (`RecoverGoal`).
 - **Alerta:** al quedar gravemente herido, el dueño recibe «¡Un miembro de tu manada necesita ayuda!» con coordenadas; los lobos protectores acuden y los salvajes responden al llamado.
 - **Órdenes** (`WolfOrder`): `follow`, `stay`, `protect` (ataca lo que amenaza al dueño o a la manada), `wander` (vive alrededor de su casa: deambula, se sienta, bebe, busca comida) y `return` (vuelve a su casa y luego deambula). Comandos provisionales hasta la interfaz: `/wolforder <orden>` y `/wolfstatus`.
