@@ -33,6 +33,8 @@ public final class WolfData {
     }
 
     // ---- persistent (0..100, 100 = fully satisfied)
+    // NOTE: nothing in the mod reads or writes WolfData.hunger / thirst / energy / social (WolfData.of is not called
+    // anywhere). The needs that are actually used live in WolfNeeds ("WwNeeds"); do not drain these fields too.
     public float hunger = 100.0F;
     public float thirst = 100.0F;
     public float energy = 100.0F;

@@ -8,6 +8,8 @@ import net.minecraft.world.entity.animal.Wolf;
  * Individual needs of a wolf (0..100): hunger, thirst, energy and company. Health is the real health of the entity.
  * Saved in the wolf's own persistent data, so it works for vanilla wolves too and survives closing the world.
  * Updated once every 10 seconds per wolf (staggered), never every tick. 100 = fully satisfied.
+ * Hunger and thirst each take about 60 real minutes to go from 100 to 0; the arithmetic and the time model live in
+ * {@link NeedsDecay}. This is the ONLY place that lowers hunger and thirst.
  */
 public final class WolfNeeds {
     public static final int LOW = 35;
@@ -16,7 +18,7 @@ public final class WolfNeeds {
     public static final float WOUNDED = 0.30F;
 
     private static final String KEY = "WwNeeds";
-    static final int PERIOD_TICKS = 200;
+    static final int PERIOD_TICKS = (int) NeedsDecay.PERIOD_TICKS;
 
     private WolfNeeds() { }
 
@@ -53,16 +55,21 @@ public final class WolfNeeds {
 
     /** Called by the pack pass; only does work for one wolf in ten each second. */
     static void maybeUpdate(Wolf wolf, Pack pack, long now) {
-        if ((now / 20 + wolf.getId()) % 10 != 0) return;
+        if (!NeedsDecay.due(now, wolf.getId())) return;
         CompoundTag t = tag(wolf);
-        long dt = Math.min(now - t.getLong("last"), 600);      // time spent unloaded is not simulated
-        if (dt < 100) return;
-        t.putLong("last", now);
-        float steps = dt / (float) PERIOD_TICKS;
         WolfTraits traits = WolfTraits.of(wolf);
 
-        add(wolf, "h", -0.8F * steps);
-        add(wolf, "t", -1.1F * steps);
+        // hunger and thirst: drained by the real time elapsed since this wolf's own saved timestamp ("last")
+        var v = wolf.getDeltaMovement();
+        float factor = NeedsDecay.factor(wolf.getTarget() != null, v.x * v.x + v.z * v.z, traits.roam, traits.restful);
+        NeedsDecay.State state = new NeedsDecay.State(t.getFloat("h"), t.getFloat("t"), t.getLong("last"));
+        long dt = NeedsDecay.advance(state, now, factor);      // time while unloaded is not simulated (capped)
+        t.putLong("last", state.last);
+        if (dt == 0L) return;                                   // too soon (or the clock was resynchronised)
+        t.putFloat("h", state.hunger);
+        t.putFloat("t", state.thirst);
+        float steps = dt / (float) PERIOD_TICKS;                // energy and company keep their own, unchanged rates
+
         add(wolf, "e", wolf.isInSittingPose() ? 4.0F * steps : -(wolf.level().isNight() ? 0.9F : 0.6F) * steps);
 
         boolean together = false;
