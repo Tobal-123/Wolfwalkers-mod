@@ -145,6 +145,25 @@ public class WolfFormClient {
                 Math.max(1.0F, player.getHealth())
         );
 
+        // Durmiendo en cama: el lobo del jugador usa la misma pose, respiración y ojos cerrados que los lobos de la manada.
+        boolean asleep = player.isSleeping();
+        wolf.setInSittingPose(asleep);
+        ClientWolfSleep.set(wolf.getId(), asleep);
+        if (asleep) {
+            net.minecraft.core.Direction bed = player.getBedOrientation();
+            if (bed != null) {                       // cabeza hacia la almohada
+                float yaw = bed.toYRot();
+                wolf.setYRot(yaw);
+                wolf.yRotO = yaw;
+                wolf.yBodyRot = yaw;
+                wolf.yBodyRotO = yaw;
+                wolf.yHeadRot = yaw;
+                wolf.yHeadRotO = yaw;
+            }
+            wolf.setXRot(0.0F);
+            wolf.xRotO = 0.0F;
+        }
+
         // Animación de las patas según el movimiento del jugador.
         if (wolf.tickCount != player.tickCount) {
 
