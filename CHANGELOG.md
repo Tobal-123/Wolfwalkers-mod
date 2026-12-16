@@ -8,6 +8,12 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
 
 ## 1.10.2 (pendiente de publicar) · Hambre y sed más lentas y cámara al dormir
 
+### Nuevo: animación de los lobos dormidos (`client/SleepingWolfModel`, `pack/WolfSleep`)
+- Al dormir en una cama de paja, o en el descanso profundo de las manadas salvajes, el lobo se recuesta, respira y mueve una oreja de vez en cuando.
+- Duerme con los ojos cerrados (texturas `*_sleep.png`; aún no en lobos vanilla ni en los skins Link y Loona).
+- Sentarse (orden del jugador, descanso corto o recuperarse de heridas) se ve igual que antes.
+- Protocolo de red 9 → 10: servidor y cliente deben usar la misma versión del mod.
+
 ### Cambiado: velocidad de hambre y sed (`pack/WolfNeeds`, nuevo `pack/NeedsDecay`)
 - **Hambre y sed tardan ahora 60 minutos reales en pasar de 100 % a 0 %** en condiciones normales (antes: hambre ~21 min y sed ~15 min).
   El consumo es continuo: 0,28 puntos cada 10 s. Cada necesidad tiene su propia constante (`HUNGER_DRAIN_TICKS`, `THIRST_DRAIN_TICKS`) y son independientes.
