@@ -1,0 +1,500 @@
+diff -ruN -x patches /tmp/orig/Wolfwalkers-mod-main/CHANGELOG.md Wolfwalkers-mod-main/CHANGELOG.md
+--- /tmp/orig/Wolfwalkers-mod-main/CHANGELOG.md	2026-12-15 13:25:31.000000000 +0000
++++ Wolfwalkers-mod-main/CHANGELOG.md	2026-12-16 10:30:56.483732292 +0000
+@@ -6,6 +6,31 @@
+ 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
+ `mod_version` en `gradle.properties` está en **1.10.1**.
+ 
++## 1.10.2 (pendiente de publicar) · Hambre y sed más lentas y cámara al dormir
++
++### Cambiado: velocidad de hambre y sed (`pack/WolfNeeds`, nuevo `pack/NeedsDecay`)
++- **Hambre y sed tardan ahora 60 minutos reales en pasar de 100 % a 0 %** en condiciones normales (antes: hambre ~21 min y sed ~15 min).
++  El consumo es continuo: 0,28 puntos cada 10 s. Cada necesidad tiene su propia constante (`HUNGER_DRAIN_TICKS`, `THIRST_DRAIN_TICKS`) y son independientes.
++- **Modificadores moderados** (antes no había ninguno): combatir +25 %, correr +15 %, y la personalidad suma o resta hasta un 8 % (los perezosos gastan menos,
++  los aventureros más). Descansar o estar sentado no acelera nada. Tope total: de x0,9 a x1,4 (el peor caso, un lobo aventurero peleando sin parar, aguanta 45 min).
++- Energía, compañía, curación y daño por inanición **no cambian**.
++
++### Corregido: temporizadores
++- El tiempo se mide con el reloj del mundo (`getGameTime`, el mismo en todas las dimensiones; dormir no lo toca) y la marca de la última actualización
++  se guarda en el propio lobo, así que guardar/cargar, descargar el chunk o cambiar de dimensión no reinician nada.
++- Si el reloj del mundo retrocedía (copia de seguridad restaurada, mundo copiado), el lobo **dejaba de consumir hambre y sed para siempre** hasta que el reloj
++  alcanzaba la marca antigua. Ahora se resincroniza solo.
++- El tiempo con el lobo descargado (jugador desconectado o lejos) sigue sin simularse más allá de 30 s por carga: nunca se vuelve a un lobo muerto de hambre.
++- `WolfData.hunger/thirst` (campos que nadie usa) se dejan como estaban, con una nota para que nadie los vuelva a conectar a un segundo temporizador.
++
++### Nuevo: cámara en tercera persona al dormir (`client/SleepCamera`)
++- Al acostarte en una cama la cámara pasa a **tercera persona** para ver al jugador en la cama; al despertar vuelve la cámara que tenías.
++  Solo es del cliente (no cambia nada en el mundo) y puedes seguir cambiando la vista con F5 mientras duermes.
++
++### Pruebas
++- `tools/needs_check/NeedsDecayCheck.java`: banco de pruebas autónomo (solo JDK) sobre la clase real `NeedsDecay`: 60 min, 20 lobos a la vez, comer/beber,
++  guardar/recargar, lag, desconexión, reloj retrocedido, personalidades y coste con 2000 lobos. Instrucciones en la cabecera del archivo.
++
+ ## 1.10.1 · Easter eggs con etiqueta y encargos menos ambiguos
+ 
+ ### Nuevo: Easter eggs por nombre (solo cambian cómo se DIBUJA el animal, `client/EasterEggs`)
+diff -ruN -x patches /tmp/orig/Wolfwalkers-mod-main/README.md Wolfwalkers-mod-main/README.md
+--- /tmp/orig/Wolfwalkers-mod-main/README.md	2026-12-15 13:25:31.000000000 +0000
++++ Wolfwalkers-mod-main/README.md	2026-12-16 10:27:37.577089498 +0000
+@@ -81,7 +81,7 @@
+ - `/wolfpack` (op) lista las manadas de la dimensión, útil para probar.
+ 
+ ### Etapa 2 + órdenes para lobos domesticados
+-- **Necesidades** (`WolfNeeds`): hambre, sed, energía y compañía (0-100) guardadas en el propio lobo; la salud es la real. Se actualizan cada 10 s por lobo, escalonado. Bien cuidado se cura; con hambre o sed a 0 se debilita (sin morir solo por eso).
++- **Necesidades** (`WolfNeeds`): hambre, sed, energía y compañía (0-100) guardadas en el propio lobo; la salud es la real. Se actualizan cada 10 s por lobo, escalonado. **Hambre y sed tardan unos 60 minutos reales en pasar de 100 a 0** (`NeedsDecay`, reloj del mundo guardado en cada lobo; sin simular el tiempo descargado). Bien cuidado se cura; con hambre o sed a 0 se debilita (sin morir solo por eso).
+ - **Comportamiento según necesidades:** sed baja -> busca agua y bebe (`SeekWaterGoal`); hambre -> carne en el suelo o caza (`SeekFoodGoal`, los lobos que cazan reparten con la manada); cansado -> se sienta a descansar (`PackRestGoal`); herido grave (<=30%) -> huye del agresor y se recupera sentado (`RecoverGoal`).
+ - **Alerta:** al quedar gravemente herido, el dueño recibe «¡Un miembro de tu manada necesita ayuda!» con coordenadas; los lobos protectores acuden y los salvajes responden al llamado.
+ - **Órdenes** (`WolfOrder`): `follow`, `stay`, `protect` (ataca lo que amenaza al dueño o a la manada), `wander` (vive alrededor de su casa: deambula, se sienta, bebe, busca comida) y `return` (vuelve a su casa y luego deambula). Comandos provisionales hasta la interfaz: `/wolforder <orden>` y `/wolfstatus`.
+diff -ruN -x patches /tmp/orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/client/SleepCamera.java Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/client/SleepCamera.java
+--- /tmp/orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/client/SleepCamera.java	1970-01-01 00:00:00.000000000 +0000
++++ Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/client/SleepCamera.java	2026-12-16 10:30:56.407363382 +0000
+@@ -0,0 +1,41 @@
++package com.example.wolfwalkers.client;
++
++import com.example.wolfwalkers.WolfwalkersMod;
++import net.minecraft.client.CameraType;
++import net.minecraft.client.Minecraft;
++import net.minecraftforge.api.distmarker.Dist;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++
++/**
++ * While the local player sleeps, the camera switches to third person (from behind) so the player and the bed can be
++ * seen; when they wake up, the camera they had before comes back. Client only: it changes nothing in the world.
++ * The view is switched once when falling asleep, so the player can still change it with F5 while in bed.
++ */
++@Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID, value = Dist.CLIENT)
++public final class SleepCamera {
++    /** The camera the player was using before going to bed, or null if they are not sleeping. */
++    private static CameraType before;
++
++    private SleepCamera() { }
++
++    @SubscribeEvent
++    public static void onClientTick(TickEvent.ClientTickEvent event) {
++        if (event.phase != TickEvent.Phase.END) return;
++        Minecraft mc = Minecraft.getInstance();
++        if (mc.player == null) {                 // left the world while in bed: forget it
++            before = null;
++            return;
++        }
++        if (mc.player.isSleeping()) {
++            if (before == null) {                // just fell asleep
++                before = mc.options.getCameraType();
++                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
++            }
++        } else if (before != null) {             // just woke up
++            mc.options.setCameraType(before);
++            before = null;
++        }
++    }
++}
+diff -ruN -x patches /tmp/orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/pack/NeedsDecay.java Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/pack/NeedsDecay.java
+--- /tmp/orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/pack/NeedsDecay.java	1970-01-01 00:00:00.000000000 +0000
++++ Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/pack/NeedsDecay.java	2026-12-16 10:26:11.887738331 +0000
+@@ -0,0 +1,110 @@
++package com.example.wolfwalkers.pack;
++
++/**
++ * Hunger and thirst decay of a wolf, as pure arithmetic (no Minecraft classes, so it can be tested on its own).
++ *
++ * <h3>Time model</h3>
++ * Everything is measured in <b>game ticks of the world clock</b> ({@code level.getGameTime()}), never in "calls":
++ * <ul>
++ *   <li>It is the same clock in every dimension, so changing dimension cannot restart or skew a timer.</li>
++ *   <li>Sleeping only moves the day time, not the game time, so sleeping does not speed anything up.</li>
++ *   <li>It is saved with the world, and each wolf stores the tick of its last update in its own NBT
++ *       ({@link State#last}), so reloading an entity or the world does not reset the timer.</li>
++ *   <li>The amount drained is {@code elapsed ticks x rate}, so it does not depend on how often the wolf is visited,
++ *       nor on how many wolves are loaded.</li>
++ *   <li>Time while the wolf was unloaded (player offline, far away) is NOT simulated beyond
++ *       {@link #MAX_CATCH_UP_TICKS}, so coming back never finds a wolf that starved in the meantime.</li>
++ * </ul>
++ * At 20 TPS one game second is one real second, so {@link #HUNGER_DRAIN_TICKS} = 72000 is 60 real minutes. If the
++ * server lags, game time (and so the needs) slows down with it, which is what a "world clock" system should do.
++ */
++public final class NeedsDecay {
++    /** Game ticks for hunger to go from 100 to 0 under normal conditions: 60 minutes at 20 ticks per second. */
++    public static final long HUNGER_DRAIN_TICKS = 60L * 60L * 20L;
++    /** Same for thirst. Kept separate so each need can be tuned on its own. */
++    public static final long THIRST_DRAIN_TICKS = 60L * 60L * 20L;
++
++    /** Updates closer together than this are skipped (the time is not lost: it is added to the next update). */
++    public static final long MIN_STEP_TICKS = 100L;
++    /** The most time a single update will simulate (30 s). Anything beyond it is time the wolf was not loaded. */
++    public static final long MAX_CATCH_UP_TICKS = 600L;
++    /** A wolf is visited once every this many ticks (10 s), staggered by entity id. */
++    public static final long PERIOD_TICKS = 200L;
++
++    // ---- moderate modifiers (all multiply the base rate; never below 0.9x nor above 1.4x in total)
++    static final float FACTOR_MIN = 0.90F;
++    static final float FACTOR_MAX = 1.40F;
++    /** Fighting (it has a target): +25 %. */
++    static final float FIGHTING = 1.25F;
++    /** Running (moving fast): +15 %. */
++    static final float RUNNING = 1.15F;
++    /** Horizontal speed squared (blocks/tick) above which a wolf counts as running (about 5.3 blocks/s). */
++    static final double RUNNING_SPEED_SQR = 0.07D;
++    /** Personality: +-0.1 % per point of (roam - restful), so +-8 % at the extremes of the 30 personalities. */
++    static final float TRAIT_STEP = 0.001F;
++
++    private NeedsDecay() { }
++
++    /** The part of a wolf's needs that decays with time. Plain values so it is trivial to load from / save to NBT. */
++    public static final class State {
++        public float hunger;
++        public float thirst;
++        /** Game tick of the last update that was applied. */
++        public long last;
++
++        public State(float hunger, float thirst, long last) {
++            this.hunger = hunger;
++            this.thirst = thirst;
++            this.last = last;
++        }
++    }
++
++    /** Is it this wolf's turn? One tick in {@link #PERIOD_TICKS} of the (per second) pack pass, spread by entity id. */
++    public static boolean due(long now, int entityId) {
++        return (now / 20L + entityId) % (PERIOD_TICKS / 20L) == 0;
++    }
++
++    /**
++     * Multiplier of the base rate for what the wolf is doing right now. Resting changes nothing (1.0): a sitting or
++     * sleeping wolf is neither faster nor slower. Personality adds a small, bounded difference.
++     *
++     * @param fighting        the wolf has an attack target
++     * @param horizontalSpeedSqr squared horizontal speed in blocks per tick
++     * @param roam            personality trait 0..100 (likes to walk)
++     * @param restful         personality trait 0..100 (likes to rest)
++     */
++    public static float factor(boolean fighting, double horizontalSpeedSqr, int roam, int restful) {
++        float f = 1.0F + (roam - restful) * TRAIT_STEP;
++        if (fighting) {
++            f *= FIGHTING;
++        } else if (horizontalSpeedSqr > RUNNING_SPEED_SQR) {
++            f *= RUNNING;
++        }
++        return Math.max(FACTOR_MIN, Math.min(FACTOR_MAX, f));
++    }
++
++    /**
++     * Applies the time that has passed since {@code s.last} to hunger and thirst.
++     *
++     * @return the number of ticks that were simulated (0 = nothing was applied; the caller should then also skip
++     *         anything else that is driven by elapsed time)
++     */
++    public static long advance(State s, long now, float factor) {
++        long raw = now - s.last;
++        if (raw < 0) {                       // the world clock went backwards (restored backup, ...): resynchronise
++            s.last = now;                    // instead of freezing the wolf's needs until the clock catches up
++            return 0L;
++        }
++        if (raw < MIN_STEP_TICKS) return 0L; // too soon: keep `last`, the time adds up for the next update
++        long dt = Math.min(raw, MAX_CATCH_UP_TICKS);
++        s.last = now;
++        float f = Math.max(FACTOR_MIN, Math.min(FACTOR_MAX, factor));
++        s.hunger = clamp(s.hunger - (float) (100.0D * dt / HUNGER_DRAIN_TICKS * f));
++        s.thirst = clamp(s.thirst - (float) (100.0D * dt / THIRST_DRAIN_TICKS * f));
++        return dt;
++    }
++
++    private static float clamp(float v) {
++        return Math.max(0.0F, Math.min(100.0F, v));
++    }
++}
+diff -ruN -x patches /tmp/orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/pack/WolfData.java Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/pack/WolfData.java
+--- /tmp/orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/pack/WolfData.java	2026-12-15 13:25:31.000000000 +0000
++++ Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/pack/WolfData.java	2026-12-16 10:27:37.576037445 +0000
+@@ -33,6 +33,8 @@
+     }
+ 
+     // ---- persistent (0..100, 100 = fully satisfied)
++    // NOTE: nothing in the mod reads or writes WolfData.hunger / thirst / energy / social (WolfData.of is not called
++    // anywhere). The needs that are actually used live in WolfNeeds ("WwNeeds"); do not drain these fields too.
+     public float hunger = 100.0F;
+     public float thirst = 100.0F;
+     public float energy = 100.0F;
+diff -ruN -x patches /tmp/orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/pack/WolfNeeds.java Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/pack/WolfNeeds.java
+--- /tmp/orig/Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/pack/WolfNeeds.java	2026-12-15 13:25:31.000000000 +0000
++++ Wolfwalkers-mod-main/src/main/java/com/example/wolfwalkers/pack/WolfNeeds.java	2026-12-16 10:26:19.130361242 +0000
+@@ -8,6 +8,8 @@
+  * Individual needs of a wolf (0..100): hunger, thirst, energy and company. Health is the real health of the entity.
+  * Saved in the wolf's own persistent data, so it works for vanilla wolves too and survives closing the world.
+  * Updated once every 10 seconds per wolf (staggered), never every tick. 100 = fully satisfied.
++ * Hunger and thirst each take about 60 real minutes to go from 100 to 0; the arithmetic and the time model live in
++ * {@link NeedsDecay}. This is the ONLY place that lowers hunger and thirst.
+  */
+ public final class WolfNeeds {
+     public static final int LOW = 35;
+@@ -16,7 +18,7 @@
+     public static final float WOUNDED = 0.30F;
+ 
+     private static final String KEY = "WwNeeds";
+-    static final int PERIOD_TICKS = 200;
++    static final int PERIOD_TICKS = (int) NeedsDecay.PERIOD_TICKS;
+ 
+     private WolfNeeds() { }
+ 
+@@ -53,16 +55,21 @@
+ 
+     /** Called by the pack pass; only does work for one wolf in ten each second. */
+     static void maybeUpdate(Wolf wolf, Pack pack, long now) {
+-        if ((now / 20 + wolf.getId()) % 10 != 0) return;
++        if (!NeedsDecay.due(now, wolf.getId())) return;
+         CompoundTag t = tag(wolf);
+-        long dt = Math.min(now - t.getLong("last"), 600);      // time spent unloaded is not simulated
+-        if (dt < 100) return;
+-        t.putLong("last", now);
+-        float steps = dt / (float) PERIOD_TICKS;
+         WolfTraits traits = WolfTraits.of(wolf);
+ 
+-        add(wolf, "h", -0.8F * steps);
+-        add(wolf, "t", -1.1F * steps);
++        // hunger and thirst: drained by the real time elapsed since this wolf's own saved timestamp ("last")
++        var v = wolf.getDeltaMovement();
++        float factor = NeedsDecay.factor(wolf.getTarget() != null, v.x * v.x + v.z * v.z, traits.roam, traits.restful);
++        NeedsDecay.State state = new NeedsDecay.State(t.getFloat("h"), t.getFloat("t"), t.getLong("last"));
++        long dt = NeedsDecay.advance(state, now, factor);      // time while unloaded is not simulated (capped)
++        t.putLong("last", state.last);
++        if (dt == 0L) return;                                   // too soon (or the clock was resynchronised)
++        t.putFloat("h", state.hunger);
++        t.putFloat("t", state.thirst);
++        float steps = dt / (float) PERIOD_TICKS;                // energy and company keep their own, unchanged rates
++
+         add(wolf, "e", wolf.isInSittingPose() ? 4.0F * steps : -(wolf.level().isNight() ? 0.9F : 0.6F) * steps);
+ 
+         boolean together = false;
+diff -ruN -x patches /tmp/orig/Wolfwalkers-mod-main/tools/needs_check/NeedsDecayCheck.java Wolfwalkers-mod-main/tools/needs_check/NeedsDecayCheck.java
+--- /tmp/orig/Wolfwalkers-mod-main/tools/needs_check/NeedsDecayCheck.java	1970-01-01 00:00:00.000000000 +0000
++++ Wolfwalkers-mod-main/tools/needs_check/NeedsDecayCheck.java	2026-12-16 10:27:15.473326734 +0000
+@@ -0,0 +1,228 @@
++import com.example.wolfwalkers.pack.NeedsDecay;
++import com.example.wolfwalkers.pack.NeedsDecay.State;
++
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.*;
++import java.util.regex.*;
++
++/**
++ * Standalone checks of the hunger / thirst timing (no Minecraft needed). It drives the REAL NeedsDecay class the
++ * same way PackBrain + WolfNeeds do: one pass every 20 ticks, a wolf acts when NeedsDecay.due(...), and its saved
++ * state is {hunger, thirst, last}.
++ *
++ * Build and run (from this folder):
++ *   javac -d out ../../src/main/java/com/example/wolfwalkers/pack/NeedsDecay.java NeedsDecayCheck.java
++ *   java -cp out NeedsDecayCheck ../../src/main/java/com/example/wolfwalkers/pack/WolfTraits.java
++ */
++public class NeedsDecayCheck {
++    static int failures = 0;
++
++    static void check(String name, boolean ok, String detail) {
++        System.out.printf("  [%s] %s  (%s)%n", ok ? "OK " : "FAIL", name, detail);
++        if (!ok) failures++;
++    }
++
++    /** What would be written to the wolf's NBT and read back: floats and a long, nothing else. */
++    static State saveLoad(State s) {
++        return new State(Float.intBitsToFloat(Float.floatToIntBits(s.hunger)),
++                Float.intBitsToFloat(Float.floatToIntBits(s.thirst)), s.last);
++    }
++
++    /** Runs one wolf for up to maxTicks passes of 20 ticks. Returns the tick at which `which` first reached <= 0 (or -1). */
++    static long timeToZero(int id, float factor, boolean hunger) {
++        State s = new State(100, 100, 0);
++        for (long now = 20; now <= 20L * 3600 * 3; now += 20) {
++            if (!NeedsDecay.due(now, id)) continue;
++            NeedsDecay.advance(s, now, factor);
++            if ((hunger ? s.hunger : s.thirst) <= 0.0F) return now;
++        }
++        return -1;
++    }
++
++    static String mmss(long ticks) {
++        long sec = ticks / 20;
++        return String.format("%dm%02ds", sec / 60, sec % 60);
++    }
++
++    public static void main(String[] args) throws Exception {
++        System.out.println("== 1. Time to empty from 100% (one wolf, normal conditions, factor 1.0) ==");
++        long h = timeToZero(7, 1.0F, true), t = timeToZero(7, 1.0F, false);
++        System.out.println("  hunger -> 0 after " + mmss(h) + ",  thirst -> 0 after " + mmss(t));
++        check("hunger ~60 min", Math.abs(h - 72000) <= 400, "target 72000 ticks, got " + h);
++        check("thirst ~60 min", Math.abs(t - 72000) <= 400, "target 72000 ticks, got " + t);
++
++        System.out.println("== 1b. Progressive and constant (no big steps) ==");
++        {
++            State s = new State(100, 100, 0);
++            float prev = 100, maxStep = 0;
++            int checkpoints = 0;
++            for (long now = 20; now <= 72000; now += 20) {
++                if (!NeedsDecay.due(now, 3)) continue;
++                NeedsDecay.advance(s, now, 1.0F);
++                maxStep = Math.max(maxStep, prev - s.hunger);
++                prev = s.hunger;
++                if (now % 12000 == 0 || now == 72000) {
++                    checkpoints++;
++                    System.out.printf("    minute %2d: hunger %.1f  thirst %.1f%n", now / 1200, s.hunger, s.thirst);
++                }
++            }
++            check("largest single drop is small", maxStep < 0.4F, String.format("%.3f points per 10 s", maxStep));
++        }
++
++        System.out.println("== 2. Twenty wolves at once (staggered by entity id) ==");
++        {
++            long min = Long.MAX_VALUE, max = 0;
++            for (int id = 0; id < 20; id++) {
++                long x = timeToZero(id * 13 + 1, 1.0F, true);
++                min = Math.min(min, x); max = Math.max(max, x);
++            }
++            check("all within a few seconds of each other", max - min <= 400,
++                    "spread " + (max - min) + " ticks (" + (max - min) / 20 + " s), range " + mmss(min) + " .. " + mmss(max));
++            int fires = 0;
++            for (long now = 0; now < 72000; now++) if (now % 20 == 0 && NeedsDecay.due(now, 5)) fires++;
++            check("each wolf is visited once per 10 s", fires == 360, fires + " visits in 1 hour");
++        }
++
++        System.out.println("== 3. Independence and refill ==");
++        {
++            State s = new State(100, 100, 0);
++            for (long now = 20; now <= 36000; now += 20) if (NeedsDecay.due(now, 2)) NeedsDecay.advance(s, now, 1.0F);
++            float thirstBefore = s.thirst;
++            s.hunger = 100;                                   // the wolf eats (what addHunger does)
++            check("eating leaves thirst alone", s.thirst == thirstBefore, "thirst " + s.thirst);
++            float hungerMid = s.hunger;
++            for (long now = 36020; now <= 36000 + 7200; now += 20) if (NeedsDecay.due(now, 2)) NeedsDecay.advance(s, now, 1.0F);
++            check("hunger resumes from the refilled level", Math.abs((hungerMid - s.hunger) - 10.0F) < 0.3F,
++                    String.format("lost %.2f in 6 min (expect ~10)", hungerMid - s.hunger));
++            s.thirst = 100;                                   // drinks
++            check("drinking restores thirst only", s.thirst == 100 && s.hunger < 100, "");
++        }
++
++        System.out.println("== 4. Persistence: save/load, entity reload and dimension change ==");
++        {
++            // reference run, no interruptions
++            State ref = new State(100, 100, 0);
++            for (long now = 20; now <= 36000; now += 20) if (NeedsDecay.due(now, 9)) NeedsDecay.advance(ref, now, 1.0F);
++            // same run, but the entity is saved and reloaded from "NBT" at random moments (chunk unload, dimension hop,
++            // world close and reopen while the clock keeps its value)
++            State s = new State(100, 100, 0);
++            Random r = new Random(42);
++            int reloads = 0;
++            for (long now = 20; now <= 36000; now += 20) {
++                if (r.nextInt(50) == 0) { s = saveLoad(s); reloads++; }
++                if (NeedsDecay.due(now, 9)) NeedsDecay.advance(s, now, 1.0F);
++            }
++            check("reloading never changes the result", Math.abs(ref.hunger - s.hunger) < 1e-3F && Math.abs(ref.thirst - s.thirst) < 1e-3F,
++                    String.format("%d reloads: reference h=%.3f t=%.3f / with reloads h=%.3f t=%.3f", reloads, ref.hunger, ref.thirst, s.hunger, s.thirst));
++            // the wolf is absent for a short while (dimension hop): the elapsed time is simply caught up (cap 600 ticks)
++            State d = new State(100, 100, 0);
++            for (long now = 20; now <= 6000; now += 20) if (NeedsDecay.due(now, 9)) NeedsDecay.advance(d, now, 1.0F);
++            State before = saveLoad(d);
++            long gone = 100;                                   // 5 s in transit
++            for (long now = 6000 + gone; now <= 12000; now += 20) if (NeedsDecay.due(now, 9)) NeedsDecay.advance(d, now, 1.0F);
++            float expect = before.hunger - 100.0F * (12000 - 6000) / 72000F;
++            check("short absence is caught up, no restart", Math.abs(d.hunger - expect) < 0.5F,
++                    String.format("h=%.2f expected ~%.2f", d.hunger, expect));
++        }
++
++        System.out.println("== 5. Sleeping, lag and skipped passes ==");
++        {
++            // sleeping skips day time but NOT game time: nothing in this class reads day time. Prove skipped/late passes
++            // (server lag: visits come 5-25 s apart instead of 10 s) still add up to the same elapsed time.
++            State ref = new State(100, 100, 0), lag = new State(100, 100, 0);
++            for (long now = 20; now <= 36000; now += 20) if (NeedsDecay.due(now, 4)) NeedsDecay.advance(ref, now, 1.0F);
++            Random r = new Random(7);
++            long now = 0;
++            while (now < 36000) {
++                now += 100 + r.nextInt(401);                   // 5 s .. 25 s between visits
++                if (now > 36000) now = 36000;
++                NeedsDecay.advance(lag, now, 1.0F);
++            }
++            check("irregular visit spacing gives the same drain", Math.abs(ref.hunger - lag.hunger) < 0.5F,
++                    String.format("regular h=%.2f / irregular h=%.2f", ref.hunger, lag.hunger));
++        }
++
++        System.out.println("== 6. Disconnect / long unload ==");
++        {
++            State s = new State(80, 80, 1000);
++            long dt = NeedsDecay.advance(s, 1000 + 20L * 3600 * 10, 1.0F);   // 10 hours of world time pass unloaded
++            float lost = 80 - s.hunger;
++            check("a 10 h absence costs at most one 30 s step", dt == 600 && lost < 0.9F, String.format("simulated %d ticks, lost %.3f points", dt, lost));
++            check("last is refreshed so it does not repeat", s.last == 1000 + 20L * 3600 * 10, "");
++            long again = NeedsDecay.advance(s, s.last + 20, 1.0F);
++            check("no second penalty right after loading", again == 0, "");
++        }
++
++        System.out.println("== 7. Clock rewound (backup restored, /time tricks on a copied save) ==");
++        {
++            State s = new State(60, 60, 500000);
++            long r1 = NeedsDecay.advance(s, 1000, 1.0F);
++            check("resynchronises instead of freezing", r1 == 0 && s.last == 1000, "last=" + s.last);
++            long r2 = NeedsDecay.advance(s, 1000 + 200, 1.0F);
++            check("and drains normally afterwards", r2 == 200 && s.hunger < 60, String.format("h=%.3f", s.hunger));
++        }
++
++        System.out.println("== 8. Activity and personality stay moderate ==");
++        {
++            float base = NeedsDecay.factor(false, 0, 50, 50), sit = NeedsDecay.factor(false, 0, 50, 50);
++            float fight = NeedsDecay.factor(true, 0.2, 50, 50), run = NeedsDecay.factor(false, 0.1, 50, 50);
++            check("resting does not accelerate", sit <= base, "sitting/idle factor " + sit);
++            check("fighting +25%", Math.abs(fight - 1.25F) < 1e-4F, "x" + fight);
++            check("running +15%", Math.abs(run - 1.15F) < 1e-4F, "x" + run);
++
++            Pattern p = Pattern.compile("put\\(\"(\\w+)\",\\s*(\\d+),\\s*(\\d+),\\s*(\\d+),\\s*(\\d+),\\s*(\\d+)\\)");
++            String src = Files.readString(Path.of(args[0]));
++            Matcher m = p.matcher(src);
++            float lo = 9, hi = 0; String loN = "", hiN = ""; int n = 0;
++            float worst = 0; String worstN = "";
++            while (m.find()) {
++                n++;
++                int restful = Integer.parseInt(m.group(3)), roam = Integer.parseInt(m.group(4));
++                float idle = NeedsDecay.factor(false, 0, roam, restful);
++                float busy = NeedsDecay.factor(true, 0.2, roam, restful);
++                if (idle < lo) { lo = idle; loN = m.group(1); }
++                if (idle > hi) { hi = idle; hiN = m.group(1); }
++                if (busy > worst) { worst = busy; worstN = m.group(1); }
++            }
++            System.out.printf("    %d personalities read from WolfTraits.java%n", n);
++            System.out.printf("    idle factor: slowest %s x%.3f (%s to empty), fastest %s x%.3f (%s)%n",
++                    loN, lo, mmss((long) (72000 / lo)), hiN, hi, mmss((long) (72000 / hi)));
++            System.out.printf("    worst case: %s fighting x%.3f -> %s to empty%n", worstN, worst, mmss((long) (72000 / worst)));
++            check("30 personalities read", n == 30, "found " + n);
++            check("personality difference is small (<= 10 %)", lo >= 0.90F && hi <= 1.10F, String.format("%.3f .. %.3f", lo, hi));
++            check("worst case still lasts > 40 min", 72000 / worst > 48000, mmss((long) (72000 / worst)));
++        }
++
++        System.out.println("== 9. Cost with many wolves ==");
++        {
++            int wolves = 2000;
++            State[] st = new State[wolves];
++            for (int i = 0; i < wolves; i++) st[i] = new State(100, 100, 0);
++            long applied = 0, t0 = System.nanoTime();
++            for (long now = 20; now <= 72000; now += 20) {
++                for (int i = 0; i < wolves; i++) {
++                    if (!NeedsDecay.due(now, i)) continue;
++                    if (NeedsDecay.advance(st[i], now, 1.0F) > 0) applied++;
++                }
++            }
++            double ms = (System.nanoTime() - t0) / 1e6;
++            check("2000 wolves x 1 simulated hour is trivial", ms < 2000, String.format("%.0f ms total, %d updates (%d per wolf)", ms, applied, applied / wolves));
++            // a wolf whose first slot falls in the first 100 ticks skips it (too soon); that time is added to its next
++            // update, not lost (see check 1), so every wolf gets 359 or 360 updates in the hour
++            check("one update per wolf per 10 s (359-360 per hour)", applied >= (long) wolves * 359 && applied <= (long) wolves * 360, applied + " updates");
++            int minEnd = 100, maxEnd = 0;
++            for (State x : st) { minEnd = Math.min(minEnd, Math.round(x.hunger)); maxEnd = Math.max(maxEnd, Math.round(x.hunger)); }
++            check("after 1 h all 2000 wolves are empty, none early or late", maxEnd == 0 && minEnd == 0, "hunger at 60:00 -> " + minEnd + ".." + maxEnd);
++        }
++
++        System.out.println("== 10. Before / after (old: -0.8 hunger and -1.1 thirst every 10 s) ==");
++        {
++            System.out.printf("    old: hunger empty in %.1f min, thirst in %.1f min%n", 100 / 0.8 * 10 / 60, 100 / 1.1 * 10 / 60);
++            System.out.printf("    new: hunger empty in %s, thirst in %s%n", mmss(h), mmss(t));
++        }
++
++        System.out.println(failures == 0 ? "\nALL CHECKS PASSED" : "\n" + failures + " CHECK(S) FAILED");
++        System.exit(failures == 0 ? 0 : 1);
++    }
++}
