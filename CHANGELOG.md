@@ -4,9 +4,46 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.10.1**.
+`mod_version` en `gradle.properties` está en **1.10.2**.
 
-## 1.10.2 (pendiente de publicar) · Hambre y sed más lentas y cámara al dormir
+## 1.10 · Over the Hedge — tu reputación y tus acciones sí importan
+
+Esta versión reúne en una sola entrega lo que antes eran dos líneas de trabajo (la «1.11.0» de cazadores, oleadas y aldeas, y la «1.10.2» de logros, hambre/sed y sueño). `mod_version` = **1.10.2**.
+Hilo conductor: lo que haces tiene consecuencias visibles. Los aldeanos opinan de ti y reaccionan ante los cazadores, las aldeas que te odian te atacan por oleadas, defenderlas (o ser odiado) cuenta para los logros, y tus lobos necesitan cuidados reales.
+
+> **Aviso de verificación:** esta versión se fusionó y escribió sin poder compilar contra Forge (el entorno de trabajo no tiene acceso al repositorio de Minecraft Forge ni a un JDK completo).
+> Hay que ejecutar `gradlew build` y probar en `runClient`/`runServer` antes de publicar. Ver `ACTUALIZACION_1.10.md`.
+
+### Nuevo: Cazadores de lobos (`entity/WolfHunter`, `hunter/*`)
+- Entidad hostil con tres roles: **explorador** (común), **rastreador** (huele de más lejos, sigue rastros más tiempo) y **líder de cacería** (raro, resistente, organiza expediciones y no pelea solo).
+- Patrullan los bosques en partidas de 1-3 (máx. 5 al unirse). Aparecen solo en `#wolfwalkers:wolfwood_biomes`, con reglas propias: 1 de cada 3 intentos, nunca con 4 o más cazadores en 96 bloques.
+- **Rastreo de manadas** (`HuntRegistry`): cada segundo un cazador puede notar rastros de lobos o de un jugador en forma de lobo; la probabilidad crece con el tamaño del grupo y la cercanía, baja si el jugador va agachado. Con suficientes pistas siguen el rastro y avisan a los cercanos; con suficientes pistas **cerca del territorio** de una manada, la partida descubre su guarida y marcha hacia ella (las manadas grandes la revelan con menos pistas). Solo entonces los lobos domados de esa manada pasan a ser presa. Nada de esto se guarda en disco: caduca solo y se vacía al cerrar el servidor.
+- No atacan a otros animales. Atacan lobos salvajes, y a jugadores en forma de lobo salvo con **Paz** o si una aldea que los estima los ampara.
+- Retirada cuando están en inferioridad numérica o heridos; el líder nunca ataca solo ante 3 o más lobos.
+- **Aldeanos y reputación** (`HunterEvents`, `HunterSentiment`): cada aldeano habla según su propia opinión; los amigos avisan al jugador acosado, los hostiles delatan su posición. Matar a un cazador cambia la reputación según lo que piensen los vecinos (+3…-3).
+- Recursos: huevo de aparición, 3 skins, botín, claves de idioma (en/es), página 39 del Libro de la Luna.
+
+### Cambiado: Incursiones por oleadas (`village/WolfwalkerRaid`)
+- 2 oleadas (3 si hay 6+ lobistas o la aldea te odia, 4 si ambas). Oleada 1: soldados; después se suman **brutos** (36 PV, armadura 6), **arqueros** (disparan desde 5-14 bloques al defensor más débil) y, en la última, un **capitán** (44 PV; refuerza el daño; si cae, los demás flaquean 20 s).
+- La siguiente oleada entra tras 10 s de respiro, o antes si quedan pocos, o a los 2 min aunque queden rezagados.
+- Aparición en un anillo de 24-38 bloques del centro, **nunca a menos de 22 bloques de cualquier jugador**, solo en chunks que procesan entidades, buscando suelo en superficie y en cuevas.
+- Tiempo límite proporcional (4 min + 2 min por oleada adicional). Recompensa mayor con más oleadas.
+
+### Nuevo: Estructuras (`tools/generate_structures.py`, 18 piezas nuevas)
+- **Aldeas salvajes**: segunda plaza (`clearing`), `longhouse`, `garden`, `wolf_yard` (patio compartido lobos-personas), `well`, `watchtower`, `woodshed` y caminos `path_short` que se adaptan al terreno y encadenan (profundidad 2 → 3).
+- **Aldeas subterráneas**: `plaza_grotto`, `forge`, `storehouse`, `shrine` (santuario del espíritu lobo), `mushroom_farm` y `shaft` (pozo con escalera de caracol a un segundo nivel).
+- **Ruinas**: las piezas antiguas ahora salen con deterioro **leve o fuerte** (procesadores `ruin_light`/`ruin_heavy`), más `ruin_collapsed`, `ruin_overgrown`, `ruin_hunter_camp` y `ruin_cellar`, con **diarios** que cuentan lo ocurrido.
+
+### Nuevo (logros): pestaña de logros "Wolfwalkers: Spirit of the Wolfwood" (`advancement/`, `data/wolfwalkers/advancements/`)
+- 7 logros con los avances nativos de Forge 1.20.1; el progreso lo guarda el propio jugador (sobrevive a salir y entrar, y nunca se concede dos veces).
+- Árbol: raíz → El príncipe de los lobos → Con esta vara harás mis milagros → Alfa y Omega; raíz → When Does a Man Become a Monster? → Determinación maligna; raíz → ¡Un héroe entre los lobos!; raíz → La canción de las arboleras.
+- Iconos: 7 ítems ocultos `advancement_icon_*` (fuera de las pestañas creativas) con las imágenes aportadas (64×64).
+- Triggers propios (`ModTriggers`): `killed_wolfwalker`, `defended_village`, `hated_village`, `crafted`, `guided_pack`, `totem_ritual`.
+- Enganches mínimos (solo avisan, no cambian mecánicas): `WolfwalkerRaid` (quién participó + victoria no "angry"), `ReputationEvents` (barra roja llena + Mal de Ojo), `WolfGuide`/`StaffGuide` (quién envió a los lobos y cuántos), `AdvancementEvents` (muerte de Wolfwalker, fabricación, ritual del tótem).
+- Ritual del tótem (`TotemRitual`): pozo 3×3 de agua (fuentes), ladrillo de piedra (o musgoso) en el centro y el tótem encima; 12 bloques sólidos alrededor y suelo sólido. Se comprueba al colocar el tótem y al tocarlo.
+
+### Completado: los tres discos musicales
+- Los discos tenían texturas, modelos, sonidos y tags pero no estaban registrados: ahora `ModItems` los registra (`RecordItem`), `ModSounds.SOUNDS` se registra en el bus, con textos en todos los idiomas y en la pestaña creativa. Los suelta un creeper abatido por un esqueleto (tag `creeper_drop_music_discs`).
 
 ### Nuevo: animación de los lobos dormidos (`client/SleepingWolfModel`, `pack/WolfSleep`)
 - Al dormir en una cama de paja, o en el descanso profundo de las manadas salvajes, el lobo se recuesta, respira y mueve una oreja de vez en cuando.
@@ -21,6 +58,12 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
   los aventureros más). Descansar o estar sentado no acelera nada. Tope total: de x0,9 a x1,4 (el peor caso, un lobo aventurero peleando sin parar, aguanta 45 min).
 - Energía, compañía, curación y daño por inanición **no cambian**.
 
+### Corregido
+- **Falsas victorias en incursiones**: un atacante en un chunk descargado contaba como muerto. Ahora las muertes se registran por evento y un atacante "perdido" solo se descarta tras 60 s.
+- Una incursión que no encontraba sitio se reintentaba cada 30 s (spawn/discard repetido); ahora espera 2 min.
+- Flechas de los atacantes ya no hieren a otros atacantes.
+- Estado estático que sobrevivía entre mundos en una misma sesión (`WolfChatEvents`, `VillagerHold`, `FavorMarkers`, `ReputationEvents`): nuevo `event/SessionCleanup`.
+
 ### Corregido: temporizadores
 - El tiempo se mide con el reloj del mundo (`getGameTime`, el mismo en todas las dimensiones; dormir no lo toca) y la marca de la última actualización
   se guarda en el propio lobo, así que guardar/cargar, descargar el chunk o cambiar de dimensión no reinician nada.
@@ -32,10 +75,6 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
 ### Nuevo: cámara en tercera persona al dormir (`client/SleepCamera`)
 - Al acostarte en una cama la cámara pasa a **tercera persona** para ver al jugador en la cama; al despertar vuelve la cámara que tenías.
   Solo es del cliente (no cambia nada en el mundo) y puedes seguir cambiando la vista con F5 mientras duermes.
-
-### Pruebas
-- `tools/needs_check/NeedsDecayCheck.java`: banco de pruebas autónomo (solo JDK) sobre la clase real `NeedsDecay`: 60 min, 20 lobos a la vez, comer/beber,
-  guardar/recargar, lag, desconexión, reloj retrocedido, personalidades y coste con 2000 lobos. Instrucciones en la cabecera del archivo.
 
 ## 1.10.1 · Easter eggs con etiqueta y encargos menos ambiguos
 
