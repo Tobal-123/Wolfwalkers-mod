@@ -1,0 +1,23 @@
+{
+  "parent": "wolfwalkers:root",
+  "display": {
+    "icon": {
+      "item": "wolfwalkers:advancement_icon_hero"
+    },
+    "title": {
+      "translate": "advancements.wolfwalkers.hero_among_wolves.title"
+    },
+    "description": {
+      "translate": "advancements.wolfwalkers.hero_among_wolves.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "defended_village": {
+      "trigger": "wolfwalkers:defended_village"
+    }
+  }
+}

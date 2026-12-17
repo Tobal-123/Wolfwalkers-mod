@@ -1,0 +1,37 @@
+{
+  "parent": "wolfwalkers:prince_of_wolves",
+  "display": {
+    "icon": {
+      "item": "wolfwalkers:advancement_icon_staff"
+    },
+    "title": {
+      "translate": "advancements.wolfwalkers.pack_staff_miracles.title"
+    },
+    "description": {
+      "translate": "advancements.wolfwalkers.pack_staff_miracles.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "crafted_staff": {
+      "trigger": "wolfwalkers:crafted",
+      "conditions": {
+        "item": "wolfwalkers:pack_staff"
+      }
+    },
+    "guided_pack": {
+      "trigger": "wolfwalkers:guided_pack"
+    }
+  },
+  "requirements": [
+    [
+      "crafted_staff"
+    ],
+    [
+      "guided_pack"
+    ]
+  ]
+}

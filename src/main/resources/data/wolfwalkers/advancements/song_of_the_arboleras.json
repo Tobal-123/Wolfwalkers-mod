@@ -1,0 +1,63 @@
+{
+  "parent": "wolfwalkers:root",
+  "display": {
+    "icon": {
+      "item": "wolfwalkers:advancement_icon_song"
+    },
+    "title": {
+      "translate": "advancements.wolfwalkers.song_of_the_arboleras.title"
+    },
+    "description": {
+      "translate": "advancements.wolfwalkers.song_of_the_arboleras.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "stones_beneath_the_brook": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "wolfwalkers:music_disc_stones_beneath_the_brook"
+            ]
+          }
+        ]
+      }
+    },
+    "tales_by_the_hearth": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "wolfwalkers:music_disc_tales_by_the_hearth"
+            ]
+          }
+        ]
+      }
+    },
+    "breath_of_the_ancient_grove": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "wolfwalkers:music_disc_breath_of_the_ancient_grove"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "stones_beneath_the_brook",
+      "tales_by_the_hearth",
+      "breath_of_the_ancient_grove"
+    ]
+  ]
+}

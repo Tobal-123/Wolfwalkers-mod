@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "item": "wolfwalkers:moon_book"
+    },
+    "title": {
+      "translate": "advancements.wolfwalkers.root.title"
+    },
+    "description": {
+      "translate": "advancements.wolfwalkers.root.description"
+    },
+    "background": "minecraft:textures/block/mossy_stone_bricks.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "entered_world": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

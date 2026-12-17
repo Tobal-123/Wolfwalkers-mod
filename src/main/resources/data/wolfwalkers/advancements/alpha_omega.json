@@ -1,0 +1,23 @@
+{
+  "parent": "wolfwalkers:pack_staff_miracles",
+  "display": {
+    "icon": {
+      "item": "wolfwalkers:advancement_icon_alpha_omega"
+    },
+    "title": {
+      "translate": "advancements.wolfwalkers.alpha_omega.title"
+    },
+    "description": {
+      "translate": "advancements.wolfwalkers.alpha_omega.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "built_ritual": {
+      "trigger": "wolfwalkers:totem_ritual"
+    }
+  }
+}

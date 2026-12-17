@@ -1,0 +1,26 @@
+{
+  "parent": "wolfwalkers:root",
+  "display": {
+    "icon": {
+      "item": "wolfwalkers:advancement_icon_prince"
+    },
+    "title": {
+      "translate": "advancements.wolfwalkers.prince_of_wolves.title"
+    },
+    "description": {
+      "translate": "advancements.wolfwalkers.prince_of_wolves.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "crafted_brooch": {
+      "trigger": "wolfwalkers:crafted",
+      "conditions": {
+        "item": "wolfwalkers:wolfwalker_brooch"
+      }
+    }
+  }
+}

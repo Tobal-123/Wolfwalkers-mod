@@ -1,0 +1,23 @@
+{
+  "parent": "wolfwalkers:root",
+  "display": {
+    "icon": {
+      "item": "wolfwalkers:advancement_icon_monster"
+    },
+    "title": {
+      "translate": "advancements.wolfwalkers.monster.title"
+    },
+    "description": {
+      "translate": "advancements.wolfwalkers.monster.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "killed_wolfwalker": {
+      "trigger": "wolfwalkers:killed_wolfwalker"
+    }
+  }
+}

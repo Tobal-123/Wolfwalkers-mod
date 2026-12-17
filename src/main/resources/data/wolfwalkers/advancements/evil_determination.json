@@ -1,0 +1,23 @@
+{
+  "parent": "wolfwalkers:monster",
+  "display": {
+    "icon": {
+      "item": "wolfwalkers:advancement_icon_determination"
+    },
+    "title": {
+      "translate": "advancements.wolfwalkers.evil_determination.title"
+    },
+    "description": {
+      "translate": "advancements.wolfwalkers.evil_determination.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "hated_village": {
+      "trigger": "wolfwalkers:hated_village"
+    }
+  }
+}
