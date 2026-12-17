@@ -1,0 +1,2 @@
+{ "type": "forge:add_spawns", "biomes": "#wolfwalkers:wolfwood_biomes",
+  "spawners": [ { "type": "wolfwalkers:wolf_hunter", "weight": 2, "minCount": 1, "maxCount": 3 } ] }

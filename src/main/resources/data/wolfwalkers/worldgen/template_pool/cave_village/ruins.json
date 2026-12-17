@@ -6,7 +6,16 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wolfwalkers:cave_village/ruin_house_forager",
-        "processors": "minecraft:empty",
+        "processors": "wolfwalkers:ruin_light",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_house_forager",
+        "processors": "wolfwalkers:ruin_heavy",
         "projection": "rigid"
       }
     },
@@ -15,7 +24,16 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wolfwalkers:cave_village/ruin_house_shaman",
-        "processors": "minecraft:empty",
+        "processors": "wolfwalkers:ruin_light",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_house_shaman",
+        "processors": "wolfwalkers:ruin_heavy",
         "projection": "rigid"
       }
     },
@@ -24,7 +42,16 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wolfwalkers:cave_village/ruin_house_hunter",
-        "processors": "minecraft:empty",
+        "processors": "wolfwalkers:ruin_light",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_house_hunter",
+        "processors": "wolfwalkers:ruin_heavy",
         "projection": "rigid"
       }
     },
@@ -33,7 +60,16 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wolfwalkers:cave_village/ruin_house_shepherd",
-        "processors": "minecraft:empty",
+        "processors": "wolfwalkers:ruin_light",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_house_shepherd",
+        "processors": "wolfwalkers:ruin_heavy",
         "projection": "rigid"
       }
     },
@@ -42,7 +78,16 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wolfwalkers:cave_village/ruin_house_hermit",
-        "processors": "minecraft:empty",
+        "processors": "wolfwalkers:ruin_light",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_house_hermit",
+        "processors": "wolfwalkers:ruin_heavy",
         "projection": "rigid"
       }
     },
@@ -51,6 +96,51 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wolfwalkers:cave_village/ruin_hall",
+        "processors": "wolfwalkers:ruin_light",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_hall",
+        "processors": "wolfwalkers:ruin_heavy",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_collapsed",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_overgrown",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_hunter_camp",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_cellar",
         "processors": "minecraft:empty",
         "projection": "rigid"
       }

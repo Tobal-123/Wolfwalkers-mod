@@ -6,7 +6,16 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wolfwalkers:cave_village/plaza_ruin",
-        "processors": "minecraft:empty",
+        "processors": "wolfwalkers:ruin_light",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/plaza_ruin",
+        "processors": "wolfwalkers:ruin_heavy",
         "projection": "rigid"
       }
     }
