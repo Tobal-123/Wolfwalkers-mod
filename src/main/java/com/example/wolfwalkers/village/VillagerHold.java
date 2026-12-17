@@ -135,4 +135,7 @@ public final class VillagerHold {
         villager.setDeltaMovement(0.0D, motion.y > 0.0D ? 0.0D : motion.y, 0.0D);   // keep falling, never climb
         villager.getLookControl().setLookAt(player, 30.0F, 30.0F);
     }
+
+    /** Housekeeping: nothing is held across a server stop or after the player leaves. */
+    public static void clearAll() { HOLDS.clear(); }
 }

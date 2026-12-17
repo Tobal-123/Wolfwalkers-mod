@@ -31,6 +31,7 @@ public class ModCreativeTabs {
                         out.accept(ModItems.WILD_WOLF_SPAWN_EGG.get());
                         out.accept(ModItems.WOLFWALKER_SPAWN_EGG.get());
                         out.accept(ModItems.SPIRIT_WOLF_SPAWN_EGG.get());
+                        out.accept(ModItems.WOLF_HUNTER_SPAWN_EGG.get());
                         out.accept(guardEgg());
                         out.accept(ModItems.LEATHER_WOLF_ARMOR.get());
                         out.accept(ModItems.COPPER_WOLF_ARMOR.get());
@@ -38,6 +39,9 @@ public class ModCreativeTabs {
                         out.accept(ModItems.GOLD_WOLF_ARMOR.get());
                         out.accept(ModItems.DIAMOND_WOLF_ARMOR.get());
                         out.accept(ModItems.NETHERITE_WOLF_ARMOR.get());
+                        out.accept(ModItems.MUSIC_DISC_STONES_BENEATH_THE_BROOK.get());
+                        out.accept(ModItems.MUSIC_DISC_TALES_BY_THE_HEARTH.get());
+                        out.accept(ModItems.MUSIC_DISC_BREATH_OF_THE_ANCIENT_GROVE.get());
                     })
                     .build());
 

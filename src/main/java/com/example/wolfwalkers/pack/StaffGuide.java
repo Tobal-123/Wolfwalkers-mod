@@ -58,7 +58,8 @@ public final class StaffGuide {
         }
 
         // send the player's wolves: the more urgent need first
-        int sent = 0;
+        List<Wolf> chosen = new java.util.ArrayList<>();
+        List<Integer> kinds = new java.util.ArrayList<>();
         List<Wolf> wolves = level.getEntitiesOfClass(Wolf.class, player.getBoundingBox().inflate(RADIUS),
                 w -> w.isAlive() && w.isOwnedBy(player) && !w.isOrderedToSit());
         for (Wolf w : wolves) {
@@ -66,9 +67,13 @@ public final class StaffGuide {
             int thirst = water == null ? 100 : WolfNeeds.thirst(w);
             int hunger = food == null ? 100 : WolfNeeds.hunger(w);
             if (thirst >= 80 && hunger >= 80) continue;
-            if (thirst <= hunger) WolfGuide.guide(w, WolfGuide.WATER, water.stand(), now + GUIDE_TIME);
-            else WolfGuide.guide(w, WolfGuide.FOOD, food.pos(), now + GUIDE_TIME);
-            sent++;
+            chosen.add(w);
+            kinds.add(thirst <= hunger ? WolfGuide.WATER : WolfGuide.FOOD);
+        }
+        int sent = chosen.size();
+        for (int i = 0; i < sent; i++) {
+            int kind = kinds.get(i);
+            WolfGuide.guide(chosen.get(i), kind, kind == WolfGuide.WATER ? water.stand() : food.pos(), now + GUIDE_TIME, player.getUUID(), sent);
         }
         if (sent > 0) player.displayClientMessage(Lang.tr("message.wolfwalkers.staff.guide.sent", sent), true);
     }

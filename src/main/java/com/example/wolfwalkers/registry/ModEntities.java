@@ -2,6 +2,7 @@ package com.example.wolfwalkers.registry;
 
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.entity.SpiritWolf;
+import com.example.wolfwalkers.entity.WolfHunter;
 import com.example.wolfwalkers.entity.WildWolf;
 import com.example.wolfwalkers.entity.WolfwalkerNpc;
 import net.minecraft.resources.ResourceLocation;
@@ -32,4 +33,11 @@ public class ModEntities {
                     .sized(0.6F, 1.8F)
                     .clientTrackingRange(8)
                     .build(new ResourceLocation(WolfwalkersMod.MODID, "wolfwalker").toString()));
+
+    /** The wolf hunters: villagers who patrol the woods looking for wolves (see {@link WolfHunter}). */
+    public static final RegistryObject<EntityType<WolfHunter>> WOLF_HUNTER = ENTITIES.register("wolf_hunter",
+            () -> EntityType.Builder.of(WolfHunter::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F)
+                    .clientTrackingRange(8)
+                    .build(new ResourceLocation(WolfwalkersMod.MODID, "wolf_hunter").toString()));
 }

@@ -94,4 +94,6 @@ public final class FavorMarkers {
         SENT.remove(event.getEntity().getUUID());
         DIRTY.remove(event.getEntity().getUUID());
     }
+
+    public static void clearAll() { SENT.clear(); DIRTY.clear(); }
 }

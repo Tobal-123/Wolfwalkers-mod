@@ -36,6 +36,13 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.behavior.EntityTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.item.ItemStack;
@@ -96,9 +103,20 @@ public final class WolfwalkerRaid {
     private static final String LAST_RAID = "WwRaidLast";
     private static final String RAIDS_WON = "WwRaidsWon";
     private static final String HIT_TICK = "WwRaidHit";
+    private static final String KIND_TAG = "WwRaiderKind";
+    private static final String ARROW_TAG = "WwRaidArrow";
+    private static final String RETRY_AT = "WwRaidRetry";
 
     private static final long COOLDOWN = 36000L;           // 30 minutes between raids on the same player
-    private static final long TIME_LIMIT = 6000L;          // 5 minutes
+    private static final long TIME_LIMIT = 4800L;          // 4 minutes for the first wave...
+    private static final long TIME_PER_WAVE = 2400L;       // ...plus 2 more for each further one
+    private static final long BREATHER = 200L;             // pause between a beaten wave and the next (10 s)
+    private static final long WAVE_PRESSURE = 2400L;       // the next wave joins after 2 min even if some are still standing
+    private static final int MISSING_STEPS = 120;          // a raider unloaded/discarded for 60 s no longer counts
+    private static final double SPAWN_MIN = 24.0D;         // ring around the village where attackers appear
+    private static final double SPAWN_MAX = 38.0D;
+    private static final double PLAYER_SAFE = 22.0D;       // nobody appears closer than this to ANY player
+    private static final int MAX_AT_ONCE = 12;
     private static final int CHECK_INTERVAL = 600;         // ticks between chances (per player)
     private static final int MIN_WOLFWALKERS = 3;
     private static final float CHANCE = 0.10F;
@@ -121,6 +139,12 @@ public final class WolfwalkerRaid {
 
     private enum Outcome { WON, DEFEATED, RETREATED, CANCELLED }
 
+    /** What a raider is. Saved on the entity (KIND_TAG) so every other part of the code can ask. */
+    private enum Kind {
+        GRUNT, BRUTE, ARCHER, CAPTAIN;
+        static Kind of(int index) { return values()[Math.floorMod(index, values().length)]; }
+    }
+
     private static final class Raid {
         final UUID id = UUID.randomUUID();
         final UUID owner;
@@ -128,8 +152,20 @@ public final class WolfwalkerRaid {
         final BlockPos center;
         final long started;
         final Set<UUID> raiders = new HashSet<>();
+        final Set<UUID> fighters = new HashSet<>();   // players (or their tamed wolves) that hit a raider: they took part (advancement)
+        final Set<UUID> fallen = new HashSet<>();                   // killed (reported by the death event, so "dead" is never confused with "unloaded")
+        final Map<UUID, Integer> missing = new HashMap<>();         // steps a raider has not been found (unloaded chunk or discarded)
         final boolean angry;                  // started by the player's bad reputation, not by chance
         final ServerBossEvent bar;
+        boolean hated;
+        int defenders;                        // wolfwalkers around at the start: sets the size of every wave
+        int wave;                             // wave in play (1-based, 0 before the first)
+        int waves;                            // waves planned
+        int waveSize;
+        long waveStarted;
+        long clearedAt = -1L;
+        long moraleBrokenUntil;               // the captain fell: they hit weaker until then
+        long timeLimit;
         int total;
         int lastShown = -1;
 
@@ -162,6 +198,7 @@ public final class WolfwalkerRaid {
         // the worst grudge this player has in any village: below "Rechazado" the angry villagers come looking for them
         int grudge = VillageStanding.get(level).worst(player.getUUID(), now);
         boolean angry = grudge <= ANGRY_STANDING;
+        if (now < data.getLong(RETRY_AT)) return;          // a raid that found no room to start waits two minutes
         if (data.contains(LAST_RAID) && now - data.getLong(LAST_RAID) < (angry ? ANGRY_COOLDOWN : COOLDOWN)) return;
         float chance = angry ? angryChance(grudge)
                 : data.contains(LAST_RAID) || data.getInt(RAIDS_WON) > 0 ? CHANCE : FIRST_CHANCE;
@@ -203,27 +240,26 @@ public final class WolfwalkerRaid {
         for (WolfwalkerNpc npc : villagers) sum = sum.add(npc.position());
         BlockPos center = BlockPos.containing(sum.scale(1.0D / villagers.size()));
         if (raidActiveNear(level, center) || raidActiveNear(level, owner.blockPosition())) return false;   // never two at once
-        Raid raid = new Raid(owner.getUUID(), level.dimension(), center, level.getGameTime(), angry);
+        long now = level.getGameTime();
+        Raid raid = new Raid(owner.getUUID(), level.dimension(), center, now, angry);
+        raid.defenders = villagers.size();
+        if (angry) raid.hated = VillageStanding.isHated(VillageStanding.get(level).worst(owner.getUUID(), now));
+        // progression: 2 waves for a small village, a third when it is well defended or when the whole village is out for blood, a fourth for both
+        raid.waves = Mth.clamp(2 + (raid.defenders >= 6 ? 1 : 0) + (raid.hated ? 1 : 0), 2, 4);
+        raid.timeLimit = TIME_LIMIT + TIME_PER_WAVE * (raid.waves - 1);
         RAIDS.put(raid.id, raid);    // registered before the raiders exist, so the join check below lets them in
-        int wanted = Mth.clamp(2 + villagers.size() / 2, 3, 7);
-        if (angry) {          // the angrier the village, the more of them: up to two extra raiders
-            int grudge = VillageStanding.get(level).worst(owner.getUUID(), level.getGameTime());
-            wanted = Math.min(9, wanted + (VillageStanding.isHated(grudge) ? 2 : 1));
-        }
-        for (int i = 0; i < wanted; i++) {
-            Villager raider = spawnRaider(level, raid);
-            if (raider != null) raid.raiders.add(raider.getUUID());
-        }
-        if (raid.raiders.size() < 2) {          // nowhere to stand around this village: try again another time
+
+        spawnWave(level, raid);
+        if (raid.raiders.size() < 2) {          // nowhere to stand around this village: try again in two minutes
             for (UUID id : raid.raiders) {
                 Entity entity = level.getEntity(id);
                 if (entity != null) entity.discard();
             }
             RAIDS.remove(raid.id);
+            owner.getPersistentData().putLong(RETRY_AT, now + 2400L);
             return false;
         }
-        raid.total = raid.raiders.size();
-        owner.getPersistentData().putLong(LAST_RAID, level.getGameTime());
+        owner.getPersistentData().putLong(LAST_RAID, now);
         for (ServerPlayer player : level.players()) {
             if (!player.isSpectator() && player.distanceToSqr(Vec3.atCenterOf(center)) <= REWARD_RANGE * REWARD_RANGE) {
                 player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 80, 20));
@@ -238,48 +274,147 @@ public final class WolfwalkerRaid {
             }
         }
         level.playSound(null, center, SoundEvents.WOLF_HOWL, SoundSource.NEUTRAL, 1.5F, 0.7F);
-        updateBar(level, raid, raid.total);
+        updateBar(level, raid, raid.raiders.size());
         return true;
     }
 
+    /**
+     * How many of each kind make up a wave. Wave 1 is plain grunts; from wave 2 brutes and archers join and grow with every
+     * wave; the last wave (from the second on) brings the captain. A well defended village draws more brutes; an angry one more grunts.
+     * Never more than {@link #MAX_AT_ONCE} on the field.
+     */
+    private static int[] composition(Raid raid, int wave) {
+        int base = Mth.clamp(2 + raid.defenders / 3, 3, 6);
+        int grunts = Math.max(3, base + wave - 2);
+        int brutes = wave >= 2 ? (wave - 1) + (raid.defenders >= 7 ? 1 : 0) : 0;
+        int archers = wave >= 2 ? 1 + (wave >= 3 ? 1 : 0) : 0;
+        int captain = wave == raid.waves && wave >= 2 ? 1 : 0;
+        if (raid.angry) {
+            grunts += 1;
+            if (raid.hated) brutes += 1;
+        }
+        while (grunts + brutes + archers + captain > MAX_AT_ONCE && grunts > 2) grunts--;
+        return new int[]{grunts, brutes, archers, captain};
+    }
+
+    /** Sends in the next wave. Returns how many raiders actually found a place to appear. */
+    private static int spawnWave(ServerLevel level, Raid raid) {
+        raid.wave++;
+        raid.waveStarted = level.getGameTime();
+        raid.clearedAt = -1L;
+        int[] counts = composition(raid, raid.wave);
+        int spawned = 0;
+        for (int k = 0; k < counts.length; k++) {
+            for (int i = 0; i < counts[k]; i++) {
+                Villager raider = spawnRaider(level, raid, Kind.of(k));
+                if (raider != null) {
+                    raid.raiders.add(raider.getUUID());
+                    spawned++;
+                }
+            }
+        }
+        raid.waveSize = spawned;
+        raid.total += spawned;
+        if (raid.wave >= 2 && spawned > 0) {
+            Vec3 center = Vec3.atCenterOf(raid.center);
+            for (ServerPlayer player : level.players()) {
+                if (player.isSpectator() || player.distanceToSqr(center) > REWARD_RANGE * REWARD_RANGE) continue;
+                player.sendSystemMessage(Lang.tr("quest.wolfwalkers.raid.wave", raid.wave, raid.waves).withStyle(ChatFormatting.GOLD));
+                if (raid.wave == raid.waves) {
+                    player.sendSystemMessage(Lang.tr("quest.wolfwalkers.raid.wave.final").withStyle(ChatFormatting.DARK_RED));
+                }
+            }
+            level.playSound(null, raid.center, SoundEvents.WOLF_HOWL, SoundSource.NEUTRAL, 1.2F, 0.6F);
+        }
+        return spawned;
+    }
+
     @Nullable
-    private static Villager spawnRaider(ServerLevel level, Raid raid) {
-        BlockPos pos = findSpot(level, raid.center, 16, 26);
+    private static Villager spawnRaider(ServerLevel level, Raid raid, Kind kind) {
+        BlockPos pos = findSpot(level, raid.center, (int) SPAWN_MIN, (int) SPAWN_MAX);
         if (pos == null) return null;
         Villager villager = EntityType.VILLAGER.create(level);
         if (villager == null) return null;
         villager.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
-        villager.getPersistentData().putUUID(RAIDER_TAG, raid.id);
+        CompoundTag data = villager.getPersistentData();
+        data.putUUID(RAIDER_TAG, raid.id);
+        data.putInt(KIND_TAG, kind.ordinal());
         villager.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);
         villager.setVillagerData(villager.getVillagerData().setType(VillagerType.byBiome(level.getBiome(pos))));
-        villager.setCustomName(Lang.tr("entity.wolfwalkers.raider").withStyle(ChatFormatting.DARK_RED));
+        String nameKey = switch (kind) {
+            case GRUNT -> "entity.wolfwalkers.raider";
+            case BRUTE -> "entity.wolfwalkers.raider.brute";
+            case ARCHER -> "entity.wolfwalkers.raider.archer";
+            case CAPTAIN -> "entity.wolfwalkers.raider.captain";
+        };
+        villager.setCustomName(Lang.tr(nameKey).withStyle(kind == Kind.CAPTAIN ? ChatFormatting.GOLD : ChatFormatting.DARK_RED));
         villager.setCustomNameVisible(true);
         villager.setPersistenceRequired();
-        villager.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(level.random.nextBoolean() ? Items.IRON_AXE : Items.IRON_SHOVEL));
+        ItemStack weapon = switch (kind) {
+            case GRUNT -> new ItemStack(level.random.nextBoolean() ? Items.IRON_AXE : Items.IRON_SHOVEL);
+            case BRUTE -> new ItemStack(Items.IRON_SWORD);
+            case ARCHER -> new ItemStack(Items.BOW);
+            case CAPTAIN -> new ItemStack(Items.GOLDEN_AXE);
+        };
+        villager.setItemSlot(EquipmentSlot.MAINHAND, weapon);
         villager.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        // a villager has 20 health and no armour of its own: the tougher kinds get theirs here
+        switch (kind) {
+            case BRUTE -> stats(villager, 36.0D, 6.0D);
+            case ARCHER -> stats(villager, 16.0D, 0.0D);
+            case CAPTAIN -> stats(villager, 44.0D, 8.0D);
+            default -> { }
+        }
         level.addFreshEntityWithPassengers(villager);
         return villager;
     }
 
-    /** A free standing spot on a ring around the village (works in caves too: it looks up and down from the centre). */
+    private static void stats(Villager villager, double health, double armor) {
+        var maxHealth = villager.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth != null) maxHealth.setBaseValue(health);
+        var armour = villager.getAttribute(Attributes.ARMOR);
+        if (armour != null) armour.setBaseValue(armor);
+        villager.setHealth(villager.getMaxHealth());
+    }
+
+    private static Kind kindOf(Entity entity) {
+        return Kind.of(entity.getPersistentData().getInt(KIND_TAG));
+    }
+
+    /**
+     * A free standing spot on a ring around the village. Never near a player ({@link #PLAYER_SAFE} blocks from every player, not just the owner),
+     * never in a chunk that is not ticking. Tries the surface first (hills, forests), then looks up and down from the centre (caves).
+     */
     @Nullable
     private static BlockPos findSpot(ServerLevel level, BlockPos center, int min, int max) {
         RandomSource random = level.random;
-        for (int attempt = 0; attempt < 40; attempt++) {
+        for (int attempt = 0; attempt < 60; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2.0D;
             double distance = min + random.nextDouble() * (max - min);
             int x = center.getX() + (int) Math.round(Math.cos(angle) * distance);
             int z = center.getZ() + (int) Math.round(Math.sin(angle) * distance);
-            if (!level.hasChunkAt(new BlockPos(x, center.getY(), z))) continue;
-            for (int y = center.getY() + 8; y >= center.getY() - 8; y--) {
-                BlockPos pos = new BlockPos(x, y, z);
-                BlockPos below = pos.below();
-                if (level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
-                        && free(level, pos) && free(level, pos.above())
-                        && level.getNearestPlayer(x + 0.5D, y, z + 0.5D, 6.0D, false) == null) {
-                    return pos;
-                }
+            BlockPos column = new BlockPos(x, center.getY(), z);
+            if (!level.hasChunkAt(column) || !level.isPositionEntityTicking(column)) continue;
+            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            if (Math.abs(surface - center.getY()) <= 24) {
+                BlockPos spot = standable(level, new BlockPos(x, surface, z));
+                if (spot != null) return spot;
             }
+            for (int y = center.getY() + 8; y >= center.getY() - 8; y--) {
+                BlockPos spot = standable(level, new BlockPos(x, y, z));
+                if (spot != null) return spot;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static BlockPos standable(ServerLevel level, BlockPos pos) {
+        BlockPos below = pos.below();
+        if (level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
+                && free(level, pos) && free(level, pos.above())
+                && level.getNearestPlayer(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, PLAYER_SAFE, false) == null) {
+            return pos;
         }
         return null;
     }
@@ -314,27 +449,56 @@ public final class WolfwalkerRaid {
         }
         if (!level.hasChunkAt(raid.center)) return true;
 
+        long now = level.getGameTime();
         List<Villager> alive = new ArrayList<>();
-        for (UUID id : raid.raiders) {
-            if (level.getEntity(id) instanceof Villager villager && villager.isAlive()) alive.add(villager);
+        boolean captainAlive = false;
+        for (Iterator<UUID> it = raid.raiders.iterator(); it.hasNext(); ) {
+            UUID id = it.next();
+            if (raid.fallen.remove(id)) {          // killed: the death event said so
+                raid.missing.remove(id);
+                it.remove();
+                continue;
+            }
+            if (level.getEntity(id) instanceof Villager villager && villager.isAlive()) {
+                alive.add(villager);
+                raid.missing.remove(id);
+                if (kindOf(villager) == Kind.CAPTAIN) captainAlive = true;
+            } else if (raid.missing.merge(id, 1, Integer::sum) > MISSING_STEPS) {
+                // not found for a full minute: unloaded for good or discarded. Waiting that long first is what stops a raider that
+                // merely wandered into an unloaded chunk from counting as dead (which used to hand out false victories).
+                raid.missing.remove(id);
+                it.remove();
+            }
         }
-        raid.raiders.removeIf(id -> alive.stream().noneMatch(v -> v.getUUID().equals(id)));
         List<WolfwalkerNpc> defenders = nearbyWolfwalkers(level, center, AREA);
 
-        if (alive.isEmpty()) {
-            finish(level, raid, defenders.isEmpty() ? Outcome.DEFEATED : Outcome.WON, defenders);
-            return false;
-        }
         if (defenders.isEmpty()) {
             finish(level, raid, Outcome.DEFEATED, defenders);
             return false;
         }
-        if (level.getGameTime() - raid.started > TIME_LIMIT) {
+        if (now - raid.started > raid.timeLimit) {
             finish(level, raid, Outcome.RETREATED, defenders);
             return false;
         }
 
-        for (Villager raider : alive) drive(level, raider, defenders);
+        if (raid.raiders.isEmpty()) {                          // the wave is beaten
+            if (raid.wave >= raid.waves) {
+                finish(level, raid, Outcome.WON, defenders);
+                return false;
+            }
+            if (raid.clearedAt < 0L) raid.clearedAt = now;
+            if (now - raid.clearedAt >= BREATHER && spawnWave(level, raid) == 0) {
+                finish(level, raid, Outcome.WON, defenders);    // nowhere left to appear: the village held
+                return false;
+            }
+        } else if (raid.wave < raid.waves && now - raid.waveStarted > 600L
+                && (alive.size() <= Math.max(1, raid.waveSize / 4) || now - raid.waveStarted > WAVE_PRESSURE)) {
+            spawnWave(level, raid);                              // reinforcements: stragglers do not stall the raid
+        }
+
+        boolean rallied = captainAlive;
+        boolean broken = now < raid.moraleBrokenUntil;
+        for (Villager raider : alive) drive(level, raider, defenders, rallied, broken);
         if (second) {
             wakeDefenders(defenders, alive);
             updateBar(level, raid, alive.size());
@@ -342,40 +506,82 @@ public final class WolfwalkerRaid {
         return true;
     }
 
-    /** Walks a raider to the nearest wolfwalker and hits it when it gets there. */
-    private static void drive(ServerLevel level, Villager raider, List<WolfwalkerNpc> defenders) {
+    /** Walks a raider at its target and hits it. Archers shoot from a distance; the captain stays behind the others. */
+    private static void drive(ServerLevel level, Villager raider, List<WolfwalkerNpc> defenders, boolean rallied, boolean broken) {
+        Kind kind = kindOf(raider);
         WolfwalkerNpc target = null;
         double best = Double.MAX_VALUE;
         for (WolfwalkerNpc npc : defenders) {
             double distance = raider.distanceToSqr(npc);
+            // archers pick on the weakest defender within range, everyone else the nearest
+            if (kind == Kind.ARCHER && distance < 16.0D * 16.0D) distance = distance * (0.3D + 0.7D * (npc.getHealth() / npc.getMaxHealth()));
             if (distance < best) {
                 best = distance;
                 target = npc;
             }
         }
         if (target == null) return;
+        double real = raider.distanceToSqr(target);
         var brain = raider.getBrain();
         // a villager that is hurt panics and runs away: this raider has made up its mind
         brain.eraseMemory(MemoryModuleType.HURT_BY);
         brain.eraseMemory(MemoryModuleType.HURT_BY_ENTITY);
         brain.eraseMemory(MemoryModuleType.NEAREST_HOSTILE);
         brain.eraseMemory(MemoryModuleType.AVOID_TARGET);
-        brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new EntityTracker(target, false), 0.65F, 1));
         brain.setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(target, true));
 
+        boolean holdBack = (kind == Kind.ARCHER && real < 14.0D * 14.0D && real > 5.0D * 5.0D && raider.hasLineOfSight(target))
+                || (kind == Kind.CAPTAIN && real < 7.0D * 7.0D);
+        float speed = switch (kind) {
+            case GRUNT -> 0.65F;
+            case BRUTE -> 0.6F;
+            case ARCHER -> 0.7F;
+            case CAPTAIN -> 0.6F;
+        };
+        if (holdBack) {
+            brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+        } else {
+            brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new EntityTracker(target, false), speed, 1));
+        }
+
         CompoundTag data = raider.getPersistentData();
-        if (best <= 2.8D * 2.8D && raider.hasLineOfSight(target) && raider.tickCount - data.getInt(HIT_TICK) >= 18) {
+        int sinceHit = raider.tickCount - data.getInt(HIT_TICK);
+        if (kind == Kind.ARCHER && real <= 14.0D * 14.0D && real > 4.0D * 4.0D && sinceHit >= 50 && raider.hasLineOfSight(target)) {
+            data.putInt(HIT_TICK, raider.tickCount);
+            shoot(level, raider, target, broken);
+        } else if (real <= 2.8D * 2.8D && raider.hasLineOfSight(target) && sinceHit >= 18) {
             data.putInt(HIT_TICK, raider.tickCount);
             raider.swing(InteractionHand.MAIN_HAND);
-            float damage = 2.5F + level.random.nextInt(3);          // 2.5 - 4.5 (a villager has no attack attribute of its own)
+            float damage = switch (kind) {                          // a villager has no attack attribute of its own
+                case GRUNT -> 2.5F + level.random.nextInt(3);       // 2.5 - 4.5
+                case BRUTE -> 4.0F + level.random.nextInt(3);       // 4 - 6
+                case CAPTAIN -> 3.0F + level.random.nextInt(3);     // 3 - 5
+                case ARCHER -> 1.5F;
+            };
+            if (rallied && kind != Kind.CAPTAIN) damage *= 1.25F;   // the captain's presence drives them on
+            if (broken) damage *= 0.6F;                             // the captain fell
             if (target.hurt(level.damageSources().mobAttack(raider), damage)) {
-                target.knockback(0.4D, raider.getX() - target.getX(), raider.getZ() - target.getZ());
+                target.knockback(kind == Kind.BRUTE ? 0.7D : 0.4D, raider.getX() - target.getX(), raider.getZ() - target.getZ());
             }
         }
         if (raider.tickCount % 40 == 0) {
             level.sendParticles(ParticleTypes.ANGRY_VILLAGER, raider.getX(), raider.getEyeY() + 0.5D, raider.getZ(),
                     2, 0.2D, 0.1D, 0.2D, 0.0D);
         }
+    }
+
+    private static void shoot(ServerLevel level, Villager archer, LivingEntity target, boolean broken) {
+        archer.swing(InteractionHand.MAIN_HAND);
+        Arrow arrow = new Arrow(level, archer);
+        arrow.setBaseDamage(broken ? 1.2D : 2.0D);
+        arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
+        arrow.getPersistentData().putBoolean(ARROW_TAG, true);
+        double dx = target.getX() - archer.getX();
+        double dz = target.getZ() - archer.getZ();
+        double dy = target.getY(0.33D) - arrow.getY();
+        arrow.shoot(dx, dy + Math.sqrt(dx * dx + dz * dz) * 0.18D, dz, 1.6F, 8.0F);
+        level.playSound(null, archer.blockPosition(), SoundEvents.SKELETON_SHOOT, SoundSource.HOSTILE, 1.0F, 0.9F);
+        level.addFreshEntity(arrow);
     }
 
     /** A wolfwalker with a raider close by shifts into a wolf and goes for it, even before it has been hit. */
@@ -397,10 +603,11 @@ public final class WolfwalkerRaid {
     }
 
     private static void updateBar(ServerLevel level, Raid raid, int alive) {
-        if (alive != raid.lastShown) {
-            raid.lastShown = alive;
-            raid.bar.setName(Lang.tr("quest.wolfwalkers.raid.bar", alive).withStyle(ChatFormatting.RED));
-            raid.bar.setProgress(raid.total == 0 ? 0.0F : alive / (float) raid.total);
+        int key = raid.wave * 1000 + alive;
+        if (key != raid.lastShown) {
+            raid.lastShown = key;
+            raid.bar.setName(Lang.tr("quest.wolfwalkers.raid.bar.wave", raid.wave, raid.waves, alive).withStyle(ChatFormatting.RED));
+            raid.bar.setProgress(raid.waveSize == 0 ? 0.0F : Math.min(1.0F, alive / (float) raid.waveSize));
         }
         Vec3 center = Vec3.atCenterOf(raid.center);
         for (ServerPlayer player : level.players()) {
@@ -410,6 +617,47 @@ public final class WolfwalkerRaid {
                 raid.bar.removePlayer(player);
             }
         }
+    }
+
+    /** Reports kills (so a death is never mistaken for an unloaded chunk) and breaks the raiders' morale when the captain falls. */
+    @SubscribeEvent
+    public static void onRaiderDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof Villager villager) || !(villager.level() instanceof ServerLevel level)) return;
+        CompoundTag data = villager.getPersistentData();
+        if (!data.hasUUID(RAIDER_TAG)) return;
+        Raid raid = RAIDS.get(data.getUUID(RAIDER_TAG));
+        if (raid == null) return;
+        raid.fallen.add(villager.getUUID());
+        if (kindOf(villager) == Kind.CAPTAIN) {
+            raid.moraleBrokenUntil = level.getGameTime() + 400L;
+            Vec3 center = Vec3.atCenterOf(raid.center);
+            for (ServerPlayer player : level.players()) {
+                if (!player.isSpectator() && player.distanceToSqr(center) <= REWARD_RANGE * REWARD_RANGE) {
+                    player.sendSystemMessage(Lang.tr("quest.wolfwalkers.raid.captain.fall").withStyle(ChatFormatting.GREEN));
+                }
+            }
+        }
+    }
+
+    /** Raiders' arrows pass through other raiders instead of hurting them. */
+    @SubscribeEvent
+    public static void onArrowImpact(ProjectileImpactEvent event) {
+        if (!event.getProjectile().getPersistentData().getBoolean(ARROW_TAG)) return;
+        if (event.getRayTraceResult() instanceof EntityHitResult hit && isRaider(hit.getEntity())) event.setCanceled(true);
+    }
+
+    // ---------------------------------------------------------------- who took part (for the advancement)
+    @SubscribeEvent
+    public static void onRaiderHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        Entity victim = event.getEntity();
+        if (victim.level().isClientSide || !isRaider(victim)) return;
+        Entity source = event.getSource().getEntity();
+        ServerPlayer fighter = null;
+        if (source instanceof ServerPlayer sp) fighter = sp;
+        else if (source instanceof net.minecraft.world.entity.TamableAnimal pet && pet.getOwner() instanceof ServerPlayer owner) fighter = owner;
+        if (fighter == null) return;
+        Raid raid = RAIDS.get(victim.getPersistentData().getUUID(RAIDER_TAG));
+        if (raid != null) raid.fighters.add(fighter.getUUID());
     }
 
     // ---------------------------------------------------------------- the end
@@ -433,6 +681,9 @@ public final class WolfwalkerRaid {
             switch (outcome) {
                 case WON -> {
                     player.getPersistentData().putInt(RAIDS_WON, player.getPersistentData().getInt(RAIDS_WON) + 1);
+                    if (!raid.angry && raid.fighters.contains(player.getUUID())) {
+                        com.example.wolfwalkers.advancement.ModTriggers.DEFENDED_VILLAGE.trigger(player);   // advancement
+                    }
                     player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 80, 20));
                     player.connection.send(new ClientboundSetTitleTextPacket(
                             Lang.tr("quest.wolfwalkers.raid.win.title").withStyle(ChatFormatting.GREEN)));
@@ -443,7 +694,7 @@ public final class WolfwalkerRaid {
                         // the wolfwalkers are safe, but this fight was the player's own doing: no reward for it
                         player.sendSystemMessage(Lang.tr("quest.wolfwalkers.raid.win.angry").withStyle(ChatFormatting.GRAY));
                     } else {
-                        reward(level, player, defenders);
+                        reward(level, player, defenders, raid.waves);
                     }
                 }
                 case DEFEATED -> player.sendSystemMessage(Lang.tr("quest.wolfwalkers.raid.lose").withStyle(ChatFormatting.RED));
@@ -459,7 +710,8 @@ public final class WolfwalkerRaid {
      * diamonds and/or a valuable gift (an item from what the surviving wolfwalkers sell, or a mod item). They add up
      * to 110%, so they cannot be one draw. A victory never ends empty-handed: with no luck at all, a few emeralds.
      */
-    private static void reward(ServerLevel level, ServerPlayer player, List<WolfwalkerNpc> survivors) {
+    private static void reward(ServerLevel level, ServerPlayer player, List<WolfwalkerNpc> survivors, int waves) {
+        int extra = Math.max(0, waves - 2);             // each wave beyond the second is worth more
         RandomSource random = level.random;
         boolean any = false;
         if (random.nextFloat() < BOOK_CHANCE) {
@@ -469,14 +721,14 @@ public final class WolfwalkerRaid {
             any = true;
         }
         if (random.nextFloat() < EMERALD_CHANCE) {
-            giveEmeralds(player, 4 + random.nextInt(9));
+            giveEmeralds(player, 4 + random.nextInt(9) + extra * 3);
             any = true;
         }
         if (random.nextFloat() < WOLF_CHANCE && giveWolf(level, player)) {
             player.sendSystemMessage(Lang.tr("quest.wolfwalkers.raid.reward.wolf").withStyle(ChatFormatting.AQUA));
             any = true;
         }
-        if (random.nextFloat() < VALUABLE_CHANCE) {
+        if (random.nextFloat() < VALUABLE_CHANCE + 0.08F * extra) {
             int pick = random.nextInt(10);           // diamonds only 40%, a gift only 30%, both 30%
             if (pick < 4 || pick >= 7) {
                 int diamonds = 1 + random.nextInt(3);

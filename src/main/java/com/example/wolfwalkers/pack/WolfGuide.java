@@ -17,7 +17,16 @@ public final class WolfGuide {
     private WolfGuide() { }
 
     public static void guide(Wolf wolf, int kind, BlockPos pos, long until) {
+        guide(wolf, kind, pos, until, null, 0);
+    }
+
+    /** Same, remembering who sent the wolf and how many wolves were sent in that same use of the staff (for the advancement). */
+    public static void guide(Wolf wolf, int kind, BlockPos pos, long until, @Nullable java.util.UUID owner, int group) {
         CompoundTag t = new CompoundTag();
+        if (owner != null) {
+            t.putUUID("o", owner);
+            t.putInt("n", group);
+        }
         t.putInt("k", kind);
         t.putLong("p", pos.asLong());
         t.putLong("u", until);
@@ -39,6 +48,12 @@ public final class WolfGuide {
     /** The wolf got where it was sent: the guide ends and it now wants to drink / eat for a while. */
     public static void arrived(Wolf wolf, long now) {
         int kind = kind(wolf);
+        CompoundTag guide = wolf.getPersistentData().getCompound(GUIDE);
+        if (guide.hasUUID("o") && guide.getInt("n") >= 1 && guide.getInt("n") <= 3
+                && wolf.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            net.minecraft.server.level.ServerPlayer sender = sl.getServer().getPlayerList().getPlayer(guide.getUUID("o"));
+            if (sender != null) com.example.wolfwalkers.advancement.ModTriggers.GUIDED_PACK.trigger(sender);   // advancement
+        }
         wolf.getPersistentData().remove(GUIDE);
         CompoundTag w = new CompoundTag();
         w.putInt("k", kind);

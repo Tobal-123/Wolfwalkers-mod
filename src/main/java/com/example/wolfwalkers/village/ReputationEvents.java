@@ -129,6 +129,7 @@ public final class ReputationEvents {
     // ---------------------------------------------------------------- red bar full
     private static void hatedTick(ServerLevel level, ServerPlayer player) {
         player.addEffect(new MobEffectInstance(ModEffects.EVIL_EYE.get(), EYE_TICKS, 0, false, true, true));
+        com.example.wolfwalkers.advancement.ModTriggers.HATED_VILLAGE.trigger(player);   // advancement: red bar full + Evil Eye
         RandomSource random = level.random;
         List<Villager> villagers = level.getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(HATE_RANGE, 8.0D, HATE_RANGE),
                 v -> v.isAlive() && !VillagerOpinions.isDecoration(v));
@@ -287,4 +288,6 @@ public final class ReputationEvents {
             default -> new MerchantOffer(new ItemStack(Items.EMERALD, 8), new ItemStack(Items.DIAMOND), SPECIAL_USES, SPECIAL_XP, 0.05F);
         };
     }
+
+    public static void clearAll() { SENT.clear(); }
 }

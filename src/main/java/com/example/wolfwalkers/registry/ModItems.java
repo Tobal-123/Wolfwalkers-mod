@@ -67,6 +67,9 @@ public class ModItems {
     public static final RegistryObject<Item> WILD_WOLF_SPAWN_EGG = ITEMS.register("wild_wolf_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.WILD_WOLF, 0x8C7355, 0xE0D2B4, new Item.Properties()));
 
+    public static final RegistryObject<Item> WOLF_HUNTER_SPAWN_EGG = ITEMS.register("wolf_hunter_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.WOLF_HUNTER, 0x4E5B3A, 0xA0522D, new Item.Properties()));
+
     public static final RegistryObject<Item> WOLFWALKER_SPAWN_EGG = ITEMS.register("wolfwalker_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.WOLFWALKER, 0x7A5A3A, 0xB8E0FF, new Item.Properties()));
 
@@ -83,4 +86,31 @@ public class ModItems {
             () -> new com.example.wolfwalkers.item.WolfArmorItem(com.example.wolfwalkers.item.WolfArmorTier.DIAMOND));
     public static final RegistryObject<Item> NETHERITE_WOLF_ARMOR = ITEMS.register("netherite_wolf_armor",
             () -> new com.example.wolfwalkers.item.WolfArmorItem(com.example.wolfwalkers.item.WolfArmorTier.NETHERITE));
+
+    // ---- advancement icons (hidden: not in any creative tab; the advancement screen needs an item to draw)
+    public static final RegistryObject<Item> ADVANCEMENT_ICON_MONSTER = ITEMS.register("advancement_icon_monster",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ADVANCEMENT_ICON_HERO = ITEMS.register("advancement_icon_hero",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ADVANCEMENT_ICON_DETERMINATION = ITEMS.register("advancement_icon_determination",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ADVANCEMENT_ICON_STAFF = ITEMS.register("advancement_icon_staff",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ADVANCEMENT_ICON_PRINCE = ITEMS.register("advancement_icon_prince",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ADVANCEMENT_ICON_ALPHA_OMEGA = ITEMS.register("advancement_icon_alpha_omega",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ADVANCEMENT_ICON_SONG = ITEMS.register("advancement_icon_song",
+            () -> new Item(new Item.Properties()));
+
+    // ---- music discs (the three tracks in sounds/records). They drop from a creeper killed by a skeleton (tag creeper_drop_music_discs).
+    public static final RegistryObject<Item> MUSIC_DISC_STONES_BENEATH_THE_BROOK = ITEMS.register("music_disc_stones_beneath_the_brook",
+            () -> new net.minecraft.world.item.RecordItem(10, ModSounds.DISC_STONES_BENEATH_THE_BROOK,
+                    new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 3151));
+    public static final RegistryObject<Item> MUSIC_DISC_TALES_BY_THE_HEARTH = ITEMS.register("music_disc_tales_by_the_hearth",
+            () -> new net.minecraft.world.item.RecordItem(11, ModSounds.DISC_TALES_BY_THE_HEARTH,
+                    new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 3562));
+    public static final RegistryObject<Item> MUSIC_DISC_BREATH_OF_THE_ANCIENT_GROVE = ITEMS.register("music_disc_breath_of_the_ancient_grove",
+            () -> new net.minecraft.world.item.RecordItem(12, ModSounds.DISC_BREATH_OF_THE_ANCIENT_GROVE,
+                    new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 3185));
 }
