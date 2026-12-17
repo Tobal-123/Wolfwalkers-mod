@@ -28,6 +28,7 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.SPIRIT_WOLF.get(), SpiritWolfRenderer::new);
         event.registerEntityRenderer(ModEntities.WILD_WOLF.get(), WildWolfRenderer::new);
         event.registerEntityRenderer(ModEntities.WOLFWALKER.get(), WolfwalkerRenderer::new);
+        event.registerEntityRenderer(ModEntities.WOLF_HUNTER.get(), HunterRenderer::new);
         // name-tag Easter eggs (Argos / Link / Loona): the vanilla renderers, with a different skin for those names
         event.registerEntityRenderer(EntityType.WOLF, EasterWolfRenderer::new);
         event.registerEntityRenderer(EntityType.CAT, EasterCatRenderer::new);

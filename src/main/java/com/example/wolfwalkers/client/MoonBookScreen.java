@@ -42,7 +42,9 @@ public class MoonBookScreen extends Screen {
             new Page("village_favor", null), new Page("village_standing", null), new Page("village_trust", null),
             new Page("village_raid", null),
             // reputation (1.9.1): the side bar, the two extremes, angry raids
-            new Page("village_bar", null), new Page("village_extremes", null), new Page("village_angry", null)
+            new Page("village_bar", null), new Page("village_extremes", null), new Page("village_angry", null),
+            // 1.10 (Over the Hedge): hunters and raid waves
+            new Page("village_angry", null), new Page("village_raid", null)
     };
     public static final int PAGE_COUNT = PAGES.length;
     private static final int W = 292, H = 190;

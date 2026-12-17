@@ -92,4 +92,8 @@ public class WolfChatEvents {
             }
         }
     }
+
+    /** Housekeeping: called when a player leaves or the server stops (see {@link com.example.wolfwalkers.event.SessionCleanup}). */
+    public static void forget(java.util.UUID player) { LAST_REPLY.remove(player); }
+    public static void clearAll() { LAST_REPLY.clear(); }
 }

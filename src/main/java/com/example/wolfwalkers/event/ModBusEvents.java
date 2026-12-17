@@ -1,6 +1,7 @@
 package com.example.wolfwalkers.event;
 
 import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.entity.WolfHunter;
 import com.example.wolfwalkers.entity.WolfwalkerNpc;
 import com.example.wolfwalkers.registry.ModEntities;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -19,6 +20,7 @@ public class ModBusEvents {
         event.put(ModEntities.SPIRIT_WOLF.get(), Wolf.createAttributes().build());
         event.put(ModEntities.WILD_WOLF.get(), Wolf.createAttributes().build());
         event.put(ModEntities.WOLFWALKER.get(), WolfwalkerNpc.createAttributes().build());
+        event.put(ModEntities.WOLF_HUNTER.get(), WolfHunter.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -29,5 +31,9 @@ public class ModBusEvents {
         event.register(ModEntities.WILD_WOLF.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.OR);
+        // REPLACE, not OR: the hunter has its own rules (rare, spread out, any light) and must not inherit a permissive default
+        event.register(ModEntities.WOLF_HUNTER.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, WolfHunter::checkSpawn,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 }
