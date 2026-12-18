@@ -447,3 +447,5 @@ Versión anterior al ecosistema de lobos: transformación humano/lobo, aldeanos 
 ### Cómo mantenerlo
 - Cada entrega nueva añade una sección arriba; al publicar, pon la fecha y sube `mod_version`.
 - Las texturas, textos y estructuras se regeneran con los scripts de la raíz: `generate_totem_art.py`, `generate_pack_dialogues.py`, `generate_cave_village.py` (y los anteriores). Al reorganizar carpetas habrá que actualizar sus rutas.
+
+- Chat messages are now hidden while the player is sleeping (client only, in SleepCamera).
