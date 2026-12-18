@@ -6,6 +6,18 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
 `mod_version` en `gradle.properties` está en **1.10.2**.
 
+## Sin publicar · Interfaz única y Furia de lobos
+
+**Cambiado**
+- Clic derecho (sin agacharse) abre la charla con aldeanos **y caminantes lobo**. Solo se comercia con el botón «Comerciar».
+- Los caminantes lobo comparten charla, favores, marcadores, reputación, descuentos, regalos y oferta especial. Se elimina el menú antiguo (`NpcMenuScreen`, `NpcActionPacket`).
+- Herir o matar caminantes lobo ahora baja la reputación de su aldea.
+- Protocolo de red 10 → 11: cliente y servidor deben actualizarse a la vez.
+
+**Nuevo**
+- Efecto «Furia de lobos» (`village/WolfFury`): solo en aldeas salvajes y subterráneas con reputación -90 o menos. Hasta 30 lobos; cada baja trae 2 más; termina al morir.
+- Tras morir, la aldea no vuelve a enfurecerse (para poder hacer favores) salvo que la reputación se recupere y vuelva a caer, o que hieras a su gente otra vez.
+
 ## 1.10 · Over the Hedge — tu reputación y tus acciones sí importan
 
 Esta versión reúne en una sola entrega lo que antes eran dos líneas de trabajo (la «1.11.0» de cazadores, oleadas y aldeas, y la «1.10.2» de logros, hambre/sed y sueño). `mod_version` = **1.10.2**.
