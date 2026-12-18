@@ -3,7 +3,7 @@
 **Autor: Tobal Studio**
 
 Fan-made mod inspired by the wolfwalker folklore. All names, code and textures are original
-(no assets from the film).
+(no assets from the film). Todo el código y las texturas son originales, salvo dos skins de Easter egg (Link y Loona), hechas como homenaje de fan y que solo se activan con una name tag.
 
 ## Features
 - **Wolfwalker's Brooch**: right-click to shift into / out of wolf form (you render as a wolf, for you and other players).
