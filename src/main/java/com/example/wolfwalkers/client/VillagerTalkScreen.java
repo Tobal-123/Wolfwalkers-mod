@@ -15,12 +15,13 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.AbstractVillager;
+import com.example.wolfwalkers.entity.WolfwalkerNpc;
 
 import java.util.List;
 
 /**
- * Everyday conversation with a villager (sneak + right-click): what the villager says in a box, what the village thinks
+ * Everyday conversation with a villager or wolfwalker (right-click): what the villager says in a box, what the village thinks
  * of wolfwalkers (a bar) and of YOU (a word: stranger, esteemed...), six things to ask (day, news, work, weather,
  * wolfwalkers, trade) and a wide button to offer help (it turns into "About your errand" while you carry one from this
  * villager). The answers come from the server (see VillagerTalk and VillagerFavors); this screen only shows them.
@@ -44,7 +45,7 @@ public class VillagerTalkScreen extends Screen {
     private Component speech = Component.empty();
     private int aliveTicks;
 
-    private VillagerTalkScreen(Villager villager, int voters, int lovePct, int standing, boolean favorActive, String messageFrom) {
+    private VillagerTalkScreen(AbstractVillager villager, int voters, int lovePct, int standing, boolean favorActive, String messageFrom) {
         super(villager.getDisplayName());
         this.messageFrom = messageFrom;
         this.entityId = villager.getId();
@@ -56,7 +57,7 @@ public class VillagerTalkScreen extends Screen {
 
     public static void open(OpenVillagerTalkPacket msg) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.level.getEntity(msg.entityId) instanceof Villager villager) {
+        if (mc.level != null && mc.level.getEntity(msg.entityId) instanceof AbstractVillager villager) {
             mc.setScreen(new VillagerTalkScreen(villager, msg.voters, msg.lovePct, msg.standing, msg.favorActive, msg.messageFrom));
         }
     }
@@ -86,8 +87,11 @@ public class VillagerTalkScreen extends Screen {
         addTopic("screen.wolfwalkers.talk.news", VillagerTalk.NEWS, left + col + 6, rowY, col);
         addTopic("screen.wolfwalkers.talk.work", VillagerTalk.WORK, left, rowY + 22, col);
         addTopic("screen.wolfwalkers.talk.weather", VillagerTalk.WEATHER, left + col + 6, rowY + 22, col);
-        addTopic("screen.wolfwalkers.talk.wolves", VillagerTalk.WOLVES, left, rowY + 44, col);
-        Button trade = addTopic("screen.wolfwalkers.talk.trade", VillagerTalk.TRADE, left + col + 6, rowY + 44, col);
+        // a wolfwalker knows what it is: nobody asks it "and the wolfwalkers?"; its trade button takes the whole row
+        boolean wolfwalker = currentVillager() instanceof WolfwalkerNpc;
+        if (!wolfwalker) addTopic("screen.wolfwalkers.talk.wolves", VillagerTalk.WOLVES, left, rowY + 44, col);
+        Button trade = addTopic("screen.wolfwalkers.talk.trade", VillagerTalk.TRADE,
+                wolfwalker ? left : left + col + 6, rowY + 44, wolfwalker ? col * 2 + 6 : col);
         if (currentVillager() == null || currentVillager().isBaby()) trade.active = false;
         // offer to help: children answer it too (they send you to a grown-up), so it is never disabled
         this.favorButton = addRenderableWidget(Button.builder(favorLabel(),
@@ -104,7 +108,7 @@ public class VillagerTalkScreen extends Screen {
 
     private Component messageLabel() {
         return Component.translatable("screen.wolfwalkers.talk.message",
-                Component.translatable("entity.minecraft.villager." + (this.messageFrom.isEmpty() ? "none" : this.messageFrom)))
+                VillagerTalk.jobName(this.messageFrom.isEmpty() ? "none" : this.messageFrom))
                 .withStyle(ChatFormatting.GOLD);
     }
 
@@ -126,15 +130,15 @@ public class VillagerTalkScreen extends Screen {
         return addRenderableWidget(button);
     }
 
-    private Villager currentVillager() {
+    private AbstractVillager currentVillager() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.level != null && mc.level.getEntity(entityId) instanceof Villager v && v.isAlive() ? v : null;
+        return mc.level != null && mc.level.getEntity(entityId) instanceof AbstractVillager v && v.isAlive() ? v : null;
     }
 
     @Override
     public void tick() {
         Minecraft mc = Minecraft.getInstance();
-        Villager villager = currentVillager();
+        AbstractVillager villager = currentVillager();
         if (villager == null || mc.player == null || mc.player.distanceToSqr(villager) > 64.0D) {
             this.onClose();
             return;
@@ -174,7 +178,9 @@ public class VillagerTalkScreen extends Screen {
         int barTop = top + 86;
         int barLeft = left + PAD;
         int barWidth = W - PAD * 2;
-        if (this.voters >= VillageMood.MIN_VOTERS) {
+        if (currentVillager() instanceof WolfwalkerNpc) {
+            // a wolfwalker has no "what we think of wolfwalkers" bar
+        } else if (this.voters >= VillageMood.MIN_VOTERS) {
             int hatePct = 100 - this.lovePct;
             g.drawCenteredString(this.font, Component.translatable("screen.wolfwalkers.talk.mood", this.lovePct, hatePct),
                     cx, barTop, 0xC8B89A);

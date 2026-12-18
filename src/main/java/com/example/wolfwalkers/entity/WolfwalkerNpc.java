@@ -1,8 +1,8 @@
 package com.example.wolfwalkers.entity;
 
+import com.example.wolfwalkers.village.VillageStanding;
 import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.util.WolfForm;
-import com.example.wolfwalkers.client.NpcMenuScreen;
 import com.example.wolfwalkers.registry.ModEffects;
 import com.example.wolfwalkers.registry.ModItems;
 import net.minecraft.core.BlockPos;
@@ -18,7 +18,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
@@ -58,13 +57,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
@@ -74,7 +70,7 @@ import java.util.UUID;
 
 /**
  * A wild villager. By day it is a person; at night it turns into a wolf (a wolfwalker).
- * You can trade with it, and talk to it (sneak + right-click), in either form, as a human or as a wolf.
+ * A right-click opens the same conversation screen as with any villager (see village/VillagerTalk), in either form.
  *
  * Behaviour:
  *  - Threatened (a monster close by, or hurt by anybody) it shifts into a wolf to fight, whatever the hour, and
@@ -550,29 +546,7 @@ public class WolfwalkerNpc extends AbstractVillager {
     }
 
     // ---------------------------------------------------------------- talking & trading
-    @Override
-    public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        ItemStack held = player.getItemInHand(hand);
-        if (held.getItem() instanceof SpawnEggItem || !this.isAlive() || this.isTrading() || this.isBaby()) {
-            return super.mobInteract(player, hand);
-        }
-        if (hand != InteractionHand.MAIN_HAND) {
-            return InteractionResult.PASS;
-        }
-        if (this.level().isClientSide) {
-            if (!player.isShiftKeyDown()) {
-                // right-click opens a small menu: Talk or Trade (sneak + right-click still talks directly)
-                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> NpcMenuScreen.open(this));
-            }
-            return InteractionResult.SUCCESS;
-        }
-        if (player.isShiftKeyDown()) {
-            this.talk(player);
-        }
-        return InteractionResult.CONSUME;
-    }
-
-    /** Called by the menu (through NpcActionPacket) when the player picks "Trade". */
+    /** Called by the conversation screen's "Trade" button (see village/VillagerTalk). */
     public void startTrading(Player player) {
         if (!this.isAlive() || this.isTrading() || this.isBaby()) return;
         if (this.getOffers().isEmpty()) {
@@ -588,19 +562,22 @@ public class WolfwalkerNpc extends AbstractVillager {
      * What is said depends on the personality of the form it is in right now (wolf personality at night,
      * human personality by day), on whether the player is a wolf too (kin), and, one time in four, on its job.
      */
+    public Component line(Player player) {
+        boolean npcWolf = this.isWolfForm();
+        if (this.random.nextInt(4) == 0) return workLine();
+        int personality = npcWolf ? getWolfPersonality() : getHumanPersonality();
+        return Personalities.line(this.getUUID(), npcWolf, personality, ModEffects.isWolf(player), this.random);
+    }
+
+    public Component workLine() {
+        return Lang.tr("dialogue.wolfwalkers.role." + this.getRole().id() + (this.isWolfForm() ? ".wolf" : ".human"));
+    }
+
+    /** Says it in the chat (used when a wolf-form player writes there). */
     public void talk(Player player) {
         boolean npcWolf = this.isWolfForm();
-        boolean playerWolf = ModEffects.isWolf(player);
-        int personality = npcWolf ? getWolfPersonality() : getHumanPersonality();
-        Component line;
-        if (this.random.nextInt(4) == 0) {
-            line = Lang.tr("dialogue.wolfwalkers.role." + this.getRole().id()
-                    + (npcWolf ? ".wolf" : ".human"));
-        } else {
-            line = Personalities.line(this.getUUID(), npcWolf, personality, playerWolf, this.random);
-        }
-        Personalities.say(player, this, this.getDisplayName(), line, npcWolf, personality,
-                this.getAmbientSound(), this.getVoicePitch());
+        Personalities.say(player, this, this.getDisplayName(), line(player), npcWolf,
+                npcWolf ? getWolfPersonality() : getHumanPersonality(), this.getAmbientSound(), this.getVoicePitch());
     }
 
     /** Says a line in this villager's voice (used by the welcome greetings). */
@@ -609,15 +586,29 @@ public class WolfwalkerNpc extends AbstractVillager {
                 this.getAmbientSound(), this.getVoicePitch());
     }
 
-    /** Wolf-form players get better prices: wolfwalkers trust their own kind. */
+    /** Better prices for wolf-form players, for those the village adores and for whoever has done it favours. */
     private void applyDiscounts(Player player) {
         boolean wolf = ModEffects.isWolf(player);
+        boolean adored = this.level() instanceof ServerLevel server
+                && VillageStanding.isAdored(VillageStanding.of(server, player.getUUID(), this.blockPosition()));
+        int goodwill = this.getPersistentData().getInt(GOODWILL + player.getUUID());
         for (MerchantOffer offer : this.getOffers()) {
             offer.resetSpecialPriceDiff();
-            if (wolf) {
-                offer.addToSpecialPriceDiff(-Math.max(1, offer.getBaseCostA().getCount() / 4));
-            }
+            int discount = goodwill / 20 + (adored ? 2 : 0);
+            if (wolf) discount += Math.max(1, offer.getBaseCostA().getCount() / 4);
+            if (discount > 0) offer.addToSpecialPriceDiff(-discount);
         }
+    }
+
+    private static final String GOODWILL = "WwGoodwill_";
+
+    public void addGoodwill(UUID player, int amount) {
+        String key = GOODWILL + player;
+        this.getPersistentData().putInt(key, Math.min(40, this.getPersistentData().getInt(key) + amount));
+    }
+
+    public void clearGoodwill(UUID player) {
+        this.getPersistentData().remove(GOODWILL + player);
     }
 
     @Override

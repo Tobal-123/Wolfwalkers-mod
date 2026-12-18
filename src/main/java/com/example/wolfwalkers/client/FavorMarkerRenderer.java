@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -59,7 +59,7 @@ public final class FavorMarkerRenderer {
 
     @SubscribeEvent
     public static void onRenderLiving(RenderLivingEvent.Post<?, ?> event) {
-        if (markers.isEmpty() || !(event.getEntity() instanceof Villager villager) || villager.isInvisible()) return;
+        if (markers.isEmpty() || !(event.getEntity() instanceof AbstractVillager villager) || villager.isInvisible()) return;
         Integer mark = markers.get(villager.getId());
         if (mark == null) return;
         Minecraft mc = Minecraft.getInstance();
