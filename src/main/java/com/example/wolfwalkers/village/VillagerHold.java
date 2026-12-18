@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.village;
 
+import net.minecraft.world.entity.npc.AbstractVillager;
 import com.example.wolfwalkers.WolfwalkersMod;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -63,7 +64,7 @@ public final class VillagerHold {
 
     // ---------------------------------------------------------------- api
     /** Starts (or renews) the hold: this villager stays where it is and faces the player. */
-    public static void hold(ServerPlayer player, Villager villager) {
+    public static void hold(ServerPlayer player, AbstractVillager villager) {
         MinecraftServer server = player.getServer();
         if (server == null) return;
         Hold hold = HOLDS.get(villager.getUUID());
@@ -77,7 +78,7 @@ public final class VillagerHold {
     }
 
     /** Ends the hold on this villager (it goes back to its routine). */
-    public static void release(Villager villager) {
+    public static void release(AbstractVillager villager) {
         HOLDS.remove(villager.getUUID());
     }
 
@@ -86,7 +87,7 @@ public final class VillagerHold {
         HOLDS.values().removeIf(h -> h.player.equals(player.getUUID()));
     }
 
-    public static boolean isHeld(Villager villager) {
+    public static boolean isHeld(AbstractVillager villager) {
         return HOLDS.containsKey(villager.getUUID());
     }
 
@@ -104,8 +105,8 @@ public final class VillagerHold {
             ServerLevel level = server.getLevel(hold.dimension);
             ServerPlayer player = server.getPlayerList().getPlayer(hold.player);
             if (level == null || player == null || hold.until < now || !player.isAlive()
-                    || player.level() != level || !(level.getEntity(entry.getKey()) instanceof Villager villager)
-                    || !villager.isAlive() || villager.isSleeping() || villager.getHealth() < hold.health
+                    || player.level() != level || !(level.getEntity(entry.getKey()) instanceof AbstractVillager villager)
+                    || !villager.isAlive() || villager.isSleeping() || villager.getTarget() != null || villager.getHealth() < hold.health
                     || player.distanceToSqr(villager) > MAX_DISTANCE * MAX_DISTANCE) {
                 it.remove();
                 continue;
@@ -118,10 +119,10 @@ public final class VillagerHold {
     /** A hurt villager panics and runs: it is let go (the hold also ends on any damage, see above). */
     @SubscribeEvent
     public static void onDamage(LivingDamageEvent event) {
-        if (event.getEntity() instanceof Villager villager && !villager.level().isClientSide) release(villager);
+        if (event.getEntity() instanceof AbstractVillager villager && !villager.level().isClientSide) release(villager);
     }
 
-    private static void freeze(Villager villager, ServerPlayer player) {
+    private static void freeze(AbstractVillager villager, ServerPlayer player) {
         villager.getNavigation().stop();
         var brain = villager.getBrain();
         brain.eraseMemory(MemoryModuleType.WALK_TARGET);

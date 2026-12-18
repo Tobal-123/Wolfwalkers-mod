@@ -249,7 +249,8 @@ public class WolfFormEvents {
     public static void onChangeTarget(LivingChangeTargetEvent event) {
         if (event.getEntity() instanceof Wolf
                 && event.getNewTarget() instanceof Player player
-                && ModEffects.hasPeace(player)) {
+                && ModEffects.hasPeace(player)
+                && !com.example.wolfwalkers.village.WolfFury.isHunting(event.getEntity(), player)) {
             event.setNewTarget(null);
         }
     }

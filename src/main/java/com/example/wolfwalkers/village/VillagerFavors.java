@@ -1,5 +1,7 @@
 package com.example.wolfwalkers.village;
 
+import com.example.wolfwalkers.entity.WolfwalkerNpc;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.registry.ModEffects;
 import com.example.wolfwalkers.util.Lang;
@@ -61,7 +63,7 @@ import java.util.UUID;
  * THE ERRANDS (they last two days of game time, and you can carry four at once):
  *  - bring items: things that suit the villager's trade (a farmer wants wheat, a fletcher feathers...);
  *  - hunt: kill a few zombies, skeletons, spiders or creepers near the village (counted while you do it);
- *  - message: walk to a neighbour's side (shift + right-click to talk to them) and come back.
+ *  - message: walk to a neighbour's side (right-click to talk to them) and come back.
  * They are all handed in to the villager that gave them, by pressing the same button again.
  *
  * WHAT YOU GET. Standing in the village (+4 per point of effort), a little trust with that villager, a few emeralds
@@ -158,6 +160,12 @@ public final class VillagerFavors {
                     w(Items.BRICK, 6, 12, 1)));
             common = List.of(w(Items.BREAD, 2, 4, 1), w(Items.APPLE, 3, 6, 1), w(Items.TORCH, 8, 16, 1),
                     w(Items.STICK, 8, 16, 1), w(Items.COAL, 5, 10, 1), w(Items.WHEAT, 6, 12, 1));
+            map.put("ww_baker", List.of(w(Items.WHEAT, 8, 16, 1), w(Items.SUGAR, 4, 8, 1), w(Items.EGG, 3, 6, 1)));
+            map.put("ww_hunter", List.of(w(Items.FEATHER, 6, 12, 1), w(Items.LEATHER, 3, 6, 1), w(Items.STRING, 4, 8, 1)));
+            map.put("ww_shepherd", List.of(w(Items.WHITE_WOOL, 4, 8, 1), w(Items.BONE, 4, 8, 1), w(Items.WHEAT, 8, 12, 1)));
+            map.put("ww_shaman", List.of(w(Items.BONE, 4, 8, 1), w(Items.BROWN_MUSHROOM, 4, 8, 1), w(Items.HONEY_BOTTLE, 1, 3, 2)));
+            map.put("ww_woodsman", List.of(w(Items.OAK_LOG, 8, 16, 1), w(Items.STICK, 8, 16, 1), w(Items.APPLE, 3, 6, 1)));
+            map.put("ww_guard", List.of(w(Items.IRON_INGOT, 3, 6, 2), w(Items.LEATHER, 3, 6, 1), w(Items.COAL, 6, 10, 1)));
             table = map;
         }
         return table.getOrDefault(job, common);
@@ -176,7 +184,7 @@ public final class VillagerFavors {
     }
 
     @Nullable
-    private static CompoundTag findTask(ServerPlayer player, Villager villager) {
+    private static CompoundTag findTask(ServerPlayer player, AbstractVillager villager) {
         ListTag list = tasks(player);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag task = list.getCompound(i);
@@ -204,12 +212,12 @@ public final class VillagerFavors {
     }
 
     /** Is the player carrying an errand from this villager? (The conversation screen then offers to report back.) */
-    public static boolean hasTask(ServerPlayer player, Villager villager) {
+    public static boolean hasTask(ServerPlayer player, AbstractVillager villager) {
         return findTask(player, villager) != null;
     }
 
     /** The player's standing in the village of this villager (-100..100). */
-    public static int standing(ServerLevel level, ServerPlayer player, Villager villager) {
+    public static int standing(ServerLevel level, ServerPlayer player, AbstractVillager villager) {
         return VillageStanding.of(level, player.getUUID(), villager.blockPosition());
     }
 
@@ -257,7 +265,7 @@ public final class VillagerFavors {
 
     private static Component questDetail(ServerPlayer player, CompoundTag task, long now) {
         String job = task.contains("VJ") ? task.getString("VJ") : "none";
-        Component jobName = Component.translatable("entity.minecraft.villager." + job);
+        Component jobName = VillagerTalk.jobName(job);
         long left = task.getLong("E") - now;
         Component time = left <= 0L ? Lang.tr("quest.wolfwalkers.expired")
                 : Lang.tr("quest.wolfwalkers.time", Math.max(1L, left / 1200L));
@@ -275,7 +283,7 @@ public final class VillagerFavors {
 
     /** Where the villager that gave the errand is: its live position if it is loaded, else where it was when it asked. */
     private static BlockPos giverPos(ServerPlayer player, CompoundTag task) {
-        if (task.hasUUID("V") && player.serverLevel().getEntity(task.getUUID("V")) instanceof Villager live && live.isAlive()) {
+        if (task.hasUUID("V") && player.serverLevel().getEntity(task.getUUID("V")) instanceof AbstractVillager live && live.isAlive()) {
             return live.blockPosition();
         }
         return new BlockPos(task.getInt("AX"), task.getInt("AY"), task.getInt("AZ"));
@@ -284,7 +292,7 @@ public final class VillagerFavors {
     /** Where the neighbour of a message errand is (live if loaded, else where it was), or null for errands made before 1.10.1. */
     @Nullable
     private static BlockPos messageTarget(ServerPlayer player, CompoundTag task) {
-        if (task.hasUUID("X") && player.serverLevel().getEntity(task.getUUID("X")) instanceof Villager live && live.isAlive()) {
+        if (task.hasUUID("X") && player.serverLevel().getEntity(task.getUUID("X")) instanceof AbstractVillager live && live.isAlive()) {
             return live.blockPosition();
         }
         return task.contains("TX") ? new BlockPos(task.getInt("TX"), task.getInt("TY"), task.getInt("TZ")) : null;
@@ -318,7 +326,7 @@ public final class VillagerFavors {
             ServerLevel home = player.server.getLevel(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(task.getString("D"))));
             if (home == null) home = level;
             VillageStanding.change(home, player.getUUID(), new BlockPos(task.getInt("AX"), task.getInt("AY"), task.getInt("AZ")), -2);
-            if (level.getEntity(villagerId) instanceof Villager villager) {
+            if (level.getEntity(villagerId) instanceof AbstractVillager villager) {
                 setNext(villager, now + DECLINED_COOLDOWN[VillagerOpinions.opinionOf(villager) - VillagerOpinions.MIN]);
             }
             player.displayClientMessage(Lang.tr("favor.wolfwalkers.abandoned", "-2"), true);
@@ -339,7 +347,7 @@ public final class VillagerFavors {
 
     // ---------------------------------------------------------------- the button: "Can I help you?"
     /** What a villager answers when the player offers to help: a new errand, a reminder, a thank-you, or a no. */
-    public static Reply handle(ServerPlayer player, Villager villager) {
+    public static Reply handle(ServerPlayer player, AbstractVillager villager) {
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
         RandomSource random = villager.getRandom();
@@ -387,7 +395,7 @@ public final class VillagerFavors {
     }
 
     /** The chance (0..1) that this villager has something to ask of this player now. */
-    private static float willingness(Villager villager, int opinion, int standing, boolean wolf, long now) {
+    private static float willingness(AbstractVillager villager, int opinion, int standing, boolean wolf, long now) {
         float chance = BASE_CHANCE[opinion - VillagerOpinions.MIN] + standing * 0.003F;
         // a village that adores you asks for your help far more often; one that despises you hardly does
         if (VillageStanding.isAdored(standing)) chance += 0.15F;
@@ -397,7 +405,7 @@ public final class VillagerFavors {
         return Math.max(0.03F, Math.min(opinion <= VillagerOpinions.MIN ? 0.40F : 0.97F, chance));
     }
 
-    private static void setNext(Villager villager, long when) {
+    private static void setNext(AbstractVillager villager, long when) {
         villager.getPersistentData().putLong(NEXT_ASK, when);
     }
 
@@ -410,7 +418,7 @@ public final class VillagerFavors {
      * done) the cooldown changes the seed, and the window changes it again every five minutes, so nobody is stuck on a
      * single answer. Pure arithmetic: it changes nothing.
      */
-    private static float offerRoll(Villager villager, ServerPlayer player, long now) {
+    private static float offerRoll(AbstractVillager villager, ServerPlayer player, long now) {
         UUID v = villager.getUUID(), p = player.getUUID();
         long h = v.getMostSignificantBits() * 0x9E3779B97F4A7C15L ^ v.getLeastSignificantBits()
                 ^ p.getLeastSignificantBits() * 0xC2B2AE3D27D4EB4FL
@@ -431,7 +439,7 @@ public final class VillagerFavors {
      * to a wolf, villagers that said no or gave you something a moment ago, an errand still in progress or already
      * expired, or four errands carried already). Same rules as {@link #handle}, without doing anything.
      */
-    public static int marker(ServerLevel level, ServerPlayer player, Villager villager) {
+    public static int marker(ServerLevel level, ServerPlayer player, AbstractVillager villager) {
         if (!villager.isAlive() || villager.isBaby() || villager.isSleeping() || VillagerOpinions.isDecoration(villager)) {
             return MARK_NONE;
         }
@@ -469,7 +477,7 @@ public final class VillagerFavors {
 
     // ---------------------------------------------------------------- making an errand
     @Nullable
-    private static CompoundTag createTask(ServerLevel level, Villager villager, RandomSource random, long now) {
+    private static CompoundTag createTask(ServerLevel level, AbstractVillager villager, RandomSource random, long now) {
         int roll = random.nextInt(10);          // 50% bring items, 30% hunt, 20% message
         if (roll >= 8) {
             CompoundTag message = messageTask(level, villager, random, now);
@@ -479,7 +487,7 @@ public final class VillagerFavors {
         return fetchTask(level, villager, random, now);
     }
 
-    private static CompoundTag baseTask(ServerLevel level, Villager villager, int kind, int value, long now) {
+    private static CompoundTag baseTask(ServerLevel level, AbstractVillager villager, int kind, int value, long now) {
         CompoundTag task = new CompoundTag();
         task.putUUID("V", villager.getUUID());
         task.putString("VJ", VillagerTalk.jobOf(villager));      // for the errand list (the villager may be far away)
@@ -493,7 +501,7 @@ public final class VillagerFavors {
         return task;
     }
 
-    private static CompoundTag fetchTask(ServerLevel level, Villager villager, RandomSource random, long now) {
+    private static CompoundTag fetchTask(ServerLevel level, AbstractVillager villager, RandomSource random, long now) {
         List<Want> wants = random.nextInt(3) == 0 ? commonWants() : wantsOf(VillagerTalk.jobOf(villager));
         Want want = wants.get(random.nextInt(wants.size()));
         CompoundTag task = baseTask(level, villager, FETCH, want.value(), now);
@@ -503,7 +511,7 @@ public final class VillagerFavors {
         return task;
     }
 
-    private static CompoundTag huntTask(ServerLevel level, Villager villager, RandomSource random, long now) {
+    private static CompoundTag huntTask(ServerLevel level, AbstractVillager villager, RandomSource random, long now) {
         EntityType<?> prey;
         int count, value = 2;
         switch (random.nextInt(9)) {
@@ -526,12 +534,12 @@ public final class VillagerFavors {
 
     /** A message for a neighbour at least ten blocks away (adult, awake or not), or null if nobody is around. */
     @Nullable
-    private static CompoundTag messageTask(ServerLevel level, Villager villager, RandomSource random, long now) {
-        List<Villager> neighbours = level.getEntitiesOfClass(Villager.class, villager.getBoundingBox().inflate(40.0D, 12.0D, 40.0D),
-                n -> n != villager && n.isAlive() && !n.isBaby() && !VillagerOpinions.isDecoration(n)
+    private static CompoundTag messageTask(ServerLevel level, AbstractVillager villager, RandomSource random, long now) {
+        List<AbstractVillager> neighbours = level.getEntitiesOfClass(AbstractVillager.class, villager.getBoundingBox().inflate(40.0D, 12.0D, 40.0D),
+                n -> n != villager && VillagerTalk.isCommunity(n) && !n.isBaby() && !VillagerOpinions.isDecoration(n)
                         && n.distanceToSqr(villager) > 100.0D);
         if (neighbours.isEmpty()) return null;
-        Villager target = neighbours.get(random.nextInt(neighbours.size()));
+        AbstractVillager target = neighbours.get(random.nextInt(neighbours.size()));
         double dx = target.getX() - villager.getX(), dz = target.getZ() - villager.getZ();
         CompoundTag task = baseTask(level, villager, MESSAGE, 2, now);
         task.putUUID("X", target.getUUID());
@@ -567,7 +575,7 @@ public final class VillagerFavors {
     }
 
     private static Component jobName(CompoundTag task) {
-        return Component.translatable("entity.minecraft.villager." + task.getString("J"));
+        return VillagerTalk.jobName(task.getString("J"));
     }
 
     private static Component direction(CompoundTag task) {
@@ -576,7 +584,7 @@ public final class VillagerFavors {
 
     // ---------------------------------------------------------------- handing in
     /** The player pressed the button again with an errand in progress: it is done, or the villager reminds them what is left. */
-    private static Reply report(ServerLevel level, ServerPlayer player, Villager villager, CompoundTag task,
+    private static Reply report(ServerLevel level, ServerPlayer player, AbstractVillager villager, CompoundTag task,
                                 String village, int opinion) {
         RandomSource random = villager.getRandom();
         switch (task.getInt("K")) {
@@ -622,7 +630,7 @@ public final class VillagerFavors {
     }
 
     /** The errand is done: standing, trust, a gift, a discount, maybe a kinder opinion, maybe word getting around. */
-    private static Reply complete(ServerLevel level, ServerPlayer player, Villager villager, CompoundTag task,
+    private static Reply complete(ServerLevel level, ServerPlayer player, AbstractVillager villager, CompoundTag task,
                                   String village, int opinion) {
         RandomSource random = villager.getRandom();
         long now = level.getGameTime();
@@ -632,9 +640,10 @@ public final class VillagerFavors {
 
         int gained = 4 * value;
         int standing = VillageStanding.get(level).add(player.getUUID(), village, gained, now);
-        boolean fixed = VillagerOpinions.preacherOf(villager) != Preacher.NONE;
+        // only vanilla villagers change their mind about wolves (and preachers never do)
+        boolean fixed = !(villager instanceof Villager human) || VillagerOpinions.preacherOf(human) != Preacher.NONE;
         int newOpinion = fixed ? opinion : addTrust(villager, opinion, value, standing, now);
-        villager.getGossips().add(player.getUUID(), GossipType.MINOR_POSITIVE, 10 * value);
+        goodwill(villager, player, 10 * value);
         int emeralds = giveEmeralds(player, opinion, value, random);
         boolean spread = spreadWord(level, villager, standing, random);
         setNext(villager, now + DONE_COOLDOWN[index]);
@@ -659,6 +668,15 @@ public final class VillagerFavors {
         return new Reply(line, sound);
     }
 
+    /** The lasting discount of a favour: a gossip for a vanilla villager, remembered goodwill for a wolfwalker. */
+    static void goodwill(AbstractVillager person, ServerPlayer player, int amount) {
+        if (person instanceof Villager villager) {
+            villager.getGossips().add(player.getUUID(), GossipType.MINOR_POSITIVE, amount);
+        } else if (person instanceof WolfwalkerNpc npc) {
+            npc.addGoodwill(player.getUUID(), amount);
+        }
+    }
+
     /** Hostile villagers give nothing, wary ones sometimes one emerald, the rest as many as the errand was worth. */
     private static int giveEmeralds(ServerPlayer player, int opinion, int value, RandomSource random) {
         int count = opinion <= VillagerOpinions.MIN ? 0 : opinion == -1 ? (random.nextBoolean() ? 1 : 0) : value;
@@ -671,7 +689,7 @@ public final class VillagerFavors {
 
     // ---------------------------------------------------------------- trust and opinion
     /** Trust points of this villager (the hostile and the wary lose them with time: a point a day, or every two). */
-    private static int trustPoints(Villager villager, int opinion, long now) {
+    private static int trustPoints(AbstractVillager villager, int opinion, long now) {
         CompoundTag data = villager.getPersistentData();
         int points = data.getInt(TRUST);
         if (points > 0 && opinion <= -1) {
@@ -686,14 +704,14 @@ public final class VillagerFavors {
      * opinion one step. Whoever stands well in the village earns trust faster, whoever stands badly slower.
      * Returns the opinion after that.
      */
-    private static int addTrust(Villager villager, int opinion, int value, int standing, long now) {
+    private static int addTrust(AbstractVillager villager, int opinion, int value, int standing, long now) {
         int gain = standing >= 40 ? value + (value + 1) / 2 : standing <= -10 ? Math.max(1, value / 2) : value;
         int index = opinion - VillagerOpinions.MIN;
         int points = Math.min(2 * Math.max(1, TRUST_NEEDED[index]), trustPoints(villager, opinion, now) + gain);
         int result = opinion;
         if (opinion < VillagerOpinions.MAX && points >= TRUST_NEEDED[index] && standing >= TRUST_MIN_STANDING[index]) {
             result = opinion + 1;
-            VillagerOpinions.setOpinion(villager, result);
+            VillagerOpinions.setOpinion((Villager) villager, result);   // never reached by a wolfwalker (see complete)
             points = 0;
         }
         CompoundTag data = villager.getPersistentData();
@@ -706,7 +724,7 @@ public final class VillagerFavors {
      * With a standing of "esteemed" or better, the neighbours hear about it: up to two of them (30% each, 50% if you are
      * beloved) think a step better of wolfwalkers. Only as far as "friendly", and never the hostile ones.
      */
-    private static boolean spreadWord(ServerLevel level, Villager source, int standing, RandomSource random) {
+    private static boolean spreadWord(ServerLevel level, AbstractVillager source, int standing, RandomSource random) {
         int tier = VillageStanding.tier(standing);
         if (tier < 4) return false;
         float chance = tier >= 5 ? 0.5F : 0.3F;
@@ -730,7 +748,7 @@ public final class VillagerFavors {
      * not delivered, not expired), or null. The target shows an envelope over its head and a "Message from ..." button.
      */
     @Nullable
-    public static String pendingMessageFrom(ServerPlayer player, Villager villager) {
+    public static String pendingMessageFrom(ServerPlayer player, AbstractVillager villager) {
         ListTag list = tasks(player);
         long now = player.serverLevel().getGameTime();
         for (int i = 0; i < list.size(); i++) {
@@ -749,7 +767,7 @@ public final class VillagerFavors {
      * answers, the errand is marked as ready to hand in, and the player has to go back. Null when nothing happens.
      */
     @Nullable
-    public static Reply onMeet(ServerPlayer player, Villager villager) {
+    public static Reply onMeet(ServerPlayer player, AbstractVillager villager) {
         ListTag list = tasks(player);
         long now = player.serverLevel().getGameTime();
         for (int i = 0; i < list.size(); i++) {
@@ -760,7 +778,7 @@ public final class VillagerFavors {
             FavorMarkers.refresh(player);                 // the giver shows its "!" at once
             ServerLevel level = player.serverLevel();
             VillageStanding.change(level, player.getUUID(), villager.blockPosition(), 2);
-            villager.getGossips().add(player.getUUID(), GossipType.MINOR_POSITIVE, 8);
+            goodwill(villager, player, 8);
             player.displayClientMessage(Lang.tr("favor.wolfwalkers.message_done"), true);
             RandomSource random = villager.getRandom();
             Component line = VillagerOpinions.opinionOf(villager) < 0
@@ -798,7 +816,8 @@ public final class VillagerFavors {
     // ---------------------------------------------------------------- what the village thinks of what you do
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent event) {
-        if (!(event.getEntity() instanceof Villager villager) || villager.level().isClientSide) return;
+        if (!(event.getEntity() instanceof AbstractVillager villager) || !VillagerTalk.isCommunity(villager)
+                || villager.level().isClientSide) return;
         if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player.isCreative()) return;
         if (VillagerOpinions.isDecoration(villager)) return;           // scenery and raiders are not "the village"
         CompoundTag data = villager.getPersistentData();
@@ -812,7 +831,7 @@ public final class VillagerFavors {
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity dead = event.getEntity();
         if (dead.level().isClientSide || !(event.getSource().getEntity() instanceof ServerPlayer player)) return;
-        if (dead instanceof Villager villager) {
+        if (dead instanceof AbstractVillager villager && VillagerTalk.isCommunity(villager)) {
             if (!player.isCreative() && !VillagerOpinions.isDecoration(villager)) offend(player, villager, -15, 0.6F);
         } else if (dead instanceof IronGolem golem) {
             // a golem that was after you is self-defence; a player-built one is not "the village's"
@@ -830,10 +849,12 @@ public final class VillagerFavors {
      * Standing falls, and the victim forgets what trust it had in you. If you were in wolf form, the neighbours who saw
      * it may start thinking that wolfwalkers are violent: each has {@code badName} chance of thinking one step worse.
      */
-    private static void offend(ServerPlayer player, Villager victim, int penalty, float badName) {
+    private static void offend(ServerPlayer player, AbstractVillager victim, int penalty, float badName) {
         if (!(victim.level() instanceof ServerLevel level)) return;
         VillageStanding.change(level, player.getUUID(), victim.blockPosition(), penalty);
         victim.getPersistentData().putInt(TRUST, 0);
+        if (victim instanceof WolfwalkerNpc npc) npc.clearGoodwill(player.getUUID());
+        WolfFury.provoke(player, level, victim.blockPosition());
         player.displayClientMessage(Lang.tr("favor.wolfwalkers.standing.change", String.valueOf(penalty)), true);
         if (!ModEffects.isWolf(player)) return;
         boolean any = false;

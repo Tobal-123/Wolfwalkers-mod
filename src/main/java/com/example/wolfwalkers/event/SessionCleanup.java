@@ -30,5 +30,6 @@ public final class SessionCleanup {
         VillagerHold.clearAll();
         FavorMarkers.clearAll();
         ReputationEvents.clearAll();
+        com.example.wolfwalkers.village.WolfFury.clearAll();
     }
 }

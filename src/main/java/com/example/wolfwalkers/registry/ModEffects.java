@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.registry;
 
+import com.example.wolfwalkers.effect.WolfFuryEffect;
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.effect.EvilEyeEffect;
 import com.example.wolfwalkers.effect.PeaceEffect;
@@ -22,6 +23,9 @@ public class ModEffects {
 
     /** "Mal de Ojo": the curse of a village that despises the player (red reputation bar full). */
     public static final RegistryObject<MobEffect> EVIL_EYE = EFFECTS.register("evil_eye", EvilEyeEffect::new);
+
+    /** "Furia de lobos": a wolf community is hunting you (see village/WolfFury). */
+    public static final RegistryObject<MobEffect> WOLF_FURY = EFFECTS.register("wolf_fury", WolfFuryEffect::new);
 
     public static boolean isWolf(LivingEntity entity) {
         return entity.hasEffect(WOLF_FORM.get());

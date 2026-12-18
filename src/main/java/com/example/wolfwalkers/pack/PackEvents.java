@@ -49,6 +49,7 @@ public class PackEvents {
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Wolf wolf)) return;
+        if (com.example.wolfwalkers.village.WolfFury.isSummoned(wolf)) return;   // fury wolves: no packs, no needs
         boolean has = wolf.goalSelector.getAvailableGoals().stream()
                 .anyMatch(g -> g.getGoal() instanceof PackWanderGoal);
         if (!has) {

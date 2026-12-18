@@ -5,7 +5,7 @@ import com.example.wolfwalkers.network.FavorMarkersPacket;
 import com.example.wolfwalkers.network.ModNetwork;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -56,9 +56,9 @@ public final class FavorMarkers {
 
         Map<Integer, Integer> now = new HashMap<>();
         if (!player.isSpectator()) {
-            List<Villager> near = level.getEntitiesOfClass(Villager.class,
-                    player.getBoundingBox().inflate(RADIUS, HEIGHT, RADIUS), Villager::isAlive);
-            for (Villager villager : near) {
+            List<AbstractVillager> near = level.getEntitiesOfClass(AbstractVillager.class,
+                    player.getBoundingBox().inflate(RADIUS, HEIGHT, RADIUS), VillagerTalk::isCommunity);
+            for (AbstractVillager villager : near) {
                 if (villager.distanceToSqr(player) > RADIUS * RADIUS) continue;
                 int mark = VillagerFavors.marker(level, player, villager);
                 if (mark != VillagerFavors.MARK_NONE) now.put(villager.getId(), mark);

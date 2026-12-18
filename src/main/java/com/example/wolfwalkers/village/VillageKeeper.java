@@ -114,6 +114,25 @@ public final class VillageKeeper {
     @Nullable
     public static Long villageAt(ServerLevel level, BlockPos pos) {
         Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        return nearest(level, pos, s -> isVillage(registry, s));
+    }
+
+    /** Like {@link #villageAt}, but only wild and cave wolfwalker villages: not vanilla ones, not ruins. */
+    @Nullable
+    public static Long wolfVillageAt(ServerLevel level, BlockPos pos) {
+        Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        Long village = villageAt(level, pos);
+        if (village == null) return null;
+        Long wolves = nearest(level, pos, s -> {
+            ResourceLocation key = registry.getKey(s);
+            return key != null && key.getNamespace().equals(WolfwalkersMod.MODID)
+                    && (key.getPath().equals("wild_village") || key.getPath().equals("cave_village"));
+        });
+        return village.equals(wolves) ? wolves : null;   // the same village the reputation bar is showing
+    }
+
+    @Nullable
+    private static Long nearest(ServerLevel level, BlockPos pos, java.util.function.Predicate<Structure> wanted) {
         ChunkPos here = new ChunkPos(pos);
         Long best = null;
         double bestDistance = Double.MAX_VALUE;
@@ -122,7 +141,7 @@ public final class VillageKeeper {
                 int cx = here.x + dx, cz = here.z + dz;
                 if (!level.getChunkSource().hasChunk(cx, cz)) continue;
                 for (StructureStart start : level.structureManager().startsForStructure(new ChunkPos(cx, cz),
-                        s -> isVillage(registry, s))) {
+                        wanted)) {
                     if (!start.isValid()) continue;
                     BoundingBox box = start.getBoundingBox();
                     if (!box.inflatedBy(24).isInside(pos)) continue;

@@ -3,7 +3,7 @@ package com.example.wolfwalkers.network;
 import com.example.wolfwalkers.village.VillagerHold;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
@@ -33,7 +33,7 @@ public class VillagerTalkClosePacket {
     public static void handle(VillagerTalkClosePacket msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null || !(player.level().getEntity(msg.entityId) instanceof Villager villager)) return;
+            if (player == null || !(player.level().getEntity(msg.entityId) instanceof AbstractVillager villager)) return;
             if (msg.keepAlive) {
                 if (VillagerHold.isHeld(villager) && player.distanceToSqr(villager) <= 64.0D) VillagerHold.hold(player, villager);
             } else {

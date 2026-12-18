@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.village;
 
+import net.minecraft.world.entity.npc.AbstractVillager;
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.network.ModNetwork;
 import com.example.wolfwalkers.network.ReputationPacket;
@@ -13,8 +14,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.gossip.GossipType;
 import net.minecraft.world.entity.animal.IronGolem;
@@ -26,8 +25,6 @@ import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.items.ItemHandlerHelper;
@@ -131,9 +128,9 @@ public final class ReputationEvents {
         player.addEffect(new MobEffectInstance(ModEffects.EVIL_EYE.get(), EYE_TICKS, 0, false, true, true));
         com.example.wolfwalkers.advancement.ModTriggers.HATED_VILLAGE.trigger(player);   // advancement: red bar full + Evil Eye
         RandomSource random = level.random;
-        List<Villager> villagers = level.getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(HATE_RANGE, 8.0D, HATE_RANGE),
-                v -> v.isAlive() && !VillagerOpinions.isDecoration(v));
-        for (Villager villager : villagers) {
+        List<AbstractVillager> villagers = level.getEntitiesOfClass(AbstractVillager.class, player.getBoundingBox().inflate(HATE_RANGE, 8.0D, HATE_RANGE),
+                v -> VillagerTalk.isCommunity(v) && !VillagerOpinions.isDecoration(v));
+        for (AbstractVillager villager : villagers) {
             villager.setUnhappyCounter(40);               // they shake their heads at the sight of you
             if (random.nextInt(8) == 0) {
                 level.sendParticles(ParticleTypes.ANGRY_VILLAGER, villager.getX(), villager.getEyeY() + 0.4D, villager.getZ(),
@@ -160,15 +157,15 @@ public final class ReputationEvents {
     // ---------------------------------------------------------------- green bar full
     private static void adoredTick(ServerLevel level, ServerPlayer player, long now) {
         UUID id = player.getUUID();
-        List<Villager> around = level.getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(DISCOUNT_RANGE, 6.0D, DISCOUNT_RANGE),
-                v -> v.isAlive() && !v.isBaby() && !VillagerOpinions.isDecoration(v));
-        Villager giver = null;
+        List<AbstractVillager> around = level.getEntitiesOfClass(AbstractVillager.class, player.getBoundingBox().inflate(DISCOUNT_RANGE, 6.0D, DISCOUNT_RANGE),
+                v -> VillagerTalk.isCommunity(v) && !v.isBaby() && !VillagerOpinions.isDecoration(v));
+        AbstractVillager giver = null;
         double best = GIFT_RANGE * GIFT_RANGE;
-        for (Villager villager : around) {
-            // a lasting discount, as a gossip: they simply think well of you
-            var gossips = villager.getGossips();
-            if (gossips.getReputation(id, t -> t == GossipType.MINOR_POSITIVE) < DISCOUNT_GOSSIP) {
-                gossips.add(id, GossipType.MINOR_POSITIVE, 5);
+        for (AbstractVillager villager : around) {
+            // a lasting discount, as a gossip (wolfwalkers give theirs when the trade opens, see WolfwalkerNpc)
+            if (villager instanceof Villager human
+                    && human.getGossips().getReputation(id, t -> t == GossipType.MINOR_POSITIVE) < DISCOUNT_GOSSIP) {
+                human.getGossips().add(id, GossipType.MINOR_POSITIVE, 5);
             }
             double distance = villager.distanceToSqr(player);
             if (distance < best && VillagerOpinions.opinionOf(villager) >= 0 && !villager.isSleeping()
@@ -184,7 +181,7 @@ public final class ReputationEvents {
     }
 
     /** A villager that likes you gives you something small, from its trade or from its pantry. */
-    private static void gift(ServerLevel level, ServerPlayer player, Villager villager, long now) {
+    private static void gift(ServerLevel level, ServerPlayer player, AbstractVillager villager, long now) {
         RandomSource random = level.random;
         ItemStack stack = giftFor(VillagerTalk.jobOf(villager), random);
         villager.getPersistentData().putLong(GIFT_VILLAGER, now);
@@ -228,25 +225,11 @@ public final class ReputationEvents {
     }
 
     // ---------------------------------------------------------------- trading
-    /** A plain right-click on a villager of a village that despises you: it will not trade (talking is still allowed). */
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onInteract(PlayerInteractEvent.EntityInteract event) {
-        if (event.getHand() != InteractionHand.MAIN_HAND || event.getLevel().isClientSide) return;
-        if (!(event.getTarget() instanceof Villager villager) || !(event.getEntity() instanceof ServerPlayer player)) return;
-        if (player.isShiftKeyDown() || villager.isBaby() || VillagerOpinions.isDecoration(villager)) return;
-        ItemStack held = player.getMainHandItem();
-        if (held.is(Items.NAME_TAG) || held.is(Items.LEAD) || held.getItem() instanceof net.minecraft.world.item.SpawnEggItem) return;
-        if (!prepareTrade(player, villager)) {
-            event.setCancellationResult(InteractionResult.SUCCESS);
-            event.setCanceled(true);
-        }
-    }
-
     /**
      * Called right before a trade window opens. Returns false (and the villager refuses) when the village despises the
      * player; with a beloved player the villager's special offer is made sure to be there, and anyone else loses it.
      */
-    public static boolean prepareTrade(ServerPlayer player, Villager villager) {
+    public static boolean prepareTrade(ServerPlayer player, AbstractVillager villager) {
         if (villager.isBaby() || VillagerOpinions.isDecoration(villager)) return true;
         ServerLevel level = player.serverLevel();
         int standing = VillageStanding.of(level, player.getUUID(), villager.blockPosition());
@@ -268,7 +251,7 @@ public final class ReputationEvents {
         return true;
     }
 
-    private static void refuse(ServerPlayer player, Villager villager) {
+    private static void refuse(ServerPlayer player, AbstractVillager villager) {
         villager.setUnhappyCounter(40);
         villager.playSound(SoundEvents.VILLAGER_NO, 1.0F, 1.0F);
         player.sendSystemMessage(Component.literal("<").append(villager.getDisplayName()).append("> ")
@@ -280,7 +263,7 @@ public final class ReputationEvents {
     }
 
     /** One of four special trades, fixed per villager (by its UUID): 2 uses, then it waits for the next restock. */
-    private static MerchantOffer specialOffer(Villager villager) {
+    private static MerchantOffer specialOffer(AbstractVillager villager) {
         return switch (Math.floorMod(villager.getUUID().hashCode(), 4)) {
             case 0 -> new MerchantOffer(new ItemStack(Items.EMERALD, 2), new ItemStack(Items.GOLDEN_APPLE), SPECIAL_USES, SPECIAL_XP, 0.05F);
             case 1 -> new MerchantOffer(new ItemStack(Items.EMERALD), new ItemStack(Items.EXPERIENCE_BOTTLE, 3), SPECIAL_USES, SPECIAL_XP, 0.05F);

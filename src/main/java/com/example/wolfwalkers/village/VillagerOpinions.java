@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.village;
 
+import net.minecraft.world.entity.npc.AbstractVillager;
 import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.entity.WolfwalkerNpc;
@@ -103,7 +104,17 @@ public final class VillagerOpinions {
                 && !isDecoration(villager);
     }
 
+    /** Wolfwalkers are never scenery; a frozen one cannot take part, though. */
+    public static boolean isDecoration(AbstractVillager person) {
+        return person instanceof Villager villager ? isDecoration(villager) : person.isNoAi();
+    }
+
     // ---------------------------------------------------------------- data
+    /** A wolfwalker villager is friendly to wolves and never changes: what it thinks of YOU is your standing. */
+    public static int opinionOf(AbstractVillager person) {
+        return person instanceof Villager villager ? opinionOf(villager) : 1;
+    }
+
     public static int opinionOf(Villager villager) {
         CompoundTag data = villager.getPersistentData();
         if (!data.contains(OPINION)) {
