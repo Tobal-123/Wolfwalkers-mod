@@ -3,6 +3,7 @@ package com.example.wolfwalkers.village;
 import com.example.wolfwalkers.entity.WolfwalkerNpc;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.network.QuestListPacket;
 import com.example.wolfwalkers.registry.ModEffects;
 import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.village.VillagerOpinions.Preacher;
@@ -34,6 +35,7 @@ import net.minecraft.world.item.Items;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -334,6 +336,58 @@ public final class VillagerFavors {
             return true;
         }
         return false;
+    }
+
+    // ---------------------------------------------------------------- the giver dies: the errand dies with it
+    /**
+     * Removes every errand that this villager gave, from every player that carries one. Nothing is held against the player
+     * (no standing penalty: it is not their doing) and the other errands are left alone. Returns how many were removed.
+     */
+    private static int cancelGivenBy(ServerPlayer player, UUID giver) {
+        ListTag list = tasks(player);
+        int removed = 0;
+        for (int i = list.size() - 1; i >= 0; i--) {
+            CompoundTag task = list.getCompound(i);
+            if (task.hasUUID("V") && task.getUUID("V").equals(giver)) {
+                list.remove(i);
+                removed++;
+            }
+        }
+        if (removed > 0) {
+            player.displayClientMessage(Lang.tr("favor.wolfwalkers.giver_died"), true);
+            FavorMarkers.refresh(player);          // the "?" / "!" over its head is gone with it
+            QuestListPacket.send(player);          // and the "My errands" list the client may have open is brought up to date
+        }
+        return removed;
+    }
+
+    /**
+     * Any death of a villager or wolfwalker (a raid, a monster, a fall, the player...) cancels the errands it gave. Runs last, so a
+     * death some other mod cancels does not count. The death is also written down, so a player who was offline loses the errand
+     * the next time they log in.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onGiverDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof AbstractVillager villager) || !(villager.level() instanceof ServerLevel level)) return;
+        if (villager instanceof Villager human && WolfwalkerRaid.isRaider(human)) return;     // raiders never give errands
+        UUID id = villager.getUUID();
+        VillageKeeperData.get(level.getServer().overworld()).addFallenGiver(id);
+        for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) cancelGivenBy(player, id);
+    }
+
+    /** A player who was away when the giver died finds the errand gone when they come back. */
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        VillageKeeperData data = VillageKeeperData.get(player.server.overworld());
+        ListTag list = tasks(player);
+        if (list.isEmpty()) return;
+        List<UUID> dead = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag task = list.getCompound(i);
+            if (task.hasUUID("V") && data.isFallenGiver(task.getUUID("V"))) dead.add(task.getUUID("V"));
+        }
+        for (UUID giver : dead) cancelGivenBy(player, giver);
     }
 
     @SubscribeEvent

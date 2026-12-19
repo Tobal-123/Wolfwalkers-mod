@@ -61,6 +61,9 @@ public final class VillageKeeper {
     private static final long GUARD_KEY = 0x5DEECE66DL;
     private static final int VANILLA_SETTLERS = 3;
     private static final int WOLFWALKER_SETTLERS = 4;
+    /** After a lost raid the village gets its habitual population back over this long (30 real minutes of play). */
+    public static final long RECOVERY_TICKS = 36000L;
+    private static final int RECOVERY_PER_PASS = 2;          // never a crowd at once: they arrive a couple at a time
     /** Neighbours that must stay unnamed before one of them becomes the preacher of both paths. */
     private static final int DUAL_MIN_NEIGHBOURS = 3;
     /** Is-a-village answers per structure type: the scan below asks about every structure of every chunk, every 20 seconds. */
@@ -168,9 +171,13 @@ public final class VillageKeeper {
         long key = start.getChunkPos().toLong();
         long now = level.getGameTime();
 
+        // a village that lost a raid is refilled progressively by recover(), not all at once by the 3-minute rule below
+        boolean recovering = wolfwalkers && data.recovery(key) != null;
+        if (recovering) recover(level, box, data, key, now, people);
+
         if (!people.isEmpty()) {
             data.touch(key, now);
-        } else if (level.getEntitiesOfClass(ZombieVillager.class, area).isEmpty()
+        } else if (!recovering && level.getEntitiesOfClass(ZombieVillager.class, area).isEmpty()
                 && now - data.lastSeen(key, now) >= EMPTY_DELAY) {
             repopulate(level, box, wolfwalkers);
             data.touchNow(key, now);
@@ -189,6 +196,43 @@ public final class VillageKeeper {
         } else {
             ensurePreachers(people);
         }
+    }
+
+    // ---------------------------------------------------------------- recovery after a lost raid
+    /**
+     * The people of a village that lost a raid come back in proportion to the time passed: none right away, then
+     * {@code target * elapsed / RECOVERY_TICKS} in total, so after {@link #RECOVERY_TICKS} the habitual population is back.
+     * A couple per pass at most (so they trickle in), the guard first, and never while a raid is still going on here.
+     * It only runs while the village is loaded; if nobody is around, the clock keeps running and they all return together
+     * (a couple at a time) when somebody comes back.
+     */
+    private static void recover(ServerLevel level, BoundingBox box, VillageKeeperData data, long key, long now,
+                                List<AbstractVillager> people) {
+        long[] rec = data.recovery(key);
+        if (rec == null) return;
+        int target = (int) rec[1];
+        if (people.size() >= target || rec[2] >= target) {      // already whole again (or somebody else filled it)
+            data.endRecovery(key);
+            return;
+        }
+        if (WolfwalkerRaid.isRaidActiveNear(level, box.getCenter())) return;   // no one comes back in the middle of a fight
+        long elapsed = Math.max(0L, now - rec[0]);
+        int due = elapsed >= RECOVERY_TICKS ? target : (int) (target * elapsed / RECOVERY_TICKS);
+        int missing = Math.min(due - (int) rec[2], target - people.size());
+        boolean guard = people.stream().anyMatch(p -> p instanceof WolfwalkerNpc n && n.getRole() == WolfwalkerRole.GUARD);
+        int spawned = 0;
+        for (int i = 0; i < missing && spawned < RECOVERY_PER_PASS; i++) {
+            WolfwalkerRole role = guard ? WolfwalkerRole.randomCivilian(level.random) : WolfwalkerRole.GUARD;
+            if (!spawnWolfwalker(level, box, role)) break;       // no room right now: try again next pass
+            guard = true;
+            spawned++;
+        }
+        if (spawned > 0) {
+            data.addRecovered(key, spawned);
+            data.touchNow(key, now);
+        }
+        long[] after = data.recovery(key);
+        if (after != null && after[2] >= target) data.endRecovery(key);
     }
 
     private static boolean allLoaded(ServerLevel level, BoundingBox box) {
@@ -226,17 +270,18 @@ public final class VillageKeeper {
         arrivalEffect(level, pos);
     }
 
-    private static void spawnWolfwalker(ServerLevel level, BoundingBox box, WolfwalkerRole role) {
+    private static boolean spawnWolfwalker(ServerLevel level, BoundingBox box, WolfwalkerRole role) {
         BlockPos pos = findSpot(level, box, level.random);
-        if (pos == null) return;
+        if (pos == null) return false;
         WolfwalkerNpc npc = ModEntities.WOLFWALKER.get().create(level);
-        if (npc == null) return;
+        if (npc == null) return false;
         npc.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
         CompoundTag tag = new CompoundTag();
         tag.putInt("Role", role.ordinal());
         npc.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null, tag);
         level.addFreshEntityWithPassengers(npc);
         arrivalEffect(level, pos);
+        return true;
     }
 
     private static void arrivalEffect(ServerLevel level, BlockPos pos) {

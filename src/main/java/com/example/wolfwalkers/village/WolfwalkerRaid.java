@@ -3,6 +3,7 @@ package com.example.wolfwalkers.village;
 import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.entity.WildWolf;
 import com.example.wolfwalkers.entity.WolfwalkerNpc;
+import com.example.wolfwalkers.registry.ModEffects;
 import com.example.wolfwalkers.registry.ModEntities;
 import com.example.wolfwalkers.registry.ModItems;
 import com.example.wolfwalkers.util.Lang;
@@ -36,9 +37,13 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.behavior.EntityTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
@@ -81,16 +86,23 @@ import java.util.UUID;
  * help. If every raider is beaten and at least one wolfwalker survives, the player is rewarded (see {@link #reward}).
  *
  * How it works, in short:
- *  - Trigger: every 30 s, for each player standing near 3 or more wolfwalker villagers, with a cooldown of 30 minutes
- *    since their last raid and a 10% chance (30% for the very first one). Operators can use /wolfraid start|cancel.
- *  - ANGRY RAIDS (reputation): a player who is "Rechazado" (-41 or worse) in any village is followed by the villagers'
- *    grudge. When such a player stands near 3 or more wolfwalkers, a raid is likelier (15% at -41 up to 60% at -100),
- *    comes back sooner (every 15 minutes) and brings more raiders. They are the player's own doing, so winning one gives no
+ *  - Trigger (rare on purpose): every 30 s, for each player standing near 3 or more wolfwalker villagers, ONE of two things
+ *    can start a raid. (a) The dice of the VILLAGE: each village is rolled for at most once every 30 minutes, whoever is
+ *    there, and one roll in {@link #ONE_IN} brings a raid (about 1 village in 30). (b) The Evil Eye ("Mal de Ojo"): a player
+ *    under it, i.e. despised by the village they are in, brings the raid straight away. Either way a village that just had a
+ *    raid is left alone for {@link #VILLAGE_COOLDOWN} ticks, so the Evil Eye is a trigger and never a timer.
+ *    Operators can use /wolfraid start|cancel.
+ *  - ANGRY RAIDS (reputation): when the raid comes from the Evil Eye, or the player is "Rechazado" (-41 or worse) in any
+ *    village, the raid is "angry": it brings more raiders and, being the player's own doing, winning it gives no
  *    reward. Whatever the cause, only ONE raid can be active in an area: a new one never starts near another.
+ *  - Raiders are neutral towards players, like the hunters: they only go for the wolfwalkers, and they hit back only at
+ *    a player who has just hit them (for a few seconds). While a raid is on, the wolfwalkers around get a temporary
+ *    boost of health and armour that goes away when it ends.
+ *  - A raid that wipes the wolfwalkers out starts the recovery of that village (see {@link VillageKeeper}).
  *  - Raiders are ordinary villagers marked with {@link #RAIDER_TAG}. They have no attack of their own, so this class
  *    walks them to the nearest wolfwalker (through the Brain, which is what villagers obey) and hits for them.
  *    Everything runs on one server tick listener that does nothing unless a raid is active.
- *  - Raiders ignore players and are ignored by the opinion / preacher / village-keeper code (see
+ *  - Raiders are ignored by the opinion / preacher / village-keeper code (see
  *    {@link VillagerOpinions#isDecoration}). Leftover raiders from a raid that ended with the server are removed when they load.
  *  - End: raiders all dead = victory; wolfwalkers all dead, or five minutes passed = the raiders leave; the owner
  *    logging off or leaving the area cancels it.
@@ -106,8 +118,22 @@ public final class WolfwalkerRaid {
     private static final String KIND_TAG = "WwRaiderKind";
     private static final String ARROW_TAG = "WwRaidArrow";
     private static final String RETRY_AT = "WwRaidRetry";
+    private static final String PROVOKER = "WwRaidProvoker";       // on a raider: the player that last hit it
+    private static final String PROVOKED_AT = "WwRaidProvokedAt";
 
-    private static final long COOLDOWN = 36000L;           // 30 minutes between raids on the same player
+    /** One roll in this many, per village, brings a raid. */
+    private static final int ONE_IN = 30;
+    private static final long ROLL_GAP = 36000L;           // a village is rolled at most once every 30 minutes
+    private static final long VILLAGE_COOLDOWN = 36000L;   // no new raid on a village for 30 minutes after one (also against the Evil Eye)
+    private static final long AREA_KEY = 0x2F6E1D4C5A3B9E87L;   // keys the rolls of wolfwalkers that stand outside any village structure
+    private static final long PROVOKE_MEMORY = 200L;       // a raider holds a grudge against whoever hit it for 10 s
+    private static final int MIN_POPULATION = 4;           // what a village gets back after a lost raid, at least
+    private static final int MAX_POPULATION = 12;
+    // temporary boost for the wolfwalkers during a raid (removed when it ends)
+    private static final UUID RAID_HEALTH_ID = UUID.fromString("b3d7a1c4-6e92-4f58-a0b1-7c2e9d54f386");
+    private static final UUID RAID_ARMOR_ID = UUID.fromString("5e1f8a27-c3b9-4d60-92a4-0b7d6c3e8f19");
+    private static final double RAID_HEALTH_BONUS = 10.0D;
+    private static final double RAID_ARMOR_BONUS = 4.0D;
     private static final long TIME_LIMIT = 4800L;          // 4 minutes for the first wave...
     private static final long TIME_PER_WAVE = 2400L;       // ...plus 2 more for each further one
     private static final long BREATHER = 200L;             // pause between a beaten wave and the next (10 s)
@@ -117,15 +143,11 @@ public final class WolfwalkerRaid {
     private static final double SPAWN_MAX = 38.0D;
     private static final double PLAYER_SAFE = 22.0D;       // nobody appears closer than this to ANY player
     private static final int MAX_AT_ONCE = 12;
-    private static final int CHECK_INTERVAL = 600;         // ticks between chances (per player)
+    private static final int CHECK_INTERVAL = 600;         // ticks between looks (per player)
     private static final int MIN_WOLFWALKERS = 3;
-    private static final float CHANCE = 0.10F;
-    private static final float FIRST_CHANCE = 0.30F;
+    private static final int HIT_INTERVAL = 22;           // ticks between a raider's blows (it was 18: fights were over too soon)
     // angry raids (see the class comment)
     private static final int ANGRY_STANDING = -41;      // tier 0 of VillageStanding ("Rechazado")
-    private static final long ANGRY_COOLDOWN = 18000L;     // 15 minutes
-    private static final float ANGRY_MIN_CHANCE = 0.15F;
-    private static final float ANGRY_MAX_CHANCE = 0.60F;
     /** No new raid starts within this many blocks of another active raid in the same dimension. */
     private static final double RAID_SEPARATION = 200.0D;
     private static final double AREA = 64.0D;              // how far from the village centre the fight is followed
@@ -153,11 +175,13 @@ public final class WolfwalkerRaid {
         final long started;
         final Set<UUID> raiders = new HashSet<>();
         final Set<UUID> fighters = new HashSet<>();   // players (or their tamed wolves) that hit a raider: they took part (advancement)
+        final Set<UUID> buffed = new HashSet<>();                   // wolfwalkers carrying the raid boost (removed when it ends)
         final Set<UUID> fallen = new HashSet<>();                   // killed (reported by the death event, so "dead" is never confused with "unloaded")
         final Map<UUID, Integer> missing = new HashMap<>();         // steps a raider has not been found (unloaded chunk or discarded)
         final boolean angry;                  // started by the player's bad reputation, not by chance
         final ServerBossEvent bar;
         boolean hated;
+        @Nullable Long village;               // the wolfwalker village (structure key) this raid is about, if it is in one
         int defenders;                        // wolfwalkers around at the start: sets the size of every wave
         int wave;                             // wave in play (1-based, 0 before the first)
         int waves;                            // waves planned
@@ -195,23 +219,37 @@ public final class WolfwalkerRaid {
         ServerLevel level = player.serverLevel();
         CompoundTag data = player.getPersistentData();
         long now = level.getGameTime();
-        // the worst grudge this player has in any village: below "Rechazado" the angry villagers come looking for them
-        int grudge = VillageStanding.get(level).worst(player.getUUID(), now);
-        boolean angry = grudge <= ANGRY_STANDING;
         if (now < data.getLong(RETRY_AT)) return;          // a raid that found no room to start waits two minutes
-        if (data.contains(LAST_RAID) && now - data.getLong(LAST_RAID) < (angry ? ANGRY_COOLDOWN : COOLDOWN)) return;
-        float chance = angry ? angryChance(grudge)
-                : data.contains(LAST_RAID) || data.getInt(RAIDS_WON) > 0 ? CHANCE : FIRST_CHANCE;
-        if (level.random.nextFloat() >= chance) return;   // roll first: the search below is the expensive part
+        long village = raidKey(level, player.blockPosition());
+        VillageKeeperData keeper = VillageKeeperData.get(level);
+        if (!keeper.raidCooledDown(village, now, VILLAGE_COOLDOWN)) return;   // this village just had one
+        boolean evilEye = !player.isCreative() && player.hasEffect(ModEffects.EVIL_EYE.get());
         List<WolfwalkerNpc> villagers = nearbyWolfwalkers(level, player.position(), 40.0D);
         if (villagers.size() < MIN_WOLFWALKERS) return;
+        if (!evilEye) {
+            // the dice of the village: spent once per village per ROLL_GAP, whoever is there and however many are
+            if (!keeper.rollDue(village, now, ROLL_GAP)) return;
+            if (level.random.nextInt(ONE_IN) != 0) return;
+        }
+        // the worst grudge this player has in any village: below "Rechazado" the angry villagers come looking for them
+        int grudge = VillageStanding.get(level).worst(player.getUUID(), now);
+        boolean angry = evilEye || grudge <= ANGRY_STANDING;
         start(level, player, villagers, angry);           // start() makes sure no other raid is going on around here
     }
 
-    /** 15% at the first point of "Rechazado" (-41), growing to 60% at -100 (the village's hatred is complete). */
-    private static float angryChance(int grudge) {
-        float t = Math.max(0.0F, Math.min(1.0F, (-grudge + ANGRY_STANDING) / (float) (100 + ANGRY_STANDING)));
-        return ANGRY_MIN_CHANCE + t * (ANGRY_MAX_CHANCE - ANGRY_MIN_CHANCE);
+    /**
+     * The key under which a place is rolled for raids: the village structure it belongs to or, for wolfwalkers that stand
+     * outside any village (a camp, an ambush...), a 128-block cell of the world. Raids are per village, not per player.
+     */
+    private static long raidKey(ServerLevel level, BlockPos pos) {
+        Long village = VillageKeeper.wolfVillageAt(level, pos);
+        if (village != null) return village;
+        return ChunkPos.asLong(pos.getX() >> 7, pos.getZ() >> 7) ^ AREA_KEY;
+    }
+
+    /** True when a raid is going on near this spot: the village keeper waits to refill a village while it lasts. */
+    public static boolean isRaidActiveNear(ServerLevel level, BlockPos pos) {
+        return raidActiveNear(level, pos);
     }
 
     /** True when a raid is already going on within {@link #RAID_SEPARATION} blocks of this spot (same dimension). */
@@ -243,6 +281,7 @@ public final class WolfwalkerRaid {
         long now = level.getGameTime();
         Raid raid = new Raid(owner.getUUID(), level.dimension(), center, now, angry);
         raid.defenders = villagers.size();
+        raid.village = VillageKeeper.wolfVillageAt(level, center);
         if (angry) raid.hated = VillageStanding.isHated(VillageStanding.get(level).worst(owner.getUUID(), now));
         // progression: 2 waves for a small village, a third when it is well defended or when the whole village is out for blood, a fourth for both
         raid.waves = Mth.clamp(2 + (raid.defenders >= 6 ? 1 : 0) + (raid.hated ? 1 : 0), 2, 4);
@@ -260,6 +299,9 @@ public final class WolfwalkerRaid {
             return false;
         }
         owner.getPersistentData().putLong(LAST_RAID, now);
+        VillageKeeperData keeper = VillageKeeperData.get(level);
+        keeper.markRaid(raidKey(level, center), now);
+        keeper.markRaid(raidKey(level, owner.blockPosition()), now);
         for (ServerPlayer player : level.players()) {
             if (!player.isSpectator() && player.distanceToSqr(Vec3.atCenterOf(center)) <= REWARD_RANGE * REWARD_RANGE) {
                 player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 80, 20));
@@ -361,9 +403,9 @@ public final class WolfwalkerRaid {
         // a villager has 20 health and no armour of its own: the tougher kinds get theirs here
         switch (kind) {
             case BRUTE -> stats(villager, 36.0D, 6.0D);
-            case ARCHER -> stats(villager, 16.0D, 0.0D);
+            case ARCHER -> stats(villager, 18.0D, 0.0D);
             case CAPTAIN -> stats(villager, 44.0D, 8.0D);
-            default -> { }
+            default -> stats(villager, 20.0D, 0.0D);       // grunts: a plain villager's health
         }
         level.addFreshEntityWithPassengers(villager);
         return villager;
@@ -471,6 +513,7 @@ public final class WolfwalkerRaid {
             }
         }
         List<WolfwalkerNpc> defenders = nearbyWolfwalkers(level, center, AREA);
+        for (WolfwalkerNpc npc : defenders) boost(raid, npc);       // idempotent: also catches the ones that arrive later
 
         if (defenders.isEmpty()) {
             finish(level, raid, Outcome.DEFEATED, defenders);
@@ -509,15 +552,18 @@ public final class WolfwalkerRaid {
     /** Walks a raider at its target and hits it. Archers shoot from a distance; the captain stays behind the others. */
     private static void drive(ServerLevel level, Villager raider, List<WolfwalkerNpc> defenders, boolean rallied, boolean broken) {
         Kind kind = kindOf(raider);
-        WolfwalkerNpc target = null;
+        // Neutral towards players, like the hunters: they only go for the wolfwalkers, unless a player has just hit THEM
+        LivingEntity target = provoker(level, raider);
         double best = Double.MAX_VALUE;
-        for (WolfwalkerNpc npc : defenders) {
-            double distance = raider.distanceToSqr(npc);
-            // archers pick on the weakest defender within range, everyone else the nearest
-            if (kind == Kind.ARCHER && distance < 16.0D * 16.0D) distance = distance * (0.3D + 0.7D * (npc.getHealth() / npc.getMaxHealth()));
-            if (distance < best) {
-                best = distance;
-                target = npc;
+        if (target == null) {
+            for (WolfwalkerNpc npc : defenders) {
+                double distance = raider.distanceToSqr(npc);
+                // archers pick on the weakest defender within range, everyone else the nearest
+                if (kind == Kind.ARCHER && distance < 16.0D * 16.0D) distance = distance * (0.3D + 0.7D * (npc.getHealth() / npc.getMaxHealth()));
+                if (distance < best) {
+                    best = distance;
+                    target = npc;
+                }
             }
         }
         if (target == null) return;
@@ -549,7 +595,7 @@ public final class WolfwalkerRaid {
         if (kind == Kind.ARCHER && real <= 14.0D * 14.0D && real > 4.0D * 4.0D && sinceHit >= 50 && raider.hasLineOfSight(target)) {
             data.putInt(HIT_TICK, raider.tickCount);
             shoot(level, raider, target, broken);
-        } else if (real <= 2.8D * 2.8D && raider.hasLineOfSight(target) && sinceHit >= 18) {
+        } else if (real <= 2.8D * 2.8D && raider.hasLineOfSight(target) && sinceHit >= HIT_INTERVAL) {
             data.putInt(HIT_TICK, raider.tickCount);
             raider.swing(InteractionHand.MAIN_HAND);
             float damage = switch (kind) {                          // a villager has no attack attribute of its own
@@ -568,6 +614,56 @@ public final class WolfwalkerRaid {
             level.sendParticles(ParticleTypes.ANGRY_VILLAGER, raider.getX(), raider.getEyeY() + 0.5D, raider.getZ(),
                     2, 0.2D, 0.1D, 0.2D, 0.0D);
         }
+    }
+
+    /** The player this raider is angry at (they hit it in the last few seconds and are still close), or null. */
+    @Nullable
+    private static ServerPlayer provoker(ServerLevel level, Villager raider) {
+        CompoundTag data = raider.getPersistentData();
+        if (!data.hasUUID(PROVOKER)) return null;
+        if (level.getGameTime() - data.getLong(PROVOKED_AT) > PROVOKE_MEMORY) {
+            data.remove(PROVOKER);
+            return null;
+        }
+        if (!(level.getPlayerByUUID(data.getUUID(PROVOKER)) instanceof ServerPlayer player) || !player.isAlive()
+                || player.isSpectator() || player.isCreative() || player.distanceToSqr(raider) > 20.0D * 20.0D) return null;
+        return player;
+    }
+
+    /** Did this player provoke the archer that fired the arrow? Only then may its arrows hurt them. */
+    private static boolean provokedBy(@Nullable Entity owner, Player player) {
+        return owner instanceof Villager archer && archer.level() instanceof ServerLevel level
+                && provoker(level, archer) == player;
+    }
+
+    /** The raid boost: more health (it starts full) and armour for a wolfwalker while the raid lasts. Never stacks. */
+    private static void boost(Raid raid, WolfwalkerNpc npc) {
+        if (!npc.isAlive()) return;
+        AttributeInstance health = npc.getAttribute(Attributes.MAX_HEALTH);
+        if (health != null && health.getModifier(RAID_HEALTH_ID) == null) {
+            health.addTransientModifier(new AttributeModifier(RAID_HEALTH_ID, "Raid resolve", RAID_HEALTH_BONUS,
+                    AttributeModifier.Operation.ADDITION));
+            npc.heal((float) RAID_HEALTH_BONUS);
+        }
+        AttributeInstance armor = npc.getAttribute(Attributes.ARMOR);
+        if (armor != null && armor.getModifier(RAID_ARMOR_ID) == null) {
+            armor.addTransientModifier(new AttributeModifier(RAID_ARMOR_ID, "Raid resolve", RAID_ARMOR_BONUS,
+                    AttributeModifier.Operation.ADDITION));
+        }
+        raid.buffed.add(npc.getUUID());
+    }
+
+    /** The raid is over: everybody who carried the boost goes back to their usual stats. (The boost is never saved either.) */
+    private static void unboost(ServerLevel level, Raid raid) {
+        for (UUID id : raid.buffed) {
+            if (!(level.getEntity(id) instanceof WolfwalkerNpc npc)) continue;
+            AttributeInstance armor = npc.getAttribute(Attributes.ARMOR);
+            if (armor != null) armor.removeModifier(RAID_ARMOR_ID);
+            AttributeInstance health = npc.getAttribute(Attributes.MAX_HEALTH);
+            if (health != null) health.removeModifier(RAID_HEALTH_ID);
+            if (npc.getHealth() > npc.getMaxHealth()) npc.setHealth(npc.getMaxHealth());
+        }
+        raid.buffed.clear();
     }
 
     private static void shoot(ServerLevel level, Villager archer, LivingEntity target, boolean broken) {
@@ -639,11 +735,17 @@ public final class WolfwalkerRaid {
         }
     }
 
-    /** Raiders' arrows pass through other raiders instead of hurting them. */
+    /** Raiders' arrows pass through other raiders, and through players who have not provoked them, instead of hurting them. */
     @SubscribeEvent
     public static void onArrowImpact(ProjectileImpactEvent event) {
         if (!event.getProjectile().getPersistentData().getBoolean(ARROW_TAG)) return;
-        if (event.getRayTraceResult() instanceof EntityHitResult hit && isRaider(hit.getEntity())) event.setCanceled(true);
+        if (!(event.getRayTraceResult() instanceof EntityHitResult hit)) return;
+        Entity struck = hit.getEntity();
+        if (isRaider(struck)) {
+            event.setCanceled(true);
+        } else if (struck instanceof Player player && !provokedBy(event.getProjectile().getOwner(), player)) {
+            event.setCanceled(true);                   // a stray arrow passes through a player who did nothing to them
+        }
     }
 
     // ---------------------------------------------------------------- who took part (for the advancement)
@@ -656,7 +758,10 @@ public final class WolfwalkerRaid {
         if (source instanceof ServerPlayer sp) fighter = sp;
         else if (source instanceof net.minecraft.world.entity.TamableAnimal pet && pet.getOwner() instanceof ServerPlayer owner) fighter = owner;
         if (fighter == null) return;
-        Raid raid = RAIDS.get(victim.getPersistentData().getUUID(RAIDER_TAG));
+        CompoundTag raiderData = victim.getPersistentData();
+        raiderData.putUUID(PROVOKER, fighter.getUUID());               // this raider will answer them for a few seconds
+        raiderData.putLong(PROVOKED_AT, victim.level().getGameTime());
+        Raid raid = RAIDS.get(raiderData.getUUID(RAIDER_TAG));
         if (raid != null) raid.fighters.add(fighter.getUUID());
     }
 
@@ -673,7 +778,13 @@ public final class WolfwalkerRaid {
         raid.raiders.clear();
         raid.bar.removeAllPlayers();
         raid.bar.setVisible(false);
+        unboost(level, raid);                                   // the wolfwalkers get their usual stats back, whatever the outcome
         if (outcome == Outcome.CANCELLED) return;
+        if (outcome == Outcome.DEFEATED && raid.village != null) {
+            // the village lost: it is left empty, but its people come back over the next 30 minutes (see VillageKeeper)
+            VillageKeeperData.get(level).startRecovery(raid.village, level.getGameTime(),
+                    Mth.clamp(raid.defenders, MIN_POPULATION, MAX_POPULATION));
+        }
 
         Vec3 center = Vec3.atCenterOf(raid.center);
         for (ServerPlayer player : level.players()) {
