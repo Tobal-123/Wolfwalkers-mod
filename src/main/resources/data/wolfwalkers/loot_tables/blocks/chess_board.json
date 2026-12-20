@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "wolfwalkers:chess_board",
+          "functions": [
+            {
+              "function": "minecraft:copy_nbt",
+              "source": "block_entity",
+              "ops": [
+                { "source": "StartFen",   "target": "BlockEntityTag.StartFen",   "op": "replace" },
+                { "source": "Moves",      "target": "BlockEntityTag.Moves",      "op": "replace" },
+                { "source": "Mode",       "target": "BlockEntityTag.Mode",       "op": "replace" },
+                { "source": "AiLevel",    "target": "BlockEntityTag.AiLevel",    "op": "replace" },
+                { "source": "HumanWhite", "target": "BlockEntityTag.HumanWhite", "op": "replace" },
+                { "source": "Result",     "target": "BlockEntityTag.Result",     "op": "replace" },
+                { "source": "WhiteWon",   "target": "BlockEntityTag.WhiteWon",   "op": "replace" }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [ { "condition": "minecraft:survives_explosion" } ]
+    }
+  ]
+}
