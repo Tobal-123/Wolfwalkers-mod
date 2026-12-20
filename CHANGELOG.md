@@ -6,6 +6,20 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
 `mod_version` en `gradle.properties` está en **1.10.2**.
 
+## Sin publicar · Comerciantes errantes y Ajedrez de las dos culturas (1.11.01, en curso)
+
+**Nuevo**
+- **Ajedrez de las dos culturas**: bloque tablero con partida guardada (se recoge con su partida), interfaz propia con movimientos
+  legales resaltados, jaque, enroque, captura al paso, promoción elegible, reiniciar, rendirse, tablas y animación de las piezas.
+  Modos: jugador contra jugador, contra la IA (3 niveles) y ver jugar a la IA (para las tabernas). Cerrar la ventana no pierde la partida.
+- **Comerciantes errantes**: un comerciante aldeano que llega caminando a las aldeas Wolfwalker y un comerciante Wolfwalker que llega a las
+  aldeas vanilla, cada uno con su carpa (se planta de noche en el camino y junto a la aldea), su puesto y su mercancía. Viajan como mucho
+  3 días, se quedan un día y se marchan. Aparecen poco: 1 por aldea a la vez, 2 días entre visitas, 3 por mundo.
+- El comerciante aldeano vende el tablero de ajedrez.
+- Motor de ajedrez (`chess/`) con pruebas perft; protocolo de red 12 (paquetes 17 y 18).
+
+**Pendiente de esta entrega**: estatuillas 3D de las piezas, tabernas errantes, NPC que juegan al ajedrez sentados.
+
 ## Sin publicar · Interfaz única y Furia de lobos
 
 **Cambiado**
