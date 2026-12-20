@@ -50,6 +50,10 @@ public class ModItems {
     public static final RegistryObject<Item> PAN_DE_PASCUA = ITEMS.register("pan_de_pascua",
             () -> new BlockItem(ModBlocks.PAN_DE_PASCUA.get(), new Item.Properties().stacksTo(1)));
 
+    /** "Ajedrez de las dos culturas": sold by wandering villager traders. Stacks to 1 because each board carries its own game. */
+    public static final RegistryObject<Item> CHESS_BOARD = ITEMS.register("chess_board",
+            () -> new BlockItem(ModBlocks.CHESS_BOARD.get(), new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+
     public static final RegistryObject<Item> STRAW_BED = ITEMS.register("straw_bed",
             () -> new BlockItem(ModBlocks.STRAW_BED.get(), new Item.Properties()));
 
@@ -66,6 +70,12 @@ public class ModItems {
 
     public static final RegistryObject<Item> WILD_WOLF_SPAWN_EGG = ITEMS.register("wild_wolf_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.WILD_WOLF, 0x8C7355, 0xE0D2B4, new Item.Properties()));
+
+    public static final RegistryObject<Item> TRAVELING_VILLAGER_SPAWN_EGG = ITEMS.register("traveling_villager_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.TRAVELING_VILLAGER, 0xC8453B, 0xE8D3A8, new Item.Properties()));
+
+    public static final RegistryObject<Item> WOLFWALKER_TRADER_SPAWN_EGG = ITEMS.register("wolfwalker_trader_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.WOLFWALKER_TRADER, 0x7A5A3A, 0x4FA3A5, new Item.Properties()));
 
     public static final RegistryObject<Item> WOLF_HUNTER_SPAWN_EGG = ITEMS.register("wolf_hunter_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.WOLF_HUNTER, 0x4E5B3A, 0xA0522D, new Item.Properties()));

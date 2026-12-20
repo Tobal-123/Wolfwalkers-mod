@@ -33,6 +33,11 @@ public class ModBlocks {
             () -> new com.example.wolfwalkers.totem.PackTotemBlock(BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS)
                     .strength(3.0F, 1200.0F).lightLevel(state -> 6)));
 
+    /** The chess board of the two cultures (see chess/). Keeps its game when picked up (loot table copies the block entity). */
+    public static final RegistryObject<Block> CHESS_BOARD = BLOCKS.register("chess_board",
+            () -> new com.example.wolfwalkers.chess.ChessBoardBlock(BlockBehaviour.Properties.of()
+                    .strength(0.6F).sound(SoundType.WOOD).noOcclusion().ignitedByLava()));
+
     /** The Christmas fruit bread, placed like a cake with 6 slices. */
     public static final RegistryObject<Block> PAN_DE_PASCUA = BLOCKS.register("pan_de_pascua",
             () -> new PanDePascuaBlock(BlockBehaviour.Properties.copy(Blocks.CAKE)));

@@ -25,6 +25,7 @@ public class ModCreativeTabs {
                         out.accept(ModItems.PEACE_SOUP.get());
                         out.accept(ModItems.GINGERBREAD_COOKIE.get());
                         out.accept(ModItems.PAN_DE_PASCUA.get());
+                        out.accept(ModItems.CHESS_BOARD.get());
                         out.accept(ModItems.PACK_TOTEM.get());
                         out.accept(ModItems.STRAW_BED.get());
                         out.accept(ModItems.PACK_STAFF.get());
@@ -32,6 +33,8 @@ public class ModCreativeTabs {
                         out.accept(ModItems.WOLFWALKER_SPAWN_EGG.get());
                         out.accept(ModItems.SPIRIT_WOLF_SPAWN_EGG.get());
                         out.accept(ModItems.WOLF_HUNTER_SPAWN_EGG.get());
+                        out.accept(ModItems.TRAVELING_VILLAGER_SPAWN_EGG.get());
+                        out.accept(ModItems.WOLFWALKER_TRADER_SPAWN_EGG.get());
                         out.accept(guardEgg());
                         out.accept(ModItems.LEATHER_WOLF_ARMOR.get());
                         out.accept(ModItems.COPPER_WOLF_ARMOR.get());

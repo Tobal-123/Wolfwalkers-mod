@@ -34,6 +34,19 @@ public class ModEntities {
                     .clientTrackingRange(8)
                     .build(new ResourceLocation(WolfwalkersMod.MODID, "wolfwalker").toString()));
 
+    /** Wandering traders of the 1.11 (see trader/): a villager walking to a wolfwalker village, and a wolfwalker walking to a vanilla one. */
+    public static final RegistryObject<EntityType<com.example.wolfwalkers.entity.TravelingVillagerTrader>> TRAVELING_VILLAGER = ENTITIES.register("traveling_villager",
+            () -> EntityType.Builder.of(com.example.wolfwalkers.entity.TravelingVillagerTrader::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F)
+                    .clientTrackingRange(10)
+                    .build(new ResourceLocation(WolfwalkersMod.MODID, "traveling_villager").toString()));
+
+    public static final RegistryObject<EntityType<com.example.wolfwalkers.entity.WolfwalkerTrader>> WOLFWALKER_TRADER = ENTITIES.register("wolfwalker_trader",
+            () -> EntityType.Builder.of(com.example.wolfwalkers.entity.WolfwalkerTrader::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .clientTrackingRange(10)
+                    .build(new ResourceLocation(WolfwalkersMod.MODID, "wolfwalker_trader").toString()));
+
     /** The wolf hunters: villagers who patrol the woods looking for wolves (see {@link WolfHunter}). */
     public static final RegistryObject<EntityType<WolfHunter>> WOLF_HUNTER = ENTITIES.register("wolf_hunter",
             () -> EntityType.Builder.of(WolfHunter::new, MobCategory.MONSTER)
