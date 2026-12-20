@@ -21,6 +21,8 @@ public class ModBusEvents {
         event.put(ModEntities.WILD_WOLF.get(), Wolf.createAttributes().build());
         event.put(ModEntities.WOLFWALKER.get(), WolfwalkerNpc.createAttributes().build());
         event.put(ModEntities.WOLF_HUNTER.get(), WolfHunter.createAttributes().build());
+        event.put(ModEntities.TRAVELING_VILLAGER.get(), net.minecraft.world.entity.npc.Villager.createAttributes().build());
+        event.put(ModEntities.WOLFWALKER_TRADER.get(), WolfwalkerNpc.createAttributes().build());
     }
 
     @SubscribeEvent
