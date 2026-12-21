@@ -1,0 +1,11 @@
+{
+  "structures": [ { "structure": "wolfwalkers:wolf_tavern", "weight": 1 } ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 34,
+    "separation": 12,
+    "salt": 719283702,
+    "frequency": 0.3,
+    "exclusion_zone": { "other_set": "wolfwalkers:wild_village", "chunk_count": 4 }
+  }
+}
