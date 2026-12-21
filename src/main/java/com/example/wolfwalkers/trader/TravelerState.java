@@ -28,6 +28,9 @@ public final class TravelerState {
     public final List<String> tentBlocks = new ArrayList<>();
     @Nullable public BlockPos tentSpot, stallSpot, campCenter;
     public long noTentUntil;
+    /** La taberna donde pasa esta noche (en lugar de plantar carpa), si había una cerca. */
+    @Nullable public BlockPos tavern;
+    public boolean tavernChecked;
 
     // solo en memoria
     public double lastX = Double.NaN, lastZ;
@@ -46,6 +49,7 @@ public final class TravelerState {
         put(t, "TentSpot", tentSpot);
         put(t, "StallSpot", stallSpot);
         put(t, "Camp", campCenter);
+        put(t, "Tavern", tavern);
         t.putLong("Start", startTick);
         t.putLong("PhaseTick", phaseTick);
         t.putLong("NoTentUntil", noTentUntil);
@@ -71,6 +75,7 @@ public final class TravelerState {
         s.tentSpot = get(t, "TentSpot");
         s.stallSpot = get(t, "StallSpot");
         s.campCenter = get(t, "Camp");
+        s.tavern = get(t, "Tavern");
         s.startTick = t.getLong("Start");
         s.phaseTick = t.getLong("PhaseTick");
         s.noTentUntil = t.getLong("NoTentUntil");

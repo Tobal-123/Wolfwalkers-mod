@@ -54,7 +54,7 @@ import java.util.Set;
  */
 @Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID)
 public final class VillagerTalk {
-    public static final int DAY = 0, NEWS = 1, WORK = 2, WEATHER = 3, WOLVES = 4, TRADE = 5, FAVOR = 6, MESSAGE = 7;
+    public static final int DAY = 0, NEWS = 1, WORK = 2, WEATHER = 3, WOLVES = 4, TRADE = 5, FAVOR = 6, MESSAGE = 7, CHESS = 8;
 
     // how many lines exist per key group (see lang_villagelife.py: keep both in step)
     private static final int HELLO_LINES = 4, DAY_LINES = 3, WEATHER_LINES = 2, NEWS_LINES = 8, NEWS_SPECIAL_LINES = 2,
@@ -72,7 +72,7 @@ public final class VillagerTalk {
     private static boolean canChat(AbstractVillager villager) {
         return villager.isAlive() && !villager.isSleeping() && !villager.isTrading()
                 && !VillagerOpinions.isDecoration(villager)
-                && !(villager instanceof WolfwalkerNpc npc && (npc.isBaby() || npc.getTarget() != null));
+                && !(villager instanceof WolfwalkerNpc npc && npc.getTarget() != null);
     }
 
     /** Who shares the conversation, favour and reputation systems: villagers and wolfwalkers (not wandering traders). */
@@ -113,8 +113,8 @@ public final class VillagerTalk {
                 new OpenVillagerTalkPacket(villager.getId(), mood.voters(), mood.lovePct(),
                         VillagerFavors.standing(level, player, villager), VillagerFavors.hasTask(player, villager),
                         messageFrom(player, villager)));
-        Component hello = villager instanceof WolfwalkerNpc npc ? npc.line(player)
-                : villager.isBaby() ? KidTalk.hello((Villager) villager)
+        Component hello = villager.isBaby() ? KidTalk.hello(villager)
+                : villager instanceof WolfwalkerNpc npc ? npc.line(player)
                 : Lang.tr("talk.wolfwalkers.hello." + villager.getRandom().nextInt(HELLO_LINES));
         reply(player, villager, hello, SoundEvents.VILLAGER_AMBIENT);
     }
@@ -142,9 +142,14 @@ public final class VillagerTalk {
         VillagerHold.hold(player, villager);           // a topic was picked: the villager is still listening
         ServerLevel level = player.serverLevel();
         RandomSource random = villager.getRandom();
+        if (topic == CHESS) {
+            VillagerHold.release(villager);            // the board opens from the server; the villager goes on with its day
+            com.example.wolfwalkers.chess.ChessChallenge.start(player, villager);
+            return;
+        }
         if (topic == FAVOR) {
-            VillagerFavors.Reply answer = villager instanceof Villager kid && kid.isBaby()
-                    ? new VillagerFavors.Reply(KidTalk.favor(kid), SoundEvents.VILLAGER_AMBIENT)
+            VillagerFavors.Reply answer = villager.isBaby()
+                    ? new VillagerFavors.Reply(KidTalk.favor(villager), SoundEvents.VILLAGER_AMBIENT)
                     : VillagerFavors.handle(player, villager);
             reply(player, villager, answer.line(), answer.sound());
             FavorMarkers.refresh(player);               // an errand was given, handed in or reminded: update the "?" / "!"
@@ -158,7 +163,9 @@ public final class VillagerTalk {
             return;
         }
         Component line;
-        if (villager instanceof WolfwalkerNpc npc) {
+        if (villager.isBaby()) {
+            line = KidTalk.reply(level, villager, topic);       // children, villagers' or wolfwalkers', talk like children
+        } else if (villager instanceof WolfwalkerNpc npc) {
             // same buttons; what a wolfwalker says about itself and about wolves comes from its own personality
             line = switch (topic) {
                 case DAY -> dayLine(level, npc, random);
@@ -167,8 +174,6 @@ public final class VillagerTalk {
                 case WEATHER -> weatherLine(level, npc.blockPosition(), random);
                 default -> null;
             };
-        } else if (villager.isBaby()) {
-            line = KidTalk.reply(level, (Villager) villager, topic);
         } else {
             line = switch (topic) {
                 case DAY -> dayLine(level, villager, random);

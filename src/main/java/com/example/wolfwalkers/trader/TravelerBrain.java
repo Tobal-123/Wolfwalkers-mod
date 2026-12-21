@@ -49,6 +49,7 @@ public final class TravelerBrain {
 
         switch (s.phase) {
             case TRAVEL -> {
+                s.tavernChecked = false;
                 if (now - s.startTick > MAX_TRAVEL) {
                     startDeparting(level, mob, s, now);
                 } else if (horizontal(mob.position(), s.destination) < ARRIVE_DISTANCE) {
@@ -63,8 +64,15 @@ public final class TravelerBrain {
             case NIGHT_CAMP -> {
                 if (!night) {
                     Tents.dismantle(level, s);
+                    s.tavern = null;
                     s.phase = TravelerState.Phase.TRAVEL;
                     s.phaseTick = now;
+                } else if (!s.tavernChecked) {
+                    // una taberna a menos de ~80 bloques: pasa la noche allí, con los demás viajeros, en vez de acampar
+                    s.tavernChecked = true;
+                    s.tavern = TavernFinder.nearest(level, mob.blockPosition(), 5);
+                } else if (s.tavern != null) {
+                    goTo(mob, s.tavern, 3.0D);
                 } else {
                     if (!s.hasTent() && now >= s.noTentUntil
                             && !Tents.pitch(level, s, mob.blockPosition(), s.destination, traveler.isWolfwalkerCulture())) {

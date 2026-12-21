@@ -4,7 +4,7 @@ import com.example.wolfwalkers.util.Lang;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.AbstractVillager;
 
 /**
  * What the children of a village answer. Before, every question got one of four lines that had nothing to do with it;
@@ -34,24 +34,24 @@ final class KidTalk {
     private KidTalk() { }
 
     /** curious, shy, playful or bold: fixed for each child. */
-    static String voice(Villager kid) {
+    static String voice(AbstractVillager kid) {
         long bits = kid.getUUID().getLeastSignificantBits();
         return VOICES[(int) (((bits >>> 11) ^ (bits >>> 29)) & 3L)];
     }
 
-    static boolean toddler(Villager kid) {
+    static boolean toddler(AbstractVillager kid) {
         return kid.getAge() < TODDLER_BELOW;
     }
 
     /** The first thing a child says when you start talking to it. */
-    static Component hello(Villager kid) {
+    static Component hello(AbstractVillager kid) {
         RandomSource random = kid.getRandom();
         if (toddler(kid)) return Lang.tr("talk.wolfwalkers.tot.hello." + random.nextInt(TODDLER_HELLO_LINES));
         return Lang.tr("talk.wolfwalkers.kid.hello." + voice(kid) + "." + random.nextInt(HELLO_LINES));
     }
 
     /** The answer of a child to one of the topics of the conversation screen (day, news, work, weather, wolfwalkers). */
-    static Component reply(ServerLevel level, Villager kid, int topic) {
+    static Component reply(ServerLevel level, AbstractVillager kid, int topic) {
         RandomSource random = kid.getRandom();
         String voice = voice(kid);
         boolean little = toddler(kid);
@@ -73,7 +73,7 @@ final class KidTalk {
         };
     }
 
-    private static Component news(ServerLevel level, Villager kid, RandomSource random, String voice, boolean little) {
+    private static Component news(ServerLevel level, AbstractVillager kid, RandomSource random, String voice, boolean little) {
         if (little) return Lang.tr("talk.wolfwalkers.tot.news." + random.nextInt(TODDLER_NEWS_LINES));
         String special = VillagerTalk.newsSpecial(level, kid, random);
         if (special != null) return Lang.tr("talk.wolfwalkers.kid.news." + special + "." + random.nextInt(NEWS_SPECIAL_LINES));
@@ -84,7 +84,7 @@ final class KidTalk {
      * A child knows what it has heard at home. A toddler only gets the mood (afraid / does not know / likes them);
      * an older child repeats the actual opinion of its own household: hostile, wary, doubtful, friendly or devoted.
      */
-    private static Component wolves(Villager kid, RandomSource random, boolean little) {
+    private static Component wolves(AbstractVillager kid, RandomSource random, boolean little) {
         int opinion = VillagerOpinions.opinionOf(kid);
         if (little) {
             int mood = opinion < 0 ? 0 : opinion == 0 ? 1 : 2;
@@ -94,7 +94,7 @@ final class KidTalk {
     }
 
     /** "Can I help you?" to a child: it is not given errands; it sends you to a grown-up. */
-    static Component favor(Villager kid) {
+    static Component favor(AbstractVillager kid) {
         return toddler(kid) ? Lang.tr("talk.wolfwalkers.tot.favor") : Lang.tr("talk.wolfwalkers.kid.favor." + voice(kid));
     }
 }
