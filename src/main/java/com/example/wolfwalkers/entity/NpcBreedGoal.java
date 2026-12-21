@@ -7,10 +7,6 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 
-/**
- * Two willing Wolfwalkers walk to each other and, if the village has a free bed, have a child (see
- * {@link WolfwalkerNpc#canBreedNow()}). The chance to look for a partner is small each tick, so the check is cheap.
- */
 public class NpcBreedGoal extends Goal {
     private final WolfwalkerNpc npc;
     private WolfwalkerNpc partner;
@@ -48,7 +44,7 @@ public class NpcBreedGoal extends Goal {
     }
 
     @Override
-    public boolean canContinue() {
+    public boolean canContinueToUse() {
         return partner != null
                 && partner.isAlive()
                 && partner.canBreedNow()
@@ -66,6 +62,11 @@ public class NpcBreedGoal extends Goal {
     public void stop() {
         partner = null;
         npc.getNavigation().stop();
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
     }
 
     @Override
