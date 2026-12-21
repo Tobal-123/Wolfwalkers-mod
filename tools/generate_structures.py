@@ -109,9 +109,10 @@ def wild_watchtower():
     for (x, z) in [(1, 2), (5, 2), (1, 6), (5, 6)]:
         p.fill(x, 1, z, x, 8, z, "spruce_log[axis=y]")
     p.fill(2, 3, 3, 4, 3, 5, "spruce_planks")            # cross braces
-    for y in range(1, 8):                                 # ladder up the back
-        p.set(3, y, 6, "ladder[facing=north]")
-    p.fill(1, 8, 2, 5, 8, 6, "spruce_planks"); p.set(3, 8, 6, "air")
+    for y in range(1, 8):                                 # ladder up the back: a plank column behind it holds it (it used to hang on thin air)
+        p.set(3, y, 6, "spruce_planks")
+        p.set(3, y, 5, "ladder[facing=north]")
+    p.fill(1, 8, 2, 5, 8, 6, "spruce_planks"); p.set(3, 8, 5, "air")
     p.ring(1, 9, 2, 5, 6, "spruce_fence")
     p.fill(1, 10, 2, 5, 10, 6, "air")
     for (x, z) in [(1, 2), (5, 2), (1, 6), (5, 6)]:
