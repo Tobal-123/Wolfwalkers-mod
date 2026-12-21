@@ -6,7 +6,7 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
 `mod_version` en `gradle.properties` está en **1.10.2**.
 
-## Sin publicar · Comerciantes errantes y Ajedrez de las dos culturas (1.11.01, en curso)
+## Sin publicar · Comerciantes errantes y Ajedrez de las dos culturas (1.11.01)
 
 **Nuevo**
 - **Ajedrez de las dos culturas**: bloque tablero con partida guardada (se recoge con su partida), interfaz propia con movimientos
@@ -18,7 +18,23 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
 - El comerciante aldeano vende el tablero de ajedrez.
 - Motor de ajedrez (`chess/`) con pruebas perft; protocolo de red 12 (paquetes 17 y 18).
 
-**Pendiente de esta entrega**: estatuillas 3D de las piezas, tabernas errantes, NPC que juegan al ajedrez sentados.
+- **Piezas nuevas** (láminas en `tools/art/`, atlas generado con `tools/process_chess_pieces.py`): cada cultura en versión clara y
+  oscura; botón para intercambiar qué cultura lleva las blancas.
+- **Retar a un aldeano al ajedrez** (botón nuevo en la charla): juega en un tablero cercano, a su propio nivel (novato, casual o
+  hábil, fijo para cada aldeano). Los niños son flojos, aunque uno de cada cinco sabe algo; el viajero del tablero y los sabios
+  Wolfwalker juegan mejor. Si le ganas, paga (una vez al día por aldeano).
+- **Tabernas** (aldeana y Wolfwalker): estructuras raras, lejos de las aldeas, con barra o mostrador, cocina, chimenea o fogata,
+  mesas, un tablero libre y otro con una partida de la IA contra sí misma, y cinco habitantes (el tabernero vende comida).
+  Los comerciantes errantes pasan la noche en una taberna si hay una a menos de ~80 bloques.
+- **Niños Wolfwalker y reproducción**, como los aldeanos vanilla: dos adultos con comida suficiente y una cama libre cerca tienen
+  un hijo (crece en 20 minutos, no lucha, se pueden charlar con él). Recogen la comida que les tiras (pan, patata, zanahoria,
+  remolacha, pan de pascua, galleta de jengibre).
+
+**Corregido**
+- Torre de vigilancia: la escalera colgaba en el aire (sin bloque detrás); ahora tiene un respaldo de tablones.
+- Aldeas: la de cueva evita las minas y la de superficie evita las aldeas vanilla (`exclusion_zone`).
+
+**Pendiente de esta entrega**: estatuillas 3D de las piezas sobre el tablero, NPC realmente sentados.
 
 ## Sin publicar · Interfaz única y Furia de lobos
 
