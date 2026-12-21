@@ -19,6 +19,9 @@ import java.util.UUID;
 
 /** Draws a wolfwalker as a villager-shaped person by day and as a wolf at night. */
 public class WolfwalkerRenderer extends MobRenderer<WolfwalkerNpc, VillagerModel<WolfwalkerNpc>> {
+    private static final ResourceLocation TRADER_TEXTURE =
+            new ResourceLocation("wolfwalkers", "textures/entity/trader/wolfwalker_trader.png");
+
     private final WildWolfRenderer wolfRenderer;
     private final Map<UUID, WildWolf> proxies = new HashMap<>();
 
@@ -29,7 +32,19 @@ public class WolfwalkerRenderer extends MobRenderer<WolfwalkerNpc, VillagerModel
 
     @Override
     public ResourceLocation getTextureLocation(WolfwalkerNpc npc) {
+        if (npc instanceof com.example.wolfwalkers.entity.WolfwalkerTrader) return TRADER_TEXTURE;   // el viajero tiene su propia piel
         return npc.getRole().texture();
+    }
+
+    /** A child is half the size of a grown-up, as a villager child is. */
+    @Override
+    protected void scale(WolfwalkerNpc npc, PoseStack poseStack, float partialTick) {
+        if (npc.isBaby()) {
+            poseStack.scale(0.5F, 0.5F, 0.5F);
+            this.shadowRadius = 0.25F;
+        } else {
+            this.shadowRadius = 0.5F;
+        }
     }
 
     @Override
@@ -46,6 +61,7 @@ public class WolfwalkerRenderer extends MobRenderer<WolfwalkerNpc, VillagerModel
             this.proxies.put(npc.getUUID(), wolf);
         }
         WolfwalkerRole role = npc.getRole();
+        wolf.setBaby(npc.isBaby());            // a child is a pup in wolf form
         wolf.setCoat(role.coat().ordinal());
         wolf.setEyes(role.eyes());
 

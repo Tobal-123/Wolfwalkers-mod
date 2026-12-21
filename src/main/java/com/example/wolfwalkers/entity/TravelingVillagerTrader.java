@@ -8,11 +8,8 @@ import com.example.wolfwalkers.trader.TravelerState;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.InteractGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -21,20 +18,14 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal;
 import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ServerLevelAccessor;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * Comerciante aldeano errante. Es un aldeano de verdad (mismo modelo, misma ventana de comercio) pero sin el cerebro
  * vanilla —que lo mandaría a su cama y su puesto de trabajo— y con el viaje de {@link TravelerBrain}.
  */
 public class TravelingVillagerTrader extends Villager implements Traveler {
-    private static final VillagerProfession[] LOOKS = {VillagerProfession.SHEPHERD, VillagerProfession.FARMER,
-            VillagerProfession.MASON, VillagerProfession.LEATHERWORKER, VillagerProfession.FLETCHER, VillagerProfession.CARTOGRAPHER};
-
     private TravelerState state = new TravelerState();
 
     public TravelingVillagerTrader(EntityType<? extends Villager> type, Level level) {
@@ -64,15 +55,6 @@ public class TravelingVillagerTrader extends Villager implements Traveler {
     }
 
     @Override public boolean canBreed() { return false; }
-
-    @Nullable
-    @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
-                                        @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
-        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data, tag);
-        this.setVillagerData(this.getVillagerData().setProfession(LOOKS[this.random.nextInt(LOOKS.length)]).setLevel(3));
-        return result;
-    }
 
     @Override
     protected void updateTrades() {

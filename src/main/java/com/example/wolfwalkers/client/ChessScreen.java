@@ -27,12 +27,14 @@ public class ChessScreen extends Screen {
     private static final ResourceLocation PIECES = new ResourceLocation("wolfwalkers", "textures/gui/chess_pieces.png");
     private static final int LIGHT = 0xFFE8D3A8, DARK = 0xFF9C7248;
     private static final long ANIM_MS = 240L;
-    private static final int PANEL_W = 132, BTN_H = 18, GAP = 3;
+    private static final int PANEL_W = 132, BTN_H = 16, GAP = 2;
 
     private final BlockPos pos;
     private ChessGame game;
     private int mode, aiLevel;
     private boolean humanWhite;
+    private boolean wolfWhite = true, locked;
+    private String opponent = "";
 
     private int selected = -1;
     private List<ChessMove> targets = List.of();
@@ -43,7 +45,7 @@ public class ChessScreen extends Screen {
     private long animStart;
 
     private int cell, boardX, boardY;
-    private Button bReset, bResign, bDraw, bMode, bLevel, bSwap, bRelease;
+    private Button bReset, bResign, bDraw, bMode, bLevel, bSwap, bRelease, bCultures;
 
     private ChessScreen(ChessStatePacket m) {
         super(Component.translatable("block.wolfwalkers.chess_board"));
@@ -56,6 +58,9 @@ public class ChessScreen extends Screen {
         this.mode = m.mode;
         this.aiLevel = m.aiLevel;
         this.humanWhite = m.humanWhite;
+        this.wolfWhite = m.wolfWhite;
+        this.locked = m.locked;
+        this.opponent = m.opponent;
     }
 
     public static void receive(ChessStatePacket m) {
@@ -92,14 +97,15 @@ public class ChessScreen extends Screen {
         boardX = (this.width - total) / 2;
         boardY = (this.height - cell * 8) / 2;
         int x = boardX + cell * 8 + 12;
-        int y = boardY + 58;
+        int y = boardY + 64;
         bReset = addRenderableWidget(button(x, y, b -> send(ChessActionPacket.simple(pos, ChessActionPacket.RESET, 0)))); y += BTN_H + GAP;
         bResign = addRenderableWidget(button(x, y, b -> send(ChessActionPacket.simple(pos, ChessActionPacket.RESIGN, 0)))); y += BTN_H + GAP;
         bDraw = addRenderableWidget(button(x, y, b -> send(ChessActionPacket.simple(pos, ChessActionPacket.DRAW, 0)))); y += BTN_H + GAP;
-        bMode = addRenderableWidget(button(x, y, b -> send(ChessActionPacket.simple(pos, ChessActionPacket.MODE, mode + 1)))); y += BTN_H + GAP;
+        bMode = addRenderableWidget(button(x, y, b -> send(locked ? ChessActionPacket.simple(pos, ChessActionPacket.END, 0) : ChessActionPacket.simple(pos, ChessActionPacket.MODE, mode + 1)))); y += BTN_H + GAP;
         bLevel = addRenderableWidget(button(x, y, b -> send(ChessActionPacket.simple(pos, ChessActionPacket.LEVEL, aiLevel + 1)))); y += BTN_H + GAP;
         bSwap = addRenderableWidget(button(x, y, b -> send(ChessActionPacket.simple(pos, ChessActionPacket.SWAP, 0)))); y += BTN_H + GAP;
         bRelease = addRenderableWidget(button(x, y, b -> send(ChessActionPacket.simple(pos, ChessActionPacket.RELEASE, 0)))); y += BTN_H + GAP;
+        bCultures = addRenderableWidget(button(x, y, b -> send(ChessActionPacket.simple(pos, ChessActionPacket.CULTURES, 0)))); y += BTN_H + GAP;
         addRenderableWidget(Button.builder(Component.translatable("screen.wolfwalkers.chess.close"), b -> onClose())
                 .bounds(x, y, PANEL_W, BTN_H).build());
         refreshButtons();
@@ -114,8 +120,13 @@ public class ChessScreen extends Screen {
         bReset.setMessage(Component.translatable("screen.wolfwalkers.chess.reset"));
         bResign.setMessage(Component.translatable("screen.wolfwalkers.chess.resign"));
         bDraw.setMessage(Component.translatable("screen.wolfwalkers.chess.draw"));
-        bMode.setMessage(Component.translatable("screen.wolfwalkers.chess.mode." + mode));
+        // contra un aldeano el modo y el nivel no se eligen: el botón de modo pasa a "terminar el desafío"
+        bMode.setMessage(Component.translatable(locked ? "screen.wolfwalkers.chess.end" : "screen.wolfwalkers.chess.mode." + mode));
+        bMode.active = true;
         bLevel.setMessage(Component.translatable("screen.wolfwalkers.chess.level." + aiLevel));
+        bLevel.active = !locked;
+        bCultures.setMessage(Component.translatable("screen.wolfwalkers.chess.cultures"));
+        bCultures.visible = !locked;
         bSwap.setMessage(Component.translatable("screen.wolfwalkers.chess.swap"));
         bRelease.setMessage(Component.translatable("screen.wolfwalkers.chess.release"));
         bResign.active = !game.isOver() && mode != 2;
@@ -294,36 +305,50 @@ public class ChessScreen extends Screen {
     private void drawPanel(GuiGraphics g) {
         int x = boardX + cell * 8 + 12;
         g.drawString(font, this.title, x, boardY, 0xFFFFE9B0, true);
-        String side = game.whiteToMove() ? "white" : "black";
+        if (locked && !opponent.isEmpty()) {
+            Component versus = Component.translatable("screen.wolfwalkers.chess.versus", opponent,
+                    Component.translatable("screen.wolfwalkers.chess.skill." + aiLevel));
+            g.drawString(font, font.split(versus, PANEL_W).get(0), x, boardY + 12, 0xFFB8E6B8, false);
+        }
         Component status;
         int color = 0xFFFFFFFF;
         if (game.isOver()) {
             color = 0xFFFFD060;
             status = switch (game.status()) {
-                case CHECKMATE -> Component.translatable("screen.wolfwalkers.chess.checkmate", Component.translatable("screen.wolfwalkers.chess.side." + (game.whiteWon() ? "white" : "black")));
-                case RESIGNED -> Component.translatable("screen.wolfwalkers.chess.resigned", Component.translatable("screen.wolfwalkers.chess.side." + (game.whiteWon() ? "white" : "black")));
+                case CHECKMATE -> Component.translatable("screen.wolfwalkers.chess.checkmate", sideName(game.whiteWon()));
+                case RESIGNED -> Component.translatable("screen.wolfwalkers.chess.resigned", sideName(game.whiteWon()));
                 case STALEMATE -> Component.translatable("screen.wolfwalkers.chess.stalemate");
                 default -> Component.translatable("screen.wolfwalkers.chess.draw_result");
             };
         } else if (game.inCheck()) {
             color = 0xFFFF7070;
-            status = Component.translatable("screen.wolfwalkers.chess.check", Component.translatable("screen.wolfwalkers.chess.side." + side));
+            status = Component.translatable("screen.wolfwalkers.chess.check", sideName(game.whiteToMove()));
         } else {
-            status = Component.translatable("screen.wolfwalkers.chess.turn", Component.translatable("screen.wolfwalkers.chess.side." + side));
+            status = Component.translatable("screen.wolfwalkers.chess.turn", sideName(game.whiteToMove()));
         }
-        g.drawString(font, font.split(status, PANEL_W).get(0), x, boardY + 14, color, true);
-        if (font.split(status, PANEL_W).size() > 1) g.drawString(font, font.split(status, PANEL_W).get(1), x, boardY + 24, color, true);
-        g.drawString(font, Component.translatable("screen.wolfwalkers.chess.moves", (game.history().size() + 1) / 2), x, boardY + 38, 0xFFB8B8B8, false);
+        g.drawString(font, font.split(status, PANEL_W).get(0), x, boardY + 26, color, true);
+        if (font.split(status, PANEL_W).size() > 1) g.drawString(font, font.split(status, PANEL_W).get(1), x, boardY + 36, color, true);
+        g.drawString(font, Component.translatable("screen.wolfwalkers.chess.moves", (game.history().size() + 1) / 2), x, boardY + 50, 0xFFB8B8B8, false);
     }
 
     private void drawPiece(GuiGraphics g, int piece, int x, int y, int size) {
         int type = Math.abs(piece) - 1;
-        int row = piece > 0 ? 0 : 1;
-        g.blit(PIECES, x, y, size, size, type * 16, row * 16, 16, 16, 96, 32);
+        // atlas: fila 0 Wolfwalkers claros, 1 Wolfwalkers oscuros, 2 aldeanos claros, 3 aldeanos oscuros
+        boolean white = piece > 0;
+        boolean wolf = white == wolfWhite;
+        int row = (wolf ? 0 : 2) + (white ? 0 : 1);
+        g.blit(PIECES, x, y, size, size, type * 24, row * 24, 24, 24, 144, 96);
     }
 
-    private static Component pieceName(int piece) {
+    private Component pieceName(int piece) {
         String type = new String[]{"", "pawn", "knight", "bishop", "rook", "queen", "king"}[Math.abs(piece)];
-        return Component.translatable("piece.wolfwalkers.chess." + (piece > 0 ? "white." : "black.") + type);
+        boolean wolf = (piece > 0) == wolfWhite;
+        return Component.translatable("piece.wolfwalkers.chess." + (wolf ? "wolf." : "villager.") + type);
+    }
+
+    private Component sideName(boolean white) {
+        boolean wolf = white == wolfWhite;
+        return Component.translatable("screen.wolfwalkers.chess.side." + (white ? "white" : "black"),
+                Component.translatable("screen.wolfwalkers.chess.faction." + (wolf ? "wolf" : "villager")));
     }
 }

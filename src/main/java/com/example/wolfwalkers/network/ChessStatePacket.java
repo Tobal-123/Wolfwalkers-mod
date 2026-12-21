@@ -25,9 +25,12 @@ public class ChessStatePacket {
     public final boolean humanWhite;
     public final int result;
     public final boolean whiteWon;
+    public final boolean wolfWhite, locked;
+    public final String opponent;
 
     public ChessStatePacket(BlockPos pos, boolean open, String startFen, int[] moves, int mode, int aiLevel,
-                            boolean humanWhite, int result, boolean whiteWon) {
+                            boolean humanWhite, int result, boolean whiteWon,
+                            boolean wolfWhite, boolean locked, String opponent) {
         this.pos = pos;
         this.open = open;
         this.startFen = startFen;
@@ -37,12 +40,15 @@ public class ChessStatePacket {
         this.humanWhite = humanWhite;
         this.result = result;
         this.whiteWon = whiteWon;
+        this.wolfWhite = wolfWhite;
+        this.locked = locked;
+        this.opponent = opponent;
     }
 
     public static ChessStatePacket of(ChessBoardBlockEntity be, boolean open) {
         ChessGame g = be.game();
         return new ChessStatePacket(be.getBlockPos(), open, g.startFen(), g.encodedHistory(), be.mode(), be.aiLevel(),
-                be.humanWhite(), g.status().ordinal(), g.whiteWon());
+                be.humanWhite(), g.status().ordinal(), g.whiteWon(), be.wolfWhite(), be.locked(), be.opponentName());
     }
 
     public static void encode(ChessStatePacket m, FriendlyByteBuf buf) {
@@ -55,11 +61,15 @@ public class ChessStatePacket {
         buf.writeBoolean(m.humanWhite);
         buf.writeByte(m.result);
         buf.writeBoolean(m.whiteWon);
+        buf.writeBoolean(m.wolfWhite);
+        buf.writeBoolean(m.locked);
+        buf.writeUtf(m.opponent);
     }
 
     public static ChessStatePacket decode(FriendlyByteBuf buf) {
         return new ChessStatePacket(buf.readBlockPos(), buf.readBoolean(), buf.readUtf(), buf.readVarIntArray(),
-                buf.readByte(), buf.readByte(), buf.readBoolean(), buf.readByte(), buf.readBoolean());
+                buf.readByte(), buf.readByte(), buf.readBoolean(), buf.readByte(), buf.readBoolean(),
+                buf.readBoolean(), buf.readBoolean(), buf.readUtf());
     }
 
     public static void handle(ChessStatePacket msg, Supplier<NetworkEvent.Context> ctx) {

@@ -4,6 +4,7 @@ import com.example.wolfwalkers.village.VillageStanding;
 import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.util.WolfForm;
 import com.example.wolfwalkers.registry.ModEffects;
+import com.example.wolfwalkers.registry.ModEntities;
 import com.example.wolfwalkers.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -28,6 +29,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -107,6 +112,11 @@ public class WolfwalkerNpc extends AbstractVillager {
     /** The goods are restocked the first dawn after a night as a wolf. */
     private boolean restockPending = false;
     private boolean geared = false;
+    /** Food points (0..24) the villager has stored, like a vanilla villager's food level; see {@link #canBreedNow()}. */
+    private int foodLevel;
+    private long roomCheckedAt = -1000L;
+    private boolean roomCached;
+    private static final int FOOD_TO_BREED = 12, FOOD_CAP = 24, FOOD_EVERY_TICKS = 600, BREED_COOLDOWN = 6000;
 
     public WolfwalkerNpc(EntityType<? extends AbstractVillager> type, Level level) {
         super(type, level);
@@ -116,6 +126,7 @@ public class WolfwalkerNpc extends AbstractVillager {
         // a shut door costs a little to walk through (an open way round is preferred), but it is never forbidden
         this.setPathfindingMalus(BlockPathTypes.WALKABLE_DOOR, DOOR_PATH_COST);
         this.setPersistenceRequired();
+        this.setCanPickUpLoot(true);        // picks up the food a player throws (see wantsToPickUp)
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -144,6 +155,7 @@ public class WolfwalkerNpc extends AbstractVillager {
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.3D, true));
         this.goalSelector.addGoal(4, new NpcDoorGoal(this));
         this.goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 0.45D));
+        this.goalSelector.addGoal(6, new NpcBreedGoal(this));
         this.goalSelector.addGoal(8, new NpcStrollGoal(this, 0.4D));
         this.goalSelector.addGoal(9, new InteractGoal(this, Player.class, 3.0F, 1.0F));
         this.goalSelector.addGoal(10, new LookAtPlayerGoal(this, Mob.class, 8.0F));
@@ -152,6 +164,12 @@ public class WolfwalkerNpc extends AbstractVillager {
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
         // Wolves defend the village from monsters; the guard does it in both forms.
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false, this::shouldAttack));
+    }
+
+    /** A child does not fight (it still runs from danger: see the panic goal). */
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return !this.isBaby() && super.canAttack(target);
     }
 
     private boolean shouldAttack(LivingEntity target) {
@@ -186,7 +204,8 @@ public class WolfwalkerNpc extends AbstractVillager {
 
     @Override
     public EntityDimensions getDimensions(Pose pose) {
-        return this.isWolfForm() ? WolfForm.WOLF_SIZE : WolfForm.HUMAN_SIZE;
+        EntityDimensions size = this.isWolfForm() ? WolfForm.WOLF_SIZE : WolfForm.HUMAN_SIZE;
+        return this.isBaby() ? size.scale(0.5F) : size;      // a child is half as big
     }
 
     /**
@@ -242,6 +261,7 @@ public class WolfwalkerNpc extends AbstractVillager {
         tag.putBoolean("WolfForm", this.isWolfForm());
         tag.putInt("BakeBatch", this.bakeBatch);
         tag.putBoolean("GuardGeared", this.geared);
+        tag.putInt("FoodLevel", this.foodLevel);
         if (this.home != null) {
             tag.putInt("HomeX", this.home.getX());
             tag.putInt("HomeY", this.home.getY());
@@ -260,6 +280,7 @@ public class WolfwalkerNpc extends AbstractVillager {
         }
         this.bakeBatch = tag.getInt("BakeBatch");
         this.geared = tag.getBoolean("GuardGeared");
+        this.foodLevel = Math.max(0, Math.min(FOOD_CAP, tag.getInt("FoodLevel")));
         this.applyRoleStats();
         this.applyForm(tag.getBoolean("WolfForm"));
         this.equipGuardGear();   // a guard made by a spawn egg is loaded from the egg's tag, after finalizeSpawn
@@ -294,10 +315,111 @@ public class WolfwalkerNpc extends AbstractVillager {
         return false;
     }
 
+    // ---------------------------------------------------------------- children
+    /**
+     * Wolfwalkers have children like vanilla villagers do: two willing adults (enough food, not on cooldown) meet in a
+     * village that has a free bed, and a child is born (see {@link NpcBreedGoal}). It grows up in 20 minutes.
+     */
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob mate) {
-        return null;
+        return ModEntities.WOLFWALKER.get().create(level);
+    }
+
+    /** How many food points an item is worth to a villager (vanilla values, plus the wolfwalker foods). */
+    public static int foodValue(ItemStack stack) {
+        if (stack.is(Items.BREAD) || stack.is(ModItems.PAN_DE_PASCUA.get())) return 4;
+        if (stack.is(Items.POTATO) || stack.is(Items.CARROT) || stack.is(Items.BEETROOT)) return 1;
+        if (stack.is(Items.BAKED_POTATO) || stack.is(ModItems.GINGERBREAD_COOKIE.get())) return 2;
+        return 0;
+    }
+
+    @Override
+    public boolean wantsToPickUp(ItemStack stack) {
+        return !this.isBaby() && foodValue(stack) > 0 && this.getInventory().canAddItem(stack);
+    }
+
+    @Override
+    protected void pickUpItem(ItemEntity item) {
+        ItemStack stack = item.getItem();
+        if (!this.wantsToPickUp(stack)) return;
+        SimpleContainer inventory = this.getInventory();
+        this.onItemPickup(item);
+        this.take(item, stack.getCount());
+        ItemStack left = inventory.addItem(stack);
+        if (left.isEmpty()) item.discard(); else stack.setCount(left.getCount());
+    }
+
+    public int foodPoints() {
+        int points = this.foodLevel;
+        SimpleContainer inventory = this.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack s = inventory.getItem(i);
+            points += foodValue(s) * s.getCount();
+        }
+        return points;
+    }
+
+    /** Spends food points: first the stored ones, then items from the inventory. */
+    public void useUpFood(int points) {
+        int fromStore = Math.min(this.foodLevel, points);
+        this.foodLevel -= fromStore;
+        points -= fromStore;
+        SimpleContainer inventory = this.getInventory();
+        for (int i = 0; i < inventory.getContainerSize() && points > 0; i++) {
+            ItemStack s = inventory.getItem(i);
+            int value = foodValue(s);
+            while (value > 0 && !s.isEmpty() && points > 0) {
+                s.shrink(1);
+                points -= value;
+            }
+        }
+    }
+
+    /** Willing to have a child right now: grown up, off cooldown, awake, in good form, and with food. */
+    public boolean canBreedNow() {
+        return !this.isBaby() && this.getAge() == 0 && !this.isSleeping() && !this.isWolfForm() && this.getTarget() == null
+                && !(this instanceof com.example.wolfwalkers.trader.Traveler) && !this.isTrading()
+                && this.foodPoints() >= FOOD_TO_BREED;
+    }
+
+    /** A free bed nearby, as in vanilla: more beds within 20 blocks than people living there (children count). */
+    public boolean hasRoomForChild(ServerLevel level) {
+        long now = level.getGameTime();
+        if (now - this.roomCheckedAt < 400L) return this.roomCached;
+        this.roomCheckedAt = now;
+        BlockPos c = this.blockPosition();
+        int beds = 0;
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-20, -6, -20), c.offset(20, 6, 20))) {
+            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(p);
+            if (state.is(com.example.wolfwalkers.registry.ModBlocks.STRAW_BED.get())) {
+                beds++;
+            } else if (state.is(BlockTags.BEDS)
+                    && (!state.hasProperty(net.minecraft.world.level.block.BedBlock.PART)
+                    || state.getValue(net.minecraft.world.level.block.BedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.HEAD)) {
+                beds++;
+            }
+        }
+        int people = level.getEntitiesOfClass(WolfwalkerNpc.class, this.getBoundingBox().inflate(20.0D),
+                o -> !(o instanceof com.example.wolfwalkers.trader.Traveler)).size();
+        this.roomCached = beds > people;
+        return this.roomCached;
+    }
+
+    /** Called by the breeding goal once two of them have met: a child is born and both parents rest. */
+    public void haveChildWith(ServerLevel level, WolfwalkerNpc partner) {
+        AgeableMob made = this.getBreedOffspring(level, partner);
+        if (!(made instanceof WolfwalkerNpc child)) return;
+        child.moveTo(this.getX(), this.getY(), this.getZ(), 0.0F, 0.0F);
+        child.finalizeSpawn(level, level.getCurrentDifficultyAt(this.blockPosition()), MobSpawnType.BREEDING, null, null);
+        child.setBaby(true);
+        level.addFreshEntityWithPassengers(child);
+        for (WolfwalkerNpc parent : new WolfwalkerNpc[]{this, partner}) {
+            parent.useUpFood(FOOD_TO_BREED);
+            parent.setAge(BREED_COOLDOWN);                  // cannot breed again for 5 minutes, like a vanilla villager
+            level.sendParticles(ParticleTypes.HEART, parent.getX(), parent.getY() + 1.6D, parent.getZ(), 5, 0.4D, 0.3D, 0.4D, 0.0D);
+        }
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, child.getX(), child.getY() + 0.6D, child.getZ(), 8, 0.3D, 0.3D, 0.3D, 0.0D);
     }
 
     // ---------------------------------------------------------------- guard
@@ -425,6 +547,9 @@ public class WolfwalkerNpc extends AbstractVillager {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (!this.isBaby() && this.tickCount % FOOD_EVERY_TICKS == 0 && this.foodLevel < FOOD_CAP) {
+            this.foodLevel++;        // it forages a little for itself; a player's gift of food makes it quicker
+        }
         if (this.home == null) {
             this.home = this.blockPosition();
         }

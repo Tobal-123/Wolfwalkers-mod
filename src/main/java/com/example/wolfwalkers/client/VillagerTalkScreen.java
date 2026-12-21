@@ -28,7 +28,7 @@ import java.util.List;
  */
 public class VillagerTalkScreen extends Screen {
     private static final int W = 280;
-    private static final int H = 274;
+    private static final int H = 296;
     private static final int PAD = 12;
     private static final int SPEECH_LINES = 5;
 
@@ -98,11 +98,15 @@ public class VillagerTalkScreen extends Screen {
                 b -> ModNetwork.CHANNEL.sendToServer(new VillagerTalkPacket(entityId, VillagerTalk.FAVOR)))
                 .bounds(left, rowY + 66, W - PAD * 2, 20).build());
         // exclusive to message errands: only there while the player carries a message for this villager
+        // a game of chess: the villager plays at its own level, on a board near it (see chess/ChessChallenge)
+        addRenderableWidget(Button.builder(Component.translatable("screen.wolfwalkers.talk.chess"),
+                b -> ModNetwork.CHANNEL.sendToServer(new VillagerTalkPacket(entityId, VillagerTalk.CHESS)))
+                .bounds(left, rowY + 88, W - PAD * 2, 20).build());
         this.messageButton = addRenderableWidget(Button.builder(messageLabel(),
                 b -> ModNetwork.CHANNEL.sendToServer(new VillagerTalkPacket(entityId, VillagerTalk.MESSAGE)))
-                .bounds(left, rowY + 88, W - PAD * 2, 20).build());
+                .bounds(left, rowY + 110, W - PAD * 2, 20).build());
         this.leaveButton = addRenderableWidget(Button.builder(Component.translatable("screen.wolfwalkers.talk.leave"), b -> this.onClose())
-                .bounds(left, rowY + 90, W - PAD * 2, 20).build());
+                .bounds(left, rowY + 112, W - PAD * 2, 20).build());
         updateMessageButton();
     }
 
@@ -119,7 +123,7 @@ public class VillagerTalkScreen extends Screen {
         this.messageButton.visible = has;
         this.messageButton.active = has;
         this.messageButton.setMessage(messageLabel());
-        this.leaveButton.setY(this.height / 2 - H / 2 + 128 + (has ? 112 : 90));
+        this.leaveButton.setY(this.height / 2 - H / 2 + 128 + (has ? 134 : 112));
     }
 
     private Button addTopic(String key, int topic, int x, int y, int width) {

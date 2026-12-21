@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 
 /** Cliente -> servidor: una acción sobre un tablero. El servidor valida distancia y legalidad; el cliente solo pide. */
 public class ChessActionPacket {
-    public static final int MOVE = 0, RESET = 1, RESIGN = 2, DRAW = 3, MODE = 4, LEVEL = 5, SWAP = 6, RELEASE = 7;
+    public static final int MOVE = 0, RESET = 1, RESIGN = 2, DRAW = 3, MODE = 4, LEVEL = 5, SWAP = 6, RELEASE = 7, CULTURES = 8, END = 9;
     private final BlockPos pos;
     private final int action, a, b, c;
 
@@ -64,6 +64,8 @@ public class ChessActionPacket {
                 case LEVEL -> be.setLevel(msg.a);
                 case SWAP -> be.swapSides();
                 case RELEASE -> be.releaseSeats(player);
+                case CULTURES -> be.swapCultures();
+                case END -> be.endChallenge();
                 default -> { }
             }
         });
