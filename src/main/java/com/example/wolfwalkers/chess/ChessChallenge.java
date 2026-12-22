@@ -58,7 +58,7 @@ public final class ChessChallenge {
             player.displayClientMessage(Lang.tr("message.wolfwalkers.chess.noboard", villager.getDisplayName()), true);
             return;
         }
-        if (board.busyFor(player)) {
+        if (board.busyFor(player) || ChessSeats.playingWithOther(villager, player)) {
             player.displayClientMessage(Lang.tr("message.wolfwalkers.chess.busy"), true);
             return;
         }
