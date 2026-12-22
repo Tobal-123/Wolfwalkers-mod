@@ -1,5 +1,7 @@
 # Plan de implementación: comerciantes errantes, tabernas y ajedrez de las dos culturas
 
+> Documento histórico de planificación. El estado publicado (1.11.0) está en `CHANGELOG.md` y `ACTUALIZACION_1.11.md`.
+
 Estado: **Las cinco fases escritas** (solo la 1 verificada por ejecución; 2 y 4 sin compilar contra Forge).  El resto está dividido en fases que se pueden compilar y probar por separado.
 Nada de lo existente se reemplaza: todo es código y datos nuevos, más enganches mínimos en `ModEntities`, `ModBlocks`,
 `ModItems`, `ModNetwork` (los paquetes siguen desde el id 17 y el `PROTOCOL` sube de "11" a "12") y los archivos de idioma.

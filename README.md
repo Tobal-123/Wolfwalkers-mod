@@ -2,6 +2,8 @@
 
 **Autor: Tobal Studio**
 
+**Current version: 1.11.0** · [Changelog](CHANGELOG.md) · [1.11.0 release notes](ACTUALIZACION_1.11.md)
+
 Fan-made mod inspired by the wolfwalker folklore. All names, code and textures are original
 (no assets from the film).
 
@@ -18,6 +20,9 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - **Spirit Bloom**: glowing flower generated in forests/taigas. Craft:
   - Brooch = gold ingot + spirit bloom + bone (shapeless)
   - 2 Healing Salves = 2 spirit blooms + honey bottle (shapeless). Eat it, or right-click an injured creature to heal 4 hearts.
+
+- **Chess of the Two Cultures** (1.11.0): play on a placeable board against players, the AI or villagers. See [Version 1.11.0](#version-1110-travelers-taverns-and-chess).
+- **Wandering traders and taverns** (1.11.0): travelers with their own tents, and two tavern structures.
 
 ## Version 1.1 additions
 - **Wolf variants:** vanilla wolves are replaced in forests/taigas by 7 coats (Ash, Timber, Snowy, Black, Russet, Spotted, Striped).
@@ -174,6 +179,21 @@ Wolfwalkers Mod, creado por **Tobal Studio**. Licencia: MIT.
 - **Talking:** the villager stands still and faces you while the chat screen is open.
 - `python3 lang_villagefavors.py` regenerates the new texts, `python3 generate_book_village.py` the new book illustrations.
 - Network protocol is now **6** (client and server must have the same version).
+
+## Version 1.10: Over the Hedge
+- **Wolf hunters** that patrol, track packs and lead expeditions; **raids in waves**; 18 new structure pieces; 7 advancements; 3 music discs;
+  sleeping wolf animation and slower hunger and thirst. Enchantable wolf armor, name-tag skins and clearer errands arrived in 1.10.0 and 1.10.1.
+
+## Version 1.11.0: travelers, taverns and chess
+- **Chess of the Two Cultures:** right-click the board to play (player vs player, vs the AI, or watch the AI). Closing the screen keeps the game.
+  Right button rotates the 3D view, the wheel zooms and `R` resets it.
+  Recipe: granite at both ends of the middle row, diorite in the centre, with dark oak buttons above and birch below, or spruce above and oak below.
+- **Challenge a villager** from its conversation screen (there must be a board nearby). It walks over, sits down, plays at its own level and
+  gets up when the game ends. Beat it and it pays (once a day per villager).
+- **Check sounds:** wolf howl for the Wolfwalkers, goat horn for the villagers.
+- **Wandering traders** with their own goods, tents and camps; **villager and Wolfwalker taverns**.
+- **Wolfwalker children**, one conversation screen for everyone and the **Wolf Fury** effect.
+- Network protocol is **13**: client and server must have the same version.
 
 
 ---

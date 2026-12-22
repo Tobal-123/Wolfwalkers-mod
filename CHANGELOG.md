@@ -4,11 +4,20 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.10.2**.
+`mod_version` en `gradle.properties` está en **1.11.0**.
 
-## Sin publicar · Comerciantes errantes y Ajedrez de las dos culturas (1.11.01)
+## 1.11.0 · Comerciantes errantes y Ajedrez de las dos culturas
+
+Notas de la entrega: `ACTUALIZACION_1.11.md`. Protocolo de red **10 → 13**: cliente y servidor deben usar la misma versión.
+
+> Los sonidos de jaque y las animaciones de sentarse no se han compilado contra Forge ni probado en juego (solo revisión de sintaxis).
 
 **Nuevo**
+- **Sonidos de jaque**: al dar jaque (también jaque mate) suena el bando que lo da, una vez por jugada: aullido de lobo los
+  Wolfwalkers, cuerno de cabra los aldeanos. Eventos `chess.check_wolf` y `chess.check_villager` (reutilizan sonidos vanilla), con subtítulos.
+- **El rival se sienta a jugar** (`chess/ChessSeats`): al retar a un aldeano, comerciante errante o Wolfwalker, camina hasta el tablero, se sienta
+  (taburete, losa o suelo), no hace otra cosa mientras dura la partida y se levanta al terminar. En forma de lobo usa la pose de sentado de los lobos.
+  Si le hieren o hay un monstruo a la vista se levanta y el desafío termina; si el jugador se desconecta se levanta y la partida queda en el tablero.
 - **Ajedrez de las dos culturas**: bloque tablero con partida guardada (se recoge con su partida), interfaz propia con movimientos
   legales resaltados, jaque, enroque, captura al paso, promoción elegible, reiniciar, rendirse, tablas y animación de las piezas.
   Modos: jugador contra jugador, contra la IA (3 niveles) y ver jugar a la IA (para las tabernas). Cerrar la ventana no pierde la partida.
@@ -16,7 +25,7 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
   aldeas vanilla, cada uno con su carpa (se planta de noche en el camino y junto a la aldea), su puesto y su mercancía. Viajan como mucho
   3 días, se quedan un día y se marchan. Aparecen poco: 1 por aldea a la vez, 2 días entre visitas, 3 por mundo.
 - El comerciante aldeano vende el tablero de ajedrez.
-- Motor de ajedrez (`chess/`) con pruebas perft; protocolo de red 12 (paquetes 17 y 18).
+- Motor de ajedrez (`chess/`) con pruebas perft; protocolo de red 12 (paquetes 17 y 18; hoy protocolo 13, ver abajo).
 
 - **Interfaz del ajedrez en 3D**: cámara en perspectiva sobre un tablero con grosor, con estatuillas de vóxeles hechas a partir del arte de
   cada pieza (misma figura en la interfaz y sobre el bloque colocado en el mundo). Botón derecho para girar, rueda para acercar, `R`
@@ -34,24 +43,22 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
 - **Niños Wolfwalker y reproducción**, como los aldeanos vanilla: dos adultos con comida suficiente y una cama libre cerca tienen
   un hijo (crece en 20 minutos, no lucha, se pueden charlar con él). Recogen la comida que les tiras (pan, patata, zanahoria,
   remolacha, pan de pascua, galleta de jengibre).
-
-**Corregido**
-- Torre de vigilancia: la escalera colgaba en el aire (sin bloque detrás); ahora tiene un respaldo de tablones.
-- Aldeas: la de cueva evita las minas y la de superficie evita las aldeas vanilla (`exclusion_zone`).
-
-**Pendiente de esta entrega**: NPC realmente sentados en las tabernas.
-
-## Sin publicar · Interfaz única y Furia de lobos
+- Efecto «Furia de lobos» (`village/WolfFury`): solo en aldeas salvajes y subterráneas con reputación -90 o menos. Hasta 30 lobos; cada baja trae 2 más; termina al morir.
+- Tras morir, la aldea no vuelve a enfurecerse (para poder hacer favores) salvo que la reputación se recupere y vuelva a caer, o que hieras a su gente otra vez.
 
 **Cambiado**
 - Clic derecho (sin agacharse) abre la charla con aldeanos **y caminantes lobo**. Solo se comercia con el botón «Comerciar».
 - Los caminantes lobo comparten charla, favores, marcadores, reputación, descuentos, regalos y oferta especial. Se elimina el menú antiguo (`NpcMenuScreen`, `NpcActionPacket`).
 - Herir o matar caminantes lobo ahora baja la reputación de su aldea.
 - Protocolo de red 10 → 11: cliente y servidor deben actualizarse a la vez.
+- Se sustituye el renderizador del aldeano vanilla por `SeatedVillagerRenderer` (idéntico salvo al estar sentado). Otro mod que también lo sustituya puede entrar en conflicto.
+- Protocolo de red 12 → 13 (paquete 19, `ChessSeatPacket`).
 
-**Nuevo**
-- Efecto «Furia de lobos» (`village/WolfFury`): solo en aldeas salvajes y subterráneas con reputación -90 o menos. Hasta 30 lobos; cada baja trae 2 más; termina al morir.
-- Tras morir, la aldea no vuelve a enfurecerse (para poder hacer favores) salvo que la reputación se recupere y vuelva a caer, o que hieras a su gente otra vez.
+**Corregido**
+- Torre de vigilancia: la escalera colgaba en el aire (sin bloque detrás); ahora tiene un respaldo de tablones.
+- Aldeas: la de cueva evita las minas y la de superficie evita las aldeas vanilla (`exclusion_zone`).
+
+**Pendiente**: que los clientes de las tabernas estén sentados de forma habitual (hoy solo se sientan los rivales de un desafío).
 
 ## 1.10 · Over the Hedge — tu reputación y tus acciones sí importan
 
