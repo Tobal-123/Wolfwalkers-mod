@@ -30,6 +30,7 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.WOLFWALKER.get(), WolfwalkerRenderer::new);
         event.registerEntityRenderer(ModEntities.WOLF_HUNTER.get(), HunterRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAVELING_VILLAGER.get(), TravelingVillagerRenderer::new);
+        event.registerBlockEntityRenderer(com.example.wolfwalkers.registry.ModBlockEntities.CHESS_BOARD.get(), ChessBoardRenderer::new);
         event.registerEntityRenderer(ModEntities.WOLFWALKER_TRADER.get(), WolfwalkerRenderer::new);
         // name-tag Easter eggs (Argos / Link / Loona): the vanilla renderers, with a different skin for those names
         event.registerEntityRenderer(EntityType.WOLF, EasterWolfRenderer::new);

@@ -6,6 +6,9 @@ import com.example.wolfwalkers.registry.ModBlockEntities;
 import com.example.wolfwalkers.util.Lang;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -263,9 +266,21 @@ public class ChessBoardBlockEntity extends BlockEntity {
 
     // ----------------------------------------------------------------- red
 
+    /** Lo que ve cualquiera que pase junto al tablero (las figuras en 3D sobre el bloque): la partida entera. */
+    @Override
+    public CompoundTag getUpdateTag() {
+        return saveWithoutMetadata();
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
     private void changed() {
         setChanged();
         if (level instanceof ServerLevel sl) {
+            sl.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             if (locked && game.isOver() && !resultHandled) finishChallenge(sl);
             ChessStatePacket packet = ChessStatePacket.of(this, false);
             ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(
