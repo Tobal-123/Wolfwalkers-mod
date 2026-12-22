@@ -44,6 +44,8 @@ public class ChessBoardBlockEntity extends BlockEntity {
     private static final int AI_DELAY = 24;          // ticks de "pensar" antes de que la IA mueva (deja ver la animación)
     private static final int SPECTATE_DELAY = 80;
     private static final int RESTART_DELAY = 300;
+    /** Descanso entre dos partidas de clientes (2 min): así se puede hablar con ellos. */
+    private static final int SPECTATE_BREAK = 2400;
     private static final int LONELY_LIMIT = 1200;    // 1 minuto sin nadie cerca: el desafío se da por terminado
 
     private ChessGame game = new ChessGame();
@@ -284,7 +286,8 @@ public class ChessBoardBlockEntity extends BlockEntity {
         ChessAI.Level lv = ChessAI.Level.values()[be.aiLevel];
         ChessMove move = new ChessAI(lv, new Random(level.getGameTime() ^ pos.asLong())).chooseMove(be.game.position());
         if (move != null && be.game.play(move)) be.announceCheck();
-        be.wait = be.game.isOver() ? RESTART_DELAY : be.mode == MODE_SPECTATE ? SPECTATE_DELAY : AI_DELAY;
+        boolean watch = be.mode == MODE_SPECTATE;
+        be.wait = be.game.isOver() ? (watch ? SPECTATE_BREAK : RESTART_DELAY) : watch ? SPECTATE_DELAY : AI_DELAY;
         be.changed();
     }
 
@@ -361,6 +364,6 @@ public class ChessBoardBlockEntity extends BlockEntity {
         opponentId = tag.hasUUID("OpponentId") ? tag.getUUID("OpponentId") : null;
         challenger = tag.hasUUID("Challenger") ? tag.getUUID("Challenger") : null;
         resultHandled = tag.getBoolean("ResultHandled");
-        wait = AI_DELAY;
+        wait = mode == MODE_SPECTATE && game.isOver() ? SPECTATE_BREAK : AI_DELAY;
     }
 }

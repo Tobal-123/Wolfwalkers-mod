@@ -81,6 +81,12 @@ public final class ChessSeats {
         return SEATS.containsKey(npc.getUUID());
     }
 
+    /** ¿Sigue jugando? (mientras se levanta, al terminar, ya se puede hablar con él) */
+    public static boolean isBusy(Entity npc) {
+        Seat seat = SEATS.get(npc.getUUID());
+        return seat != null && seat.phase != Phase.RISING;
+    }
+
     /** ¿Está este NPC jugando con otro jugador? */
     public static boolean playingWithOther(Entity npc, ServerPlayer player) {
         Seat seat = SEATS.get(npc.getUUID());
