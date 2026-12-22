@@ -127,13 +127,13 @@ for row, (out, body, acc) in enumerate(PALETTES):
                 c = {"#": out, "o": body, "a": acc}.get(ch)
                 if c:
                     atlas.putpixel((col * 16 + x, row * 16 + y), c)
-atlas.save(os.path.join(res, "gui", "chess_pieces.png"))
+# (el atlas de piezas ahora sale de process_chess_pieces.py con el arte definitivo; ya no se escribe aquí)
 
 # tablero: 16x16, 8x8 casillas de 2x2 px, marco de madera de 1px alrededor no cabe: casillas a pantalla completa
 board = Image.new("RGBA", (16, 16))
 for sq in range(64):
     r, f = divmod(sq, 8)
-    col = (232, 211, 168, 255) if (r + f) % 2 == 1 else (156, 114, 72, 255)
+    col = (232, 211, 168, 255) if (r + f) % 2 == 0 else (156, 114, 72, 255)   # fila 7 (abajo) = primera fila: a1 oscura
     for dy in range(2):
         for dx in range(2):
             board.putpixel((f * 2 + dx, r * 2 + dy), col)

@@ -18,6 +18,11 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
 - El comerciante aldeano vende el tablero de ajedrez.
 - Motor de ajedrez (`chess/`) con pruebas perft; protocolo de red 12 (paquetes 17 y 18).
 
+- **Interfaz del ajedrez en 3D**: cámara en perspectiva sobre un tablero con grosor, con estatuillas de vóxeles hechas a partir del arte de
+  cada pieza (misma figura en la interfaz y sobre el bloque colocado en el mundo). Botón derecho para girar, rueda para acercar, `R`
+  para restablecer; las figuras se levantan y se deslizan al mover.
+- **Receta del tablero**: granito a los lados y diorita en el centro (fila del medio), con tres botones de roble oscuro arriba y tres
+  de abedul abajo; o bien tres de abeto arriba y tres de roble abajo.
 - **Piezas nuevas** (láminas en `tools/art/`, atlas generado con `tools/process_chess_pieces.py`): cada cultura en versión clara y
   oscura; botón para intercambiar qué cultura lleva las blancas.
 - **Retar a un aldeano al ajedrez** (botón nuevo en la charla): juega en un tablero cercano, a su propio nivel (novato, casual o
@@ -34,7 +39,7 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
 - Torre de vigilancia: la escalera colgaba en el aire (sin bloque detrás); ahora tiene un respaldo de tablones.
 - Aldeas: la de cueva evita las minas y la de superficie evita las aldeas vanilla (`exclusion_zone`).
 
-**Pendiente de esta entrega**: estatuillas 3D de las piezas sobre el tablero, NPC realmente sentados.
+**Pendiente de esta entrega**: NPC realmente sentados en las tabernas.
 
 ## Sin publicar · Interfaz única y Furia de lobos
 
