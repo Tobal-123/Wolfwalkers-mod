@@ -4,7 +4,27 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.11.0**.
+`mod_version` en `gradle.properties` está en **1.12.0**.
+
+## 1.12.0 · Tabernas vivas
+
+> No compilado contra Forge ni probado en juego: solo revisión de sintaxis y comprobación de las plantillas por script.
+
+**Corregido**
+- No se podía interactuar con los habitantes de las tabernas: al estar sin IA se trataban como decorado. Ahora conversan,
+  comercian y dan encargos, también en tabernas ya generadas (`tavern/TavernResidents`).
+- Sus ofertas no se reponían nunca; ahora, una vez al día.
+
+**Nuevo**
+- Quien está jugando al ajedrez contesta sin abrir menús ni dejar la partida. Entre partidas de clientes hay 2 minutos de descanso.
+- Comida en el tabernero (carnicero aldeano, panadera Wolfwalker). Farmer's Delight opcional.
+- Habitaciones de alquiler por una noche con llave: aldeana 2 sencillas (1 esmeralda) y 1 superior (4 esmeraldas, da
+  Regeneración y Absorción al despertar); Wolfwalker, dormitorio de 3 camas (4 lingotes de hierro).
+- Dormir en ellas no cambia el punto de aparición. Sus camas y puertas no se rompen en supervivencia.
+
+**Limitaciones**
+- Las habitaciones solo aparecen en tabernas generadas en chunks nuevos.
+- Una llave sirve en cualquier taberna con habitaciones de la misma categoría.
 
 ## 1.11.0 · Comerciantes errantes y Ajedrez de las dos culturas
 

@@ -63,6 +63,33 @@ class Tavern(Template):
         else:
             self.stool(x, z - 1, "north", wood); self.stool(x, z + 1, "south", wood)
 
+    def bed(self, foot_x, z, color, fine=False):
+        """Cama con la cabecera al este, sobre el suelo que la marca como cama de alquiler."""
+        for x, part in ((foot_x, "foot"), (foot_x + 1, "head")):
+            self.set(x, 0, z, room_floor("east", fine))
+            self.set(x, 1, z, f"{color}_bed[facing=east,part={part},occupied=false]")
+
+    def room_door(self, x, z, wood, fine=False):
+        """Puerta de habitación: se entra hacia el este."""
+        self.set(x, 0, z, room_floor("east", fine))
+        for y, half in ((1, "lower"), (2, "upper")):
+            self.set(x, y, z, f"{wood}_door[facing=east,half={half},hinge=left,open=false,powered=false]")
+
+    def passage(self, x, z, wood):
+        for y, half in ((1, "lower"), (2, "upper")):
+            self.set(x, y, z, f"{wood}_door[facing=east,half={half},hinge=left,open=false,powered=false]")
+
+    def wing(self, x1, x2, z1, z2, floor, wall, beam, roof):
+        """El ala de las habitaciones, pegada a la pared este de la sala (x1)."""
+        self.fill(x1 + 1, 0, z1, x2, 0, z2, floor)
+        for y in (1, 2, 3, 4):
+            self.ring(x1 + 1, y, z1, x2, z2, beam if y == 4 else wall)
+            for z in range(z1, z2 + 1):
+                if self.blocks.get((x1, y, z), ("air",))[0].endswith("air"):
+                    self.set(x1, y, z, wall)
+        self.fill(x1 + 1, 1, z1 + 1, x2 - 1, 4, z2 - 1, "air")
+        self.fill(x1 + 1, 5, z1, x2, 5, z2, roof)
+
     def connect(self):
         """Vallas y cristales: la plantilla no recalcula las conexiones, así que se ponen aquí."""
         for (x, y, z), (name, props, nbt) in list(self.blocks.items()):
@@ -79,8 +106,16 @@ class Tavern(Template):
                 props[key] = "true" if ok else "false"
 
 
+def room_floor(facing, fine):
+    return f"wolfwalkers:tavern_room_floor[facing={facing},fine={'true' if fine else 'false'}]"
+
+
+def resident():
+    return compound({"WwTavern": byte(1)})
+
+
 def villager(x, y, z, profession, offers=None, level=2):
-    d = {"id": string("minecraft:villager"), "NoAI": byte(1), "PersistenceRequired": byte(1),
+    d = {"id": string("minecraft:villager"), "NoAI": byte(1), "PersistenceRequired": byte(1), "ForgeData": resident(),
          "VillagerData": compound({"type": string("minecraft:plains"), "profession": string("minecraft:" + profession), "level": integer(level)}),
          "Xp": integer(20)}
     if offers:
@@ -96,12 +131,12 @@ def villager(x, y, z, profession, offers=None, level=2):
 
 
 def wolfwalker(x, y, z, role):
-    return (x, y, z, compound({"id": string("wolfwalkers:wolfwalker"), "Role": integer(role), "NoAI": byte(1), "PersistenceRequired": byte(1)}))
+    return (x, y, z, compound({"id": string("wolfwalkers:wolfwalker"), "Role": integer(role), "NoAI": byte(1), "PersistenceRequired": byte(1), "ForgeData": resident()}))
 
 
 # ------------------------------------------------------------------------- taberna aldeana
 def village_tavern():
-    t = Tavern(15, 10, 11)
+    t = Tavern(21, 10, 11)
     t.fill(0, 0, 0, 14, 0, 10, "dirt_path")
     t.fill(1, 0, 1, 13, 0, 9, "spruce_planks")
     t.ring(1, 1, 1, 13, 9, "cobblestone")
@@ -132,13 +167,13 @@ def village_tavern():
     t.set(3, 1, 5, "air"); t.set(3, 2, 5, "air")
     t.set(1, 1, 5, "cobblestone")
     # barra
-    t.fill(6, 1, 3, 12, 1, 3, "dark_oak_planks")
+    t.fill(6, 1, 3, 11, 1, 3, "dark_oak_planks")
     for x in (8, 11):
         t.set(x, 2, 3, "lantern[hanging=false]")
-    for x in range(6, 13):
+    for x in (6, 7, 8, 10, 11):
         t.set(x, 1, 2, "barrel[facing=up,open=false]" if x % 2 == 0 else "barrel[facing=south,open=false]")
-    t.set(9, 2, 2, "brewing_stand[has_bottle_0=false,has_bottle_1=false,has_bottle_2=false]")
-    for x in (7, 8, 9, 10, 11, 12):
+    t.set(10, 2, 2, "brewing_stand[has_bottle_0=false,has_bottle_1=false,has_bottle_2=false]")
+    for x in (7, 8, 9, 10, 11):
         t.stool(x, 4, "south", "oak")
     # cocina (rincón sureste)
     t.set(12, 1, 7, "smoker[facing=west,lit=false]")
@@ -158,6 +193,25 @@ def village_tavern():
     for x in (5, 9):
         t.set(x, 1, 10, "oak_fence"); t.set(x, 2, 10, "lantern[hanging=false]")
     t.set(12, 1, 10, "barrel[facing=up,open=false]"); t.set(2, 1, 10, "hay_block[axis=y]")
+    # el ala de alojamiento: pasillo y tres habitaciones (dos sencillas y una superior)
+    t.wing(13, 20, 0, 10, "spruce_planks", "oak_planks", "dark_oak_planks", "dark_oak_planks")
+    t.passage(13, 4, "oak")
+    for z in (3, 6):
+        t.fill(16, 1, z, 19, 4, z, "oak_planks")
+    t.fill(15, 1, 1, 15, 4, 9, "oak_planks")
+    t.room_door(15, 2, "spruce"); t.room_door(15, 5, "spruce"); t.room_door(15, 8, "dark_oak", fine=True)
+    t.bed(18, 1, "white"); t.bed(18, 4, "white"); t.bed(18, 8, "red", fine=True)
+    for z in (2, 5, 8):
+        t.set(20, 3, z, "glass_pane")
+    for z in (1, 4):
+        t.set(16, 1, z, "barrel[facing=up,open=false]"); t.set(16, 2, z, "lantern[hanging=false]")
+    for x in (16, 17, 18):
+        for z in (7, 8):
+            t.set(x, 1, z, "red_carpet")
+    t.set(16, 1, 9, "bookshelf"); t.set(17, 1, 9, "bookshelf"); t.set(17, 2, 9, "potted_poppy")
+    t.set(19, 1, 9, "barrel[facing=up,open=false]"); t.set(19, 2, 9, "lantern[hanging=false]")
+    for (x, z) in [(14, 2), (14, 7), (17, 8)]:
+        t.set(x, 4, z, "lantern[hanging=true]")
     t.connect()
     # los clientes
     for (x, y, z, nbt) in [villager(9, 1.0, 2, "butcher", [
@@ -172,7 +226,7 @@ def village_tavern():
 
 # ------------------------------------------------------------------------- taberna Wolfwalker
 def wolf_tavern():
-    t = Tavern(15, 11, 13)
+    t = Tavern(20, 11, 13)
     t.fill(0, 0, 0, 14, 0, 12, "podzol")
     t.fill(1, 0, 1, 13, 0, 11, "spruce_planks")
     t.ring(1, 1, 1, 13, 11, "mossy_cobblestone")
@@ -243,6 +297,20 @@ def wolf_tavern():
     for x in (5, 9):
         t.fill(x, 1, 12, x, 3, 12, "bone_block[axis=y]"); t.set(x, 4, 12, "lantern[hanging=false]")
     t.set(12, 1, 12, "barrel[facing=up,open=false]"); t.set(2, 1, 12, "stripped_spruce_log[axis=y]")
+    # el ala de alojamiento: un dormitorio compartido de tres camas
+    t.wing(13, 19, 2, 10, "spruce_planks", "spruce_planks", "spruce_planks", "moss_block")
+    for z in (3, 9):
+        t.fill(13, 3, z, 13, 3, z, "spruce_planks")
+    t.room_door(13, 6, "spruce")
+    for z in (4, 6, 8):
+        t.bed(17, z, "green")
+    for z in (4, 8):
+        t.set(19, 3, z, "glass_pane")
+    for z in (3, 5, 7, 9):
+        t.set(18, 1, z, "barrel[facing=up,open=false]")
+    for (x, z) in [(15, 4), (15, 8)]:
+        t.set(x, 4, z, "lantern[hanging=true]")
+    t.set(15, 1, 6, "moss_carpet")
     t.connect()
     for (x, y, z, nbt) in [wolfwalker(3, 1.0, 6, 6),                  # panadera tras el mostrador
                            wolfwalker(10, 1.5, 4, 5), wolfwalker(12, 1.5, 4, 2),   # ermitaño y cazador, jugando
