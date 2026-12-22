@@ -7,5 +7,13 @@
   },
   "music_disc.breath_of_the_ancient_grove": {
     "sounds": [ { "name": "wolfwalkers:records/breath_of_the_ancient_grove", "stream": true } ]
+  },
+  "chess.check_wolf": {
+    "subtitle": "subtitles.wolfwalkers.chess.check_wolf",
+    "sounds": [ { "name": "minecraft:entity.wolf.howl", "type": "event" } ]
+  },
+  "chess.check_villager": {
+    "subtitle": "subtitles.wolfwalkers.chess.check_villager",
+    "sounds": [ { "name": "minecraft:item.goat_horn.sound.0", "type": "event" } ]
   }
 }
