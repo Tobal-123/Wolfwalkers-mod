@@ -44,7 +44,7 @@ public class NpcBreedGoal extends Goal {
     }
 
     @Override
-    public boolean canContinue() {
+    public boolean canContinueToUse() {
         return partner != null && partner.isAlive() && partner.canBreedNow() && npc.canBreedNow() && giveUp < 400;
     }
 
