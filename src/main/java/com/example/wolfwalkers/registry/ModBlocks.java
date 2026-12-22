@@ -38,6 +38,12 @@ public class ModBlocks {
             () -> new com.example.wolfwalkers.chess.ChessBoardBlock(BlockBehaviour.Properties.of()
                     .strength(0.6F).sound(SoundType.WOOD).noOcclusion().ignitedByLava()));
 
+    /** Marks the beds and doors of tavern rooms (see tavern/). No item: it only comes with the structure. */
+    public static final RegistryObject<Block> TAVERN_ROOM_FLOOR = BLOCKS.register("tavern_room_floor",
+            () -> new com.example.wolfwalkers.tavern.TavernRoomFloorBlock(BlockBehaviour.Properties.of()
+                    .strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.WOOD)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+
     /** The Christmas fruit bread, placed like a cake with 6 slices. */
     public static final RegistryObject<Block> PAN_DE_PASCUA = BLOCKS.register("pan_de_pascua",
             () -> new PanDePascuaBlock(BlockBehaviour.Properties.copy(Blocks.CAKE)));

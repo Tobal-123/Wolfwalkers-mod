@@ -494,7 +494,7 @@ public final class VillagerFavors {
      * expired, or four errands carried already). Same rules as {@link #handle}, without doing anything.
      */
     public static int marker(ServerLevel level, ServerPlayer player, AbstractVillager villager) {
-        if (!villager.isAlive() || villager.isBaby() || villager.isSleeping() || VillagerOpinions.isDecoration(villager)) {
+        if (!villager.isAlive() || villager.isBaby() || villager.isSleeping() || VillagerOpinions.isScenery(villager)) {
             return MARK_NONE;
         }
         long now = level.getGameTime();

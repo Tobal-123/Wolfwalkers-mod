@@ -230,7 +230,7 @@ public final class ReputationEvents {
      * player; with a beloved player the villager's special offer is made sure to be there, and anyone else loses it.
      */
     public static boolean prepareTrade(ServerPlayer player, AbstractVillager villager) {
-        if (villager.isBaby() || VillagerOpinions.isDecoration(villager)) return true;
+        if (villager.isBaby() || VillagerOpinions.isScenery(villager)) return true;
         ServerLevel level = player.serverLevel();
         int standing = VillageStanding.of(level, player.getUUID(), villager.blockPosition());
         if (VillageStanding.isHated(standing)) {

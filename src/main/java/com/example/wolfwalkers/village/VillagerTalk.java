@@ -14,6 +14,8 @@ import com.example.wolfwalkers.network.ModNetwork;
 import com.example.wolfwalkers.network.OpenVillagerTalkPacket;
 import com.example.wolfwalkers.network.VillagerReplyPacket;
 import com.example.wolfwalkers.registry.ModEffects;
+import com.example.wolfwalkers.tavern.TavernMenu;
+import com.example.wolfwalkers.tavern.TavernResidents;
 import com.example.wolfwalkers.util.Lang;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -71,7 +73,7 @@ public final class VillagerTalk {
     /** A villager that can be talked to right now: alive, awake, not busy trading, not scenery. */
     private static boolean canChat(AbstractVillager villager) {
         return villager.isAlive() && !villager.isSleeping() && !villager.isTrading()
-                && !VillagerOpinions.isDecoration(villager)
+                && !VillagerOpinions.isScenery(villager)
                 && !(villager instanceof WolfwalkerNpc npc && npc.getTarget() != null);
     }
 
@@ -90,7 +92,10 @@ public final class VillagerTalk {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onInteract(PlayerInteractEvent.EntityInteract event) {
         if (event.getHand() != InteractionHand.MAIN_HAND) return;
-        if (!(event.getTarget() instanceof AbstractVillager villager) || !isCommunity(villager)) return;
+        if (!(event.getTarget() instanceof AbstractVillager villager) || !villager.isAlive()) return;
+        // quien juega al ajedrez contesta sin dejar la partida (también los comerciantes errantes)
+        boolean playing = !villager.level().isClientSide && TavernResidents.isPlaying(villager);
+        if (!playing && !isCommunity(villager)) return;
         Player user = event.getEntity();
         ItemStack held = user.getMainHandItem();
         // items that act on the villager itself keep working
@@ -103,7 +108,12 @@ public final class VillagerTalk {
             held.interactLivingEntity(user, villager, event.getHand());
             return;
         }
-        if (!(user instanceof ServerPlayer player) || !canChat(villager) || refuses(player, villager)) return;
+        if (!(user instanceof ServerPlayer player)) return;
+        if (playing) {
+            TavernResidents.sayBusy(player, villager);
+            return;
+        }
+        if (!canChat(villager) || refuses(player, villager)) return;
         ServerLevel level = player.serverLevel();
         VillagerHold.hold(player, villager);          // it stays put (and faces the player) until the screen closes
         VillageMood.Mood mood = VillageMood.around(level, villager.position());
@@ -123,8 +133,14 @@ public final class VillagerTalk {
     public static void handleTopic(ServerPlayer player, int entityId, int topic) {
         if (!(player.level().getEntity(entityId) instanceof AbstractVillager villager) || !isCommunity(villager) || !canChat(villager)
                 || player.distanceToSqr(villager) > 64.0D || refuses(player, villager)) return;
+        if (TavernResidents.isPlaying(villager)) {       // the game started while the screen was open
+            VillagerHold.release(villager);
+            TavernResidents.sayBusy(player, villager);
+            return;
+        }
         if (topic == TRADE) {
             VillagerHold.release(villager);            // vanilla trading keeps the villager in place by itself
+            TavernMenu.prepare(player.serverLevel(), villager);
             // a village that despises you refuses; one that adores you adds its special offer (see ReputationEvents)
             if (!villager.isBaby() && ReputationEvents.prepareTrade(player, villager)) {
                 if (villager instanceof WolfwalkerNpc npc) {

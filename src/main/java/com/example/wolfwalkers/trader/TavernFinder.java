@@ -40,6 +40,15 @@ public final class TavernFinder {
         return best;
     }
 
+    /** ¿Está este punto dentro de una taberna generada? */
+    public static boolean contains(ServerLevel level, BlockPos pos) {
+        Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        for (StructureStart start : level.structureManager().startsForStructure(new ChunkPos(pos), s -> isTavern(registry, s))) {
+            if (start.isValid() && start.getBoundingBox().isInside(pos)) return true;
+        }
+        return false;
+    }
+
     private static boolean isTavern(Registry<Structure> registry, Structure structure) {
         ResourceLocation key = registry.getKey(structure);
         return key != null && key.getNamespace().equals(WolfwalkersMod.MODID) && key.getPath().endsWith("_tavern");

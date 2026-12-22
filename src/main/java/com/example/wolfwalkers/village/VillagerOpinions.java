@@ -109,6 +109,11 @@ public final class VillagerOpinions {
         return person instanceof Villager villager ? isDecoration(villager) : person.isNoAi();
     }
 
+    /** Decoration nobody can deal with. Tavern residents stand still but are not scenery. */
+    public static boolean isScenery(AbstractVillager person) {
+        return isDecoration(person) && !com.example.wolfwalkers.tavern.TavernResidents.isResident(person);
+    }
+
     // ---------------------------------------------------------------- data
     /** A wolfwalker villager is friendly to wolves and never changes: what it thinks of YOU is your standing. */
     public static int opinionOf(AbstractVillager person) {
@@ -273,7 +278,7 @@ public final class VillagerOpinions {
         if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getTarget() instanceof Villager villager)) return;
         Player player = event.getEntity();
         if (villager.level().isClientSide || !ModEffects.isWolf(player)) return;   // only the server knows what it thinks
-        if (isDecoration(villager)) return;                                        // scenery has no opinion
+        if (isScenery(villager)) return;                                           // scenery has no opinion
         int opinion = opinionOf(villager);
         if (opinion <= MIN) {
             event.setCancellationResult(InteractionResult.SUCCESS);

@@ -26,6 +26,8 @@ public class ModCreativeTabs {
                         out.accept(ModItems.GINGERBREAD_COOKIE.get());
                         out.accept(ModItems.PAN_DE_PASCUA.get());
                         out.accept(ModItems.CHESS_BOARD.get());
+                        out.accept(ModItems.TAVERN_KEY.get());
+                        out.accept(ModItems.TAVERN_KEY_FINE.get());
                         out.accept(ModItems.PACK_TOTEM.get());
                         out.accept(ModItems.STRAW_BED.get());
                         out.accept(ModItems.PACK_STAFF.get());

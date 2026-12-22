@@ -97,6 +97,12 @@ public class ModItems {
     public static final RegistryObject<Item> NETHERITE_WOLF_ARMOR = ITEMS.register("netherite_wolf_armor",
             () -> new com.example.wolfwalkers.item.WolfArmorItem(com.example.wolfwalkers.item.WolfArmorTier.NETHERITE));
 
+    // ---- tavern lodging: one night per key
+    public static final RegistryObject<Item> TAVERN_KEY = ITEMS.register("tavern_key",
+            () -> new com.example.wolfwalkers.tavern.TavernKeyItem(false, new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> TAVERN_KEY_FINE = ITEMS.register("tavern_key_fine",
+            () -> new com.example.wolfwalkers.tavern.TavernKeyItem(true, new Item.Properties().stacksTo(16)));
+
     // ---- advancement icons (hidden: not in any creative tab; the advancement screen needs an item to draw)
     public static final RegistryObject<Item> ADVANCEMENT_ICON_MONSTER = ITEMS.register("advancement_icon_monster",
             () -> new Item(new Item.Properties()));
