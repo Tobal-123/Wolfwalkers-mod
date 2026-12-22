@@ -35,6 +35,7 @@ public class ClientModEvents {
         // name-tag Easter eggs (Argos / Link / Loona): the vanilla renderers, with a different skin for those names
         event.registerEntityRenderer(EntityType.WOLF, EasterWolfRenderer::new);
         event.registerEntityRenderer(EntityType.CAT, EasterCatRenderer::new);
+        event.registerEntityRenderer(EntityType.VILLAGER, SeatedVillagerRenderer::new);
     }
 
     @SubscribeEvent

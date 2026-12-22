@@ -1,5 +1,6 @@
 package com.example.wolfwalkers.entity;
 
+import com.example.wolfwalkers.chess.ChessSeats;
 import com.example.wolfwalkers.village.VillageStanding;
 import com.example.wolfwalkers.util.Lang;
 import com.example.wolfwalkers.util.WolfForm;
@@ -380,6 +381,7 @@ public class WolfwalkerNpc extends AbstractVillager {
     public boolean canBreedNow() {
         return !this.isBaby() && this.getAge() == 0 && !this.isSleeping() && !this.isWolfForm() && this.getTarget() == null
                 && !(this instanceof com.example.wolfwalkers.trader.Traveler) && !this.isTrading()
+                && !ChessSeats.isSeated(this)
                 && this.foodPoints() >= FOOD_TO_BREED;
     }
 
@@ -561,7 +563,7 @@ public class WolfwalkerNpc extends AbstractVillager {
             this.heal(1.0F);   // superficial wounds close fast
         }
         if (this.getRole() == WolfwalkerRole.BAKER && !this.isWolfForm() && !this.isTrading()
-                && this.tickCount % BAKE_INTERVAL == BAKE_INTERVAL / 2) {
+                && !ChessSeats.isSeated(this) && this.tickCount % BAKE_INTERVAL == BAKE_INTERVAL / 2) {
             this.bake();
         }
         if (this.tickCount % 20 == 0 && !this.isTrading()) {
@@ -584,7 +586,7 @@ public class WolfwalkerNpc extends AbstractVillager {
             }
         }
         if (this.getRole() == WolfwalkerRole.SHAMAN && this.tickCount % 100 == 37 && !this.isTrading()
-                && this.getTarget() == null) {
+                && this.getTarget() == null && !ChessSeats.isSeated(this)) {
             this.tendWounded();
         }
     }

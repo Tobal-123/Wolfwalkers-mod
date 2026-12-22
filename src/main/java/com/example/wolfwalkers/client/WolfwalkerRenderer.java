@@ -26,7 +26,7 @@ public class WolfwalkerRenderer extends MobRenderer<WolfwalkerNpc, VillagerModel
     private final Map<UUID, WildWolf> proxies = new HashMap<>();
 
     public WolfwalkerRenderer(EntityRendererProvider.Context context) {
-        super(context, new VillagerModel<>(context.bakeLayer(ModelLayers.VILLAGER)), 0.5F);
+        super(context, new SeatedVillagerModel<>(context.bakeLayer(ModelLayers.VILLAGER)), 0.5F);
         this.wolfRenderer = new WildWolfRenderer(context);
     }
 
@@ -51,7 +51,12 @@ public class WolfwalkerRenderer extends MobRenderer<WolfwalkerNpc, VillagerModel
     public void render(WolfwalkerNpc npc, float yaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int light) {
         if (!npc.isWolfForm()) {
+            float drop = SeatedVillagerModel.DROP * ClientSeats.progress(npc, npc.tickCount + partialTick)
+                    * (npc.isBaby() ? 0.5F : 1.0F);
+            poseStack.pushPose();
+            poseStack.translate(0.0D, -drop, 0.0D);
             super.render(npc, yaw, partialTick, poseStack, buffer, light);
+            poseStack.popPose();
             return;
         }
         if (this.proxies.size() > 128) this.proxies.clear();
@@ -64,6 +69,8 @@ public class WolfwalkerRenderer extends MobRenderer<WolfwalkerNpc, VillagerModel
         wolf.setBaby(npc.isBaby());            // a child is a pup in wolf form
         wolf.setCoat(role.coat().ordinal());
         wolf.setEyes(role.eyes());
+        // en forma de lobo se usa la pose de sentado que ya tienen los lobos
+        wolf.setInSittingPose(ClientSeats.progress(npc, npc.tickCount + partialTick) >= 0.5F);
 
         wolf.setPos(npc.getX(), npc.getY(), npc.getZ());
         wolf.xo = npc.xo; wolf.yo = npc.yo; wolf.zo = npc.zo;
