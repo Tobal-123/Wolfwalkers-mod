@@ -41,6 +41,7 @@ public final class TravelerBrain {
     public static void tick(PathfinderMob mob, Traveler traveler) {
         if (!(mob.level() instanceof ServerLevel level) || mob.tickCount % 20 != 7 || !mob.isAlive()) return;
         if (mob instanceof AbstractVillager villager && villager.isTrading()) return;   // atiende al cliente
+        if (com.example.wolfwalkers.chess.ChessSeats.isSeated(mob)) return;             // está jugando al ajedrez
         TravelerState s = traveler.travelState();
         long now = level.getGameTime();
         boolean night = isNight(level);
