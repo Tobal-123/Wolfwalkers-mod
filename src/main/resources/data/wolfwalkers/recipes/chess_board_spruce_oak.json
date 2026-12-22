@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TTT",
+    "GDG",
+    "BBB"
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:spruce_button"
+    },
+    "G": {
+      "item": "minecraft:granite"
+    },
+    "D": {
+      "item": "minecraft:diorite"
+    },
+    "B": {
+      "item": "minecraft:oak_button"
+    }
+  },
+  "result": {
+    "item": "wolfwalkers:chess_board"
+  }
+}
