@@ -3,7 +3,6 @@ package com.example.wolfwalkers.chess;
 import com.example.wolfwalkers.network.ChessStatePacket;
 import com.example.wolfwalkers.network.ModNetwork;
 import com.example.wolfwalkers.registry.ModBlockEntities;
-import com.example.wolfwalkers.registry.ModSounds;
 import com.example.wolfwalkers.util.Lang;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -13,7 +12,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
@@ -109,7 +107,6 @@ public class ChessBoardBlockEntity extends BlockEntity {
             if (!game.whiteToMove()) seatWhite = player.getUUID(); else seatBlack = player.getUUID();
         }
         wait = AI_DELAY;
-        announceCheck();
         changed();
         return true;
     }
@@ -240,20 +237,6 @@ public class ChessBoardBlockEntity extends BlockEntity {
         if (!player.getInventory().add(prize)) player.drop(prize, false);
     }
 
-    // --------------------------------------------------------------- sonidos
-
-    /**
-     * Se llama justo después de cada jugada (nunca al cargar o reenviar el estado, así que suena una sola vez).
-     * Suena la voz del bando que da el jaque: aullido si son los Wolfwalkers, cuerno si son los aldeanos.
-     */
-    private void announceCheck() {
-        if (level == null || level.isClientSide || !game.position().isInCheck(game.whiteToMove())) return;
-        boolean moverWasWhite = !game.whiteToMove();
-        boolean wolves = moverWasWhite == wolfWhite;
-        level.playSound(null, worldPosition, (wolves ? ModSounds.CHESS_CHECK_WOLF : ModSounds.CHESS_CHECK_VILLAGER).get(),
-                SoundSource.BLOCKS, 1.0F, 1.0F);
-    }
-
     // ------------------------------------------------------------------- IA
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, ChessBoardBlockEntity be) {
@@ -285,7 +268,7 @@ public class ChessBoardBlockEntity extends BlockEntity {
         if (!aiTurn) return;
         ChessAI.Level lv = ChessAI.Level.values()[be.aiLevel];
         ChessMove move = new ChessAI(lv, new Random(level.getGameTime() ^ pos.asLong())).chooseMove(be.game.position());
-        if (move != null && be.game.play(move)) be.announceCheck();
+        if (move != null) be.game.play(move);
         boolean watch = be.mode == MODE_SPECTATE;
         be.wait = be.game.isOver() ? (watch ? SPECTATE_BREAK : RESTART_DELAY) : watch ? SPECTATE_DELAY : AI_DELAY;
         be.changed();

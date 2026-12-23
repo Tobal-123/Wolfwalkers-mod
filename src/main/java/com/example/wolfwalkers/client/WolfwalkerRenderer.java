@@ -28,6 +28,7 @@ public class WolfwalkerRenderer extends MobRenderer<WolfwalkerNpc, VillagerModel
     public WolfwalkerRenderer(EntityRendererProvider.Context context) {
         super(context, new SeatedVillagerModel<>(context.bakeLayer(ModelLayers.VILLAGER)), 0.5F);
         this.wolfRenderer = new WildWolfRenderer(context);
+        this.addLayer(new net.minecraft.client.renderer.entity.layers.CrossedArmsItemLayer<>(this, context.getItemInHandRenderer()));
     }
 
     @Override

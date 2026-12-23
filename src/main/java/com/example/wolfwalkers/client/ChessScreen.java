@@ -6,6 +6,8 @@ import com.example.wolfwalkers.chess.Position;
 import com.example.wolfwalkers.network.ChessActionPacket;
 import com.example.wolfwalkers.network.ChessStatePacket;
 import com.example.wolfwalkers.network.ModNetwork;
+import com.example.wolfwalkers.registry.ModSounds;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -116,11 +118,24 @@ public class ChessScreen extends Screen {
             animMove = after.get(after.size() - 1);
             animPiece = old.position().board[animMove.from()];
             animStart = Util.getMillis();
+            playMoveSounds(old.position().isCapture(animMove));
         } else {
             animMove = null;
         }
         clearSelection();
         refreshButtons();
+    }
+
+    /**
+     * Los sonidos del ajedrez solo existen aquí: los oye quien tiene el tablero abierto, nunca quien pasa al lado.
+     * Jaque: aullido si lo dan los Wolfwalkers, cuerno si lo dan los aldeanos.
+     */
+    private void playMoveSounds(boolean capture) {
+        var sounds = Minecraft.getInstance().getSoundManager();
+        sounds.play(SimpleSoundInstance.forUI((capture ? ModSounds.CHESS_CAPTURE : ModSounds.CHESS_MOVE).get(), 1.0F, 1.0F));
+        if (!game.inCheck()) return;
+        boolean wolves = !game.whiteToMove() == wolfWhite;
+        sounds.play(SimpleSoundInstance.forUI((wolves ? ModSounds.CHESS_CHECK_WOLF : ModSounds.CHESS_CHECK_VILLAGER).get(), 1.0F, 0.7F));
     }
 
     // ------------------------------------------------------------------ layout
