@@ -12,5 +12,7 @@
   "message.wolfwalkers.tavern.rested": "Has dormido de maravilla.",
   "talk.wolfwalkers.tavern.playing.0": "¡Oigan, estamos en medio de una partida! ¡No nos interrumpan!",
   "talk.wolfwalkers.tavern.playing.1": "Chist... estoy pensando la jugada. ¡Luego!",
-  "talk.wolfwalkers.tavern.playing.2": "Ahora no, que la partida está en lo mejor."
+  "talk.wolfwalkers.tavern.playing.2": "Ahora no, que la partida está en lo mejor.",
+  "subtitles.wolfwalkers.chess.move": "Se mueve una pieza",
+  "subtitles.wolfwalkers.chess.capture": "Captura de pieza"
 }

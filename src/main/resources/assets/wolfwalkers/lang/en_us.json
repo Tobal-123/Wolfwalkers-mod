@@ -12,5 +12,7 @@
   "message.wolfwalkers.tavern.rested": "You slept like royalty.",
   "talk.wolfwalkers.tavern.playing.0": "Hey, we're in the middle of a game! Don't interrupt us!",
   "talk.wolfwalkers.tavern.playing.1": "Shh... I'm thinking about my move. Later!",
-  "talk.wolfwalkers.tavern.playing.2": "Not now, this game is at its best."
+  "talk.wolfwalkers.tavern.playing.2": "Not now, this game is at its best.",
+  "subtitles.wolfwalkers.chess.move": "Chess piece moves",
+  "subtitles.wolfwalkers.chess.capture": "Chess piece captured"
 }
