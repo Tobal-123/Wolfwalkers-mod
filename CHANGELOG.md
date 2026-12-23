@@ -4,7 +4,15 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.12.0**.
+`mod_version` en `gradle.properties` está en **1.13.0**.
+
+## 1.13.0 · Tabernas con vida
+
+> No compilado contra Forge ni probado en juego.
+
+- Los habitantes se sientan en los taburetes, miran alrededor, charlan, comen y beben; quien está de pie pasea (`tavern/TavernLife`).
+- Interior de la taberna Wolfwalker rehecho en torno al fuego (solo en chunks nuevos); el exterior no cambia.
+- Ajedrez: los sonidos solo los oye quien tiene el tablero abierto, y mover o capturar una pieza suena.
 
 ## 1.12.0 · Tabernas vivas
 
