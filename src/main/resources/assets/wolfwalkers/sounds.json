@@ -1,19 +1,56 @@
 {
   "music_disc.stones_beneath_the_brook": {
-    "sounds": [ { "name": "wolfwalkers:records/stones_beneath_the_brook", "stream": true } ]
+    "sounds": [
+      {
+        "name": "wolfwalkers:records/stones_beneath_the_brook",
+        "stream": true
+      }
+    ]
   },
   "music_disc.tales_by_the_hearth": {
-    "sounds": [ { "name": "wolfwalkers:records/tales_by_the_hearth", "stream": true } ]
+    "sounds": [
+      {
+        "name": "wolfwalkers:records/tales_by_the_hearth",
+        "stream": true
+      }
+    ]
   },
   "music_disc.breath_of_the_ancient_grove": {
-    "sounds": [ { "name": "wolfwalkers:records/breath_of_the_ancient_grove", "stream": true } ]
+    "sounds": [
+      {
+        "name": "wolfwalkers:records/breath_of_the_ancient_grove",
+        "stream": true
+      }
+    ]
   },
   "chess.check_wolf": {
     "subtitle": "subtitles.wolfwalkers.chess.check_wolf",
-    "sounds": [ { "name": "minecraft:entity.wolf.howl", "type": "event" } ]
+    "sounds": [
+      {
+        "name": "minecraft:entity.wolf.howl",
+        "type": "event"
+      }
+    ]
   },
   "chess.check_villager": {
     "subtitle": "subtitles.wolfwalkers.chess.check_villager",
-    "sounds": [ { "name": "minecraft:item.goat_horn.sound.0", "type": "event" } ]
+    "sounds": [
+      {
+        "name": "minecraft:item.goat_horn.sound.0",
+        "type": "event"
+      }
+    ]
+  },
+  "chess.move": {
+    "subtitle": "subtitles.wolfwalkers.chess.move",
+    "sounds": [
+      "wolfwalkers:chess/move"
+    ]
+  },
+  "chess.capture": {
+    "subtitle": "subtitles.wolfwalkers.chess.capture",
+    "sounds": [
+      "wolfwalkers:chess/capture"
+    ]
   }
 }
