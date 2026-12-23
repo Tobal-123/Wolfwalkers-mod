@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.npc.AbstractVillager;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Los habitantes de las tabernas están quietos (NoAI), pero no son decorado: se puede hablar y comerciar con ellos.
@@ -38,17 +39,22 @@ public final class TavernResidents {
 
     /** ¿Está en mitad de una partida? Vale para un desafío contra un jugador y para las partidas entre clientes. */
     public static boolean isPlaying(AbstractVillager villager) {
-        if (ChessSeats.isBusy(villager)) return true;
-        if (!(villager.level() instanceof ServerLevel level) || !isResident(villager)) return false;
+        return ChessSeats.isBusy(villager) || boardOf(villager) != null;
+    }
+
+    /** El tablero donde este habitante juega ahora mismo con otro cliente, o null. */
+    @Nullable
+    public static BlockPos boardOf(AbstractVillager villager) {
+        if (!(villager.level() instanceof ServerLevel level) || !isResident(villager)) return null;
         BlockPos at = villager.blockPosition();
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-2, -1, -2), at.offset(2, 2, 2))) {
             if (level.getBlockEntity(p) instanceof ChessBoardBlockEntity board
                     && board.mode() == ChessBoardBlockEntity.MODE_SPECTATE && !board.game().isOver()) {
                 double dx = p.getX() + 0.5D - villager.getX(), dz = p.getZ() + 0.5D - villager.getZ();
-                if (dx * dx + dz * dz <= BOARD_REACH * BOARD_REACH) return true;
+                if (dx * dx + dz * dz <= BOARD_REACH * BOARD_REACH) return p.immutable();
             }
         }
-        return false;
+        return null;
     }
 
     /** La respuesta de quien está jugando: no abre menús ni lo mueve del sitio. */
