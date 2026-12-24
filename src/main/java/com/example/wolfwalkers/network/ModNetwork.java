@@ -6,7 +6,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModNetwork {
-    private static final String PROTOCOL = "13";
+    private static final String PROTOCOL = "15";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(WolfwalkersMod.MODID, "main"),
@@ -32,5 +32,6 @@ public class ModNetwork {
         CHANNEL.registerMessage(17, ChessStatePacket.class, ChessStatePacket::encode, ChessStatePacket::decode, ChessStatePacket::handle);
         CHANNEL.registerMessage(18, ChessActionPacket.class, ChessActionPacket::encode, ChessActionPacket::decode, ChessActionPacket::handle);
         CHANNEL.registerMessage(19, ChessSeatPacket.class, ChessSeatPacket::encode, ChessSeatPacket::decode, ChessSeatPacket::handle);
+        CHANNEL.registerMessage(20, WolfVariantPacket.class, WolfVariantPacket::encode, WolfVariantPacket::decode, WolfVariantPacket::handle);
     }
 }

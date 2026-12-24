@@ -14,13 +14,11 @@ import net.minecraftforge.network.PacketDistributor;
 
 /**
  * A player's wolf look (coat + eyes) is stored in the player's data on the server and encoded
- * in the amplifier of the Wolf Form effect (10 + coat*8 + eyes), which Minecraft already syncs to everyone.
+ * in the amplifier of the Wolf Form effect (coat*8 + eyes, 0..127), which Minecraft already syncs to everyone.
  */
 public final class WolfLook {
     public static final String COAT_KEY = "ww_coat";
     public static final String EYES_KEY = "ww_eyes";
-    private static final int OFFSET = 10;
-
     private WolfLook() {}
 
     public static int coat(Player player) {
@@ -32,18 +30,16 @@ public final class WolfLook {
     }
 
     public static int amplifier(Player player) {
-        return OFFSET + coat(player) * 8 + eyes(player);
+        return coat(player) * 8 + eyes(player);
     }
 
     /** Reads the look from an entity that is currently in wolf form (works on the client too). */
     public static int coatOf(LivingEntity entity) {
-        int a = amplifierOf(entity) - OFFSET;
-        return a < 0 ? 0 : clampCoat((a >> 3) & 7);
+        return clampCoat((amplifierOf(entity) >> 3) & 15);
     }
 
     public static int eyesOf(LivingEntity entity) {
-        int a = amplifierOf(entity) - OFFSET;
-        return a < 0 ? 0 : clampEyes(a & 7);
+        return clampEyes(amplifierOf(entity) & 7);
     }
 
     private static int amplifierOf(LivingEntity entity) {
