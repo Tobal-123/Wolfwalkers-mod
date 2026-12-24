@@ -22,7 +22,10 @@ public class SleepEyesLayer extends RenderLayer<Wolf, WolfModel<Wolf>> {
     public void render(PoseStack poseStack, MultiBufferSource buffer, int light, Wolf wolf,
                        float limbSwing, float limbSwingAmount, float partialTick,
                        float ageInTicks, float netHeadYaw, float headPitch) {
-        if (wolf.isInvisible() || EasterEggs.wolfSkin(wolf) != null) return;
+        if (wolf.isInvisible() || EasterEggs.wolfSkin(wolf) != null || !ClientWolfVariants.isPale(wolf)) return;
+        // other mod coats bring their own "_sleep" texture
+        if (wolf instanceof com.example.wolfwalkers.entity.WildWolf wild
+                && com.example.wolfwalkers.entity.WolfCoat.byId(wild.getCoat()) != com.example.wolfwalkers.entity.WolfCoat.VANILLA_PALE) return;
         if (ClientWolfSleep.amount(wolf, partialTick) <= 0.5F) return;
         renderColoredCutoutModel(this.getParentModel(), CLOSED, poseStack, buffer, light, wolf, 1.0F, 1.0F, 1.0F);
     }

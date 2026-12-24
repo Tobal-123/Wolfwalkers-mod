@@ -4,7 +4,11 @@ import com.example.wolfwalkers.WolfwalkersMod;
 import com.example.wolfwalkers.entity.WolfHunter;
 import com.example.wolfwalkers.entity.WolfwalkerNpc;
 import com.example.wolfwalkers.registry.ModEntities;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -15,6 +19,9 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = WolfwalkersMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ModBusEvents {
+    private static final TagKey<Block> WOLVES_SPAWNABLE_ON = BlockTags.create(
+            new ResourceLocation(WolfwalkersMod.MODID, "wolves_spawnable_on"));
+
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(ModEntities.SPIRIT_WOLF.get(), Wolf.createAttributes().build());
@@ -32,6 +39,12 @@ public class ModBusEvents {
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.WILD_WOLF.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.OR);
+        // vanilla wolves also spawn on coarse dirt, podzol and snow (needed for the 1.20.5 variant biomes)
+        event.register(net.minecraft.world.entity.EntityType.WOLF, SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> level.getBlockState(pos.below()).is(WOLVES_SPAWNABLE_ON)
+                        && level.getRawBrightness(pos, 0) > 8,
                 SpawnPlacementRegisterEvent.Operation.OR);
         // REPLACE, not OR: the hunter has its own rules (rare, spread out, any light) and must not inherit a permissive default
         event.register(ModEntities.WOLF_HUNTER.get(), SpawnPlacements.Type.ON_GROUND,

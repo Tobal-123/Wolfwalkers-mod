@@ -6,7 +6,7 @@ import net.minecraft.client.renderer.entity.WolfRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.animal.Wolf;
 
-/** The vanilla wolf renderer, plus the name-tag Easter egg skins (see {@link EasterEggs}). */
+/** The vanilla wolf renderer, plus the 1.20.5 variants and the name-tag Easter egg skins (see {@link EasterEggs}). */
 public class EasterWolfRenderer extends WolfRenderer {
     public EasterWolfRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -17,6 +17,8 @@ public class EasterWolfRenderer extends WolfRenderer {
     @Override
     public ResourceLocation getTextureLocation(Wolf wolf) {
         ResourceLocation egg = EasterEggs.wolfSkin(wolf);
-        return egg != null ? egg : super.getTextureLocation(wolf);
+        if (egg != null) return egg;
+        ResourceLocation variant = ClientWolfVariants.texture(wolf);
+        return variant != null ? variant : super.getTextureLocation(wolf);
     }
 }

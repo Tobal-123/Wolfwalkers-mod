@@ -12,6 +12,7 @@ public class WildWolfRenderer extends WolfRenderer {
     public WildWolfRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.model = new SleepingWolfModel(context.bakeLayer(ModelLayers.WOLF));
+        this.addLayer(new SleepEyesLayer(this));
         this.addLayer(new WolfEyesLayer(this));
         this.addLayer(new WolfArmorLayer(this));
     }
@@ -21,7 +22,9 @@ public class WildWolfRenderer extends WolfRenderer {
         ResourceLocation egg = EasterEggs.wolfSkin(wolf);
         if (egg != null) return egg;
         if (wolf instanceof WildWolf wild) {
-            return ClientWolfSleep.texture(wolf, WolfCoat.byId(wild.getCoat()).texture());
+            WolfCoat coat = WolfCoat.byId(wild.getCoat());
+            // the game's own texture has no "_sleep" twin: SleepEyesLayer closes its eyes instead
+            return coat == WolfCoat.VANILLA_PALE ? coat.texture() : ClientWolfSleep.texture(wolf, coat.texture());
         }
         return super.getTextureLocation(wolf);
     }

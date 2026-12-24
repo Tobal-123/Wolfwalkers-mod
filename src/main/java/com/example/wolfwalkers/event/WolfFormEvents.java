@@ -267,7 +267,7 @@ public class WolfFormEvents {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            WolfLook.sync(player);
+            WolfLook.set(player, WolfLook.coat(player), WolfLook.eyes(player)); // re-encodes a saved effect and syncs
             player.refreshDimensions(); // wolf form saved from a previous session
         }
     }
