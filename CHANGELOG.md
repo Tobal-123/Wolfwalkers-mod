@@ -6,6 +6,13 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
 `mod_version` en `gradle.properties` está en **1.14.1**.
 
+## Navidad: plaza renovada
+
+**Cambiado** (solo en aldeas nuevas; `tools/mejorar_navidad.py`)
+- Árbol más grande (12 de alto), con luces de colores, adornos y estrella.
+- Decoración en las demás aldeas y tabernas: estandartes, velas, faroles y un regalo (`tools/decorar_navidad.py`, ejecutar después de los generadores).
+- Regalos que se abren (4 cofres con premios), nieve al pie, campana y Pan de Pascua en el puesto.
+
 ## 1.14.1 · Arreglo de arranque
 
 **Corregido**
