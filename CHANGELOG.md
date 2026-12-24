@@ -4,7 +4,29 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.13.0**.
+`mod_version` en `gradle.properties` está en **1.14.0**.
+
+## 1.14.0 · Regresan los lobos vanilla
+
+> No compilado contra Forge ni probado en juego.
+
+**Nuevo**
+- Vuelven a aparecer los lobos vanilla (`minecraft:wolf`), con las mismas interacciones que los lobos del mod.
+- Las 9 variantes de la 1.20.5, según el bioma: pálido (taiga), bosque (forest), ceniza (snowy_taiga), negro
+  (old_growth_pine_taiga), castaño (old_growth_spruce_taiga), oxidado (sparse_jungle), manchado (savanna_plateau),
+  rayado (wooded_badlands) y nevado (grove). Las texturas son propias; el pálido usa la original del juego.
+- Las crías heredan la variante de uno de sus padres vanilla.
+- Las 9 variantes también se pueden elegir con la tecla **K** para la forma de lobo.
+
+**Corregido**
+- El pelaje rayado del mod no se podía elegir en el menú K.
+
+**Cambiado**
+- Forge 47.4.0; el mod declara solo Minecraft 1.20.1. Protocolo de red **13 → 15**: cliente y servidor deben usar la misma versión.
+- README al día con la versión actual.
+
+**Notas**
+- Los lobos vanilla que ya existían en el mundo se quedan como pálidos.
 
 ## 1.13.0 · Tabernas con vida
 

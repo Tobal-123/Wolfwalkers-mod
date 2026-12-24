@@ -2,7 +2,7 @@
 
 **Autor: Tobal Studio**
 
-**Current version: 1.11.0** · [Changelog](CHANGELOG.md) · [1.11.0 release notes](ACTUALIZACION_1.11.md)
+**Current version: 1.14.0** · Minecraft 1.20.1 · Forge 47.4.0 · [Changelog](CHANGELOG.md)
 
 Fan-made mod inspired by the wolfwalker folklore. All names, code and textures are original
 (no assets from the film).
@@ -25,7 +25,7 @@ Fan-made mod inspired by the wolfwalker folklore. All names, code and textures a
 - **Wandering traders and taverns** (1.11.0): travelers with their own tents, and two tavern structures.
 
 ## Version 1.1 additions
-- **Wolf variants:** vanilla wolves are replaced in forests/taigas by 7 coats (Ash, Timber, Snowy, Black, Russet, Spotted, Striped).
+- **Wolf variants:** since 1.14.0 vanilla wolves are back (with the nine 1.20.5 variants) and live alongside the mod wolves, which have 7 coats (Ash, Timber, Snowy, Black, Russet, Spotted, Striped).
   The biome decides the mix, and wolves from the same chunk mostly share a coat.
 - **Spirit Wolf is golden, and gold is exclusive to it** (no other wolf or wolf form can be golden).
 - **Peace Soup** (bowl + Spirit Bloom + bone + brown mushroom): calms angry wolves nearby and stops wolves from targeting you for 5 minutes.
