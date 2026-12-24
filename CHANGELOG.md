@@ -4,7 +4,12 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.14.0**.
+`mod_version` en `gradle.properties` está en **1.14.1**.
+
+## 1.14.1 · Arreglo de arranque
+
+**Corregido**
+- El juego se cerraba al iniciar (`Nonnull heightmap types or spawn placement types...`) por la regla de aparición de `minecraft:wolf`.
 
 ## 1.14.0 · Regresan los lobos vanilla
 

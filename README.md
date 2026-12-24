@@ -2,7 +2,7 @@
 
 **Autor: Tobal Studio**
 
-**Current version: 1.14.0** · Minecraft 1.20.1 · Forge 47.4.0 · [Changelog](CHANGELOG.md)
+**Current version: 1.14.1** · Minecraft 1.20.1 · Forge 47.4.0 · [Changelog](CHANGELOG.md)
 
 Fan-made mod inspired by the wolfwalker folklore. All names, code and textures are original
 (no assets from the film).
