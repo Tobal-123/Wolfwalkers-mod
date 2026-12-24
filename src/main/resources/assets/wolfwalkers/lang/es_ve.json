@@ -14,5 +14,14 @@
   "talk.wolfwalkers.tavern.playing.1": "Chist... estoy pensando la jugada. ¡Luego!",
   "talk.wolfwalkers.tavern.playing.2": "Ahora no, que la partida está en lo mejor.",
   "subtitles.wolfwalkers.chess.move": "Se mueve una pieza",
-  "subtitles.wolfwalkers.chess.capture": "Captura de pieza"
+  "subtitles.wolfwalkers.chess.capture": "Captura de pieza",
+  "wolfcoat.wolfwalkers.vanilla_pale": "Pálido (vanilla)",
+  "wolfcoat.wolfwalkers.vanilla_woods": "Bosque (vanilla)",
+  "wolfcoat.wolfwalkers.vanilla_ashen": "Ceniza (vanilla)",
+  "wolfcoat.wolfwalkers.vanilla_black": "Negro (vanilla)",
+  "wolfcoat.wolfwalkers.vanilla_chestnut": "Castaño (vanilla)",
+  "wolfcoat.wolfwalkers.vanilla_rusty": "Oxidado (vanilla)",
+  "wolfcoat.wolfwalkers.vanilla_spotted": "Manchado (vanilla)",
+  "wolfcoat.wolfwalkers.vanilla_striped": "Rayado (vanilla)",
+  "wolfcoat.wolfwalkers.vanilla_snowy": "Nevado (vanilla)"
 }
