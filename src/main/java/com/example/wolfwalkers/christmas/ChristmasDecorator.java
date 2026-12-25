@@ -48,7 +48,8 @@ final class ChristmasDecorator {
         List<Block> stalls = List.of(Blocks.CAMPFIRE, get(ChristmasContent.TABLE), get(ChristmasContent.BENCH),
                 get(ChristmasContent.YULE_LOG), get(ChristmasContent.BENCH), get(ChristmasContent.TABLE),
                 get(ChristmasContent.CRIB), get(ChristmasContent.CANDELABRUM), get(ChristmasContent.WOODEN_WREN),
-                get(ChristmasContent.TABLE), get(ChristmasContent.CANDELABRUM), get(ChristmasContent.CELTIC_STONE));
+                get(ChristmasContent.TABLE), get(ChristmasContent.CANDELABRUM), get(ChristmasContent.CELTIC_STONE),
+                get(ChristmasContent.CHAIR), get(ChristmasContent.CHAIR), get(ChristmasContent.CHAIR));
         int next = 0;
         for (int r = 4; r <= 10 && next < stalls.size(); r += 2) {
             for (int i = 0; i < 12 && next < stalls.size(); i++) {
@@ -63,7 +64,11 @@ final class ChristmasDecorator {
                 if (block instanceof FestiveBlock) state = state.setValue(FestiveBlock.FACING, facing);
                 put(level, placed, pos, state);
                 if (block == get(ChristmasContent.TABLE)) {
-                    put(level, placed, pos.above(), get(ChristmasContent.CANDLE).defaultBlockState());
+                    if (next % 2 == 0) {
+                        put(level, placed, pos.above(), get(ChristmasContent.CANDLE).defaultBlockState());
+                    } else {   // una mesa servida
+                        put(level, placed, pos, state.setValue(TableBlock.DISH, 1 + level.random.nextInt(8)));
+                    }
                 }
             }
         }

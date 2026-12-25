@@ -29,6 +29,8 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.WILD_WOLF.get(), WildWolfRenderer::new);
         event.registerEntityRenderer(ModEntities.WOLFWALKER.get(), WolfwalkerRenderer::new);
         event.registerEntityRenderer(ModEntities.WOLF_HUNTER.get(), HunterRenderer::new);
+        event.registerEntityRenderer(com.example.wolfwalkers.christmas.ChristmasContent.SEAT.get(),
+                net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAVELING_VILLAGER.get(), TravelingVillagerRenderer::new);
         event.registerBlockEntityRenderer(com.example.wolfwalkers.registry.ModBlockEntities.CHESS_BOARD.get(), ChessBoardRenderer::new);
         event.registerEntityRenderer(ModEntities.WOLFWALKER_TRADER.get(), WolfwalkerRenderer::new);

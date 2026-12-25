@@ -1,6 +1,9 @@
 package com.example.wolfwalkers.christmas;
 
 import com.example.wolfwalkers.registry.ModBlocks;
+import com.example.wolfwalkers.registry.ModEntities;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import com.example.wolfwalkers.registry.ModItems;
 import com.example.wolfwalkers.registry.ModSounds;
 import net.minecraft.sounds.SoundEvent;
@@ -35,14 +38,30 @@ public final class ChristmasContent {
     public static final RegistryObject<Block> CANDELABRUM = deco("iron_candelabrum", FestiveBlock.Kind.FLAME, new double[]{2, 0, 6, 14, 15, 10}, 15, 15);
     public static final RegistryObject<Block> CRIB = deco("crib", FestiveBlock.Kind.FLOOR, new double[]{1, 0, 3, 15, 10, 13}, 0, 0);
     public static final RegistryObject<Block> WOODEN_WREN = deco("wooden_wren", FestiveBlock.Kind.FLOOR, SMALL, 0, 0);
-    public static final RegistryObject<Block> TABLE = deco("rustic_table", FestiveBlock.Kind.FLOOR, new double[]{0, 0, 0, 16, 16, 16}, 0, 0);
-    public static final RegistryObject<Block> BENCH = deco("rustic_bench", FestiveBlock.Kind.FLOOR, new double[]{0, 0, 4, 16, 8, 12}, 0, 0);
+    public static final RegistryObject<Block> TABLE = block("rustic_table", () -> new TableBlock(wood()));
+    public static final RegistryObject<Block> BENCH = block("rustic_bench",
+            () -> new ChairBlock(wood(), new double[]{0, 0, 4, 16, 8, 12}));
+    public static final RegistryObject<Block> CHAIR = block("rustic_chair",
+            () -> new ChairBlock(wood(), new double[]{3, 0, 3, 13, 16, 13}));
     public static final RegistryObject<Block> YULE_LOG = deco("yule_log", FestiveBlock.Kind.FLAME, new double[]{0, 0, 4, 16, 8, 12}, 9, 14);
     public static final RegistryObject<Block> CELTIC_STONE = block("celtic_stone", () -> new FestiveBlock(
             BlockBehaviour.Properties.copy(Blocks.MOSSY_COBBLESTONE).noOcclusion(), FestiveBlock.Kind.STONE,
             new double[]{3, 0, 6, 13, 16, 10}, 0));
     public static final RegistryObject<Block> THATCH = block("thatch", () -> new RotatedPillarBlock(
             BlockBehaviour.Properties.copy(Blocks.HAY_BLOCK)));
+
+    // figuras del pesebre
+    public static final RegistryObject<Block> MARY = deco("nativity_mary", FestiveBlock.Kind.FLOOR, new double[]{3, 0, 3, 13, 16, 13}, 0, 0);
+    public static final RegistryObject<Block> JOSEPH = deco("nativity_joseph", FestiveBlock.Kind.FLOOR, new double[]{3, 0, 3, 13, 16, 13}, 0, 0);
+    public static final RegistryObject<Block> CHILD = deco("nativity_child", FestiveBlock.Kind.FLOOR, new double[]{2, 0, 3, 14, 10, 13}, 7, 0);
+    public static final RegistryObject<Block> OX = deco("nativity_ox", FestiveBlock.Kind.FLOOR, new double[]{3, 0, 1, 13, 13, 15}, 0, 0);
+    public static final RegistryObject<Block> DONKEY = deco("nativity_donkey", FestiveBlock.Kind.FLOOR, new double[]{3, 0, 1, 13, 14, 15}, 0, 0);
+    public static final RegistryObject<Block> SHEEP = deco("nativity_sheep", FestiveBlock.Kind.FLOOR, new double[]{4, 0, 2, 12, 10, 14}, 0, 0);
+    public static final RegistryObject<Block> STAR = deco("nativity_star", FestiveBlock.Kind.WALL, new double[]{2, 2, 14, 14, 14, 16}, 9, 0);
+
+    public static final RegistryObject<EntityType<SeatEntity>> SEAT = ModEntities.ENTITIES.register("seat",
+            () -> EntityType.Builder.<SeatEntity>of(SeatEntity::new, MobCategory.MISC).sized(0.01F, 0.01F)
+                    .noSave().noSummon().clientTrackingRange(10).build("seat"));
 
     public static final RegistryObject<Item> OAT_BREAD = food("oat_bread", 5, 0.6F, false);
     public static final RegistryObject<Item> BARLEY_BREAD = food("barley_bread", 5, 0.6F, false);
@@ -64,6 +83,10 @@ public final class ChristmasContent {
 
     /** Llamado desde el constructor del mod para que los campos estáticos se registren a tiempo. */
     public static void init() { }
+
+    private static BlockBehaviour.Properties wood() {
+        return BlockBehaviour.Properties.of().strength(0.6F).sound(SoundType.WOOD).noOcclusion().ignitedByLava();
+    }
 
     private static RegistryObject<Block> deco(String name, FestiveBlock.Kind kind, double[] box, int light, double flameY) {
         return block(name, () -> {
