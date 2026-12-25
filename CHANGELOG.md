@@ -4,7 +4,19 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.14.1**.
+`mod_version` en `gradle.properties` está en **1.15.0**.
+
+## 1.15.0 — Navidad irlandesa del siglo XVII
+
+**Nuevo** (contenido permanente, sin fecha de activación)
+- Decoraciones, paja de techar, piedra tallada y muebles rústicos.
+- Panes, ganso, pastel de carne, frutos secos, col y nabo. Sin alcohol.
+- Las aldeas reciben una vez un mercado, coronas y velas, que se quedan.
+- Cada tarde: reunión junto al fuego, villancicos, relatos y teatro (mimos y reyezuelo en días alternos). Campanas cada mañana.
+- Regalos (agacharse + clic derecho con comida de fiesta) y encargos de preparativos.
+- Lobos que descansan junto al fuego. Casa rural con techo de paja (chunks nuevos).
+
+Recursos: `tools/generate_christmas_assets.py`. Pendiente: compilar y probar en juego.
 
 ## Navidad: plaza renovada
 
