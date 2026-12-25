@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "wolfwalkers:holly_bough"
+    },
+    {
+      "item": "wolfwalkers:ivy_garland"
+    },
+    {
+      "item": "wolfwalkers:laurel_bough"
+    }
+  ],
+  "result": {
+    "item": "wolfwalkers:door_wreath",
+    "count": 1
+  }
+}
