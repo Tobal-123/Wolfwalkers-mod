@@ -1,0 +1,106 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "fx_gold": "wolfwalkers:block/fx_gold",
+    "particle": "wolfwalkers:block/fx_gold"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        1,
+        14
+      ],
+      "to": [
+        9,
+        15,
+        15.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_gold"
+        },
+        "south": {
+          "texture": "#fx_gold"
+        },
+        "east": {
+          "texture": "#fx_gold"
+        },
+        "west": {
+          "texture": "#fx_gold"
+        },
+        "up": {
+          "texture": "#fx_gold"
+        },
+        "down": {
+          "texture": "#fx_gold"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        7,
+        14
+      ],
+      "to": [
+        15,
+        9,
+        15.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_gold"
+        },
+        "south": {
+          "texture": "#fx_gold"
+        },
+        "east": {
+          "texture": "#fx_gold"
+        },
+        "west": {
+          "texture": "#fx_gold"
+        },
+        "up": {
+          "texture": "#fx_gold"
+        },
+        "down": {
+          "texture": "#fx_gold"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        5,
+        13
+      ],
+      "to": [
+        11,
+        11,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_gold"
+        },
+        "south": {
+          "texture": "#fx_gold"
+        },
+        "east": {
+          "texture": "#fx_gold"
+        },
+        "west": {
+          "texture": "#fx_gold"
+        },
+        "up": {
+          "texture": "#fx_gold"
+        },
+        "down": {
+          "texture": "#fx_gold"
+        }
+      }
+    }
+  ]
+}

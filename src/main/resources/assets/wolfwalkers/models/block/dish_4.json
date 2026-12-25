@@ -1,0 +1,108 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "fx_wood_dark": "wolfwalkers:block/fx_wood_dark",
+    "fx_bread": "wolfwalkers:block/fx_bread",
+    "fx_wood": "wolfwalkers:block/fx_wood",
+    "particle": "wolfwalkers:block/fx_wood_dark"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        16,
+        3
+      ],
+      "to": [
+        13,
+        16.6,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_wood_dark"
+        },
+        "south": {
+          "texture": "#fx_wood_dark"
+        },
+        "east": {
+          "texture": "#fx_wood_dark"
+        },
+        "west": {
+          "texture": "#fx_wood_dark"
+        },
+        "up": {
+          "texture": "#fx_wood_dark"
+        },
+        "down": {
+          "texture": "#fx_wood_dark"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        16.6,
+        4
+      ],
+      "to": [
+        12,
+        19,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_bread"
+        },
+        "south": {
+          "texture": "#fx_bread"
+        },
+        "east": {
+          "texture": "#fx_bread"
+        },
+        "west": {
+          "texture": "#fx_bread"
+        },
+        "up": {
+          "texture": "#fx_bread"
+        },
+        "down": {
+          "texture": "#fx_bread"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        19,
+        5
+      ],
+      "to": [
+        11,
+        20,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_wood"
+        },
+        "south": {
+          "texture": "#fx_wood"
+        },
+        "east": {
+          "texture": "#fx_wood"
+        },
+        "west": {
+          "texture": "#fx_wood"
+        },
+        "up": {
+          "texture": "#fx_wood"
+        },
+        "down": {
+          "texture": "#fx_wood"
+        }
+      }
+    }
+  ]
+}

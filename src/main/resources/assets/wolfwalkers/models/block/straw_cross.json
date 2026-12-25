@@ -1,28 +1,105 @@
 {
+  "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
-  "ambientocclusion": false,
   "textures": {
-    "t": "wolfwalkers:block/straw_cross",
-    "particle": "wolfwalkers:block/straw_cross"
+    "fx_straw": "wolfwalkers:block/fx_straw",
+    "fx_wood": "wolfwalkers:block/fx_wood",
+    "particle": "wolfwalkers:block/fx_straw"
   },
   "elements": [
     {
       "from": [
-        0,
-        0,
-        15.2
+        7,
+        2,
+        14.5
       ],
       "to": [
-        16,
-        16,
-        15.2
+        9,
+        14,
+        16
       ],
       "faces": {
         "north": {
-          "texture": "#t"
+          "texture": "#fx_straw"
         },
         "south": {
-          "texture": "#t"
+          "texture": "#fx_straw"
+        },
+        "east": {
+          "texture": "#fx_straw"
+        },
+        "west": {
+          "texture": "#fx_straw"
+        },
+        "up": {
+          "texture": "#fx_straw"
+        },
+        "down": {
+          "texture": "#fx_straw"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        7,
+        14
+      ],
+      "to": [
+        14,
+        9,
+        15.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_straw"
+        },
+        "south": {
+          "texture": "#fx_straw"
+        },
+        "east": {
+          "texture": "#fx_straw"
+        },
+        "west": {
+          "texture": "#fx_straw"
+        },
+        "up": {
+          "texture": "#fx_straw"
+        },
+        "down": {
+          "texture": "#fx_straw"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        6,
+        13
+      ],
+      "to": [
+        10,
+        10,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_wood"
+        },
+        "south": {
+          "texture": "#fx_wood"
+        },
+        "east": {
+          "texture": "#fx_wood"
+        },
+        "west": {
+          "texture": "#fx_wood"
+        },
+        "up": {
+          "texture": "#fx_wood"
+        },
+        "down": {
+          "texture": "#fx_wood"
         }
       }
     }
