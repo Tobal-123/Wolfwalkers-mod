@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wolfwalkers:block/laurel_bough"
+    },
+    "facing=east": {
+      "model": "wolfwalkers:block/laurel_bough",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wolfwalkers:block/laurel_bough",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wolfwalkers:block/laurel_bough",
+      "y": 270
+    }
+  }
+}

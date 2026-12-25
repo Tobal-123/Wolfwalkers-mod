@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wolfwalkers:block/straw_cross"
+    },
+    "facing=east": {
+      "model": "wolfwalkers:block/straw_cross",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wolfwalkers:block/straw_cross",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wolfwalkers:block/straw_cross",
+      "y": 270
+    }
+  }
+}

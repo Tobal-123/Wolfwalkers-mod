@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wolfwalkers:block/wooden_wren"
+    },
+    "facing=east": {
+      "model": "wolfwalkers:block/wooden_wren",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wolfwalkers:block/wooden_wren",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wolfwalkers:block/wooden_wren",
+      "y": 270
+    }
+  }
+}

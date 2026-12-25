@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wolfwalkers:block/rustic_bench"
+    },
+    "facing=east": {
+      "model": "wolfwalkers:block/rustic_bench",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wolfwalkers:block/rustic_bench",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wolfwalkers:block/rustic_bench",
+      "y": 270
+    }
+  }
+}

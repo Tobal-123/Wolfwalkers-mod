@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wolfwalkers:block/door_wreath"
+    },
+    "facing=east": {
+      "model": "wolfwalkers:block/door_wreath",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wolfwalkers:block/door_wreath",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wolfwalkers:block/door_wreath",
+      "y": 270
+    }
+  }
+}

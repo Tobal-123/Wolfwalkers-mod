@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "wolfwalkers:block/thatch"
+    },
+    "axis=x": {
+      "model": "wolfwalkers:block/thatch",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "wolfwalkers:block/thatch",
+      "x": 90
+    }
+  }
+}
