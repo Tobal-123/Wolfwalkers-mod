@@ -4,7 +4,23 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.15.0**.
+`mod_version` en `gradle.properties` está en **1.17.0**.
+
+## 1.17.0 — Aldeas subterráneas más vivas
+
+- Recámaras nuevas: taberna, mercado, escuela, termas, corral y telar, unidas por galerías.
+- Ruinas: taberna, mercado, escuela y termas derrumbados, y una cripta.
+- La plaza de la gruta tiene vecinos, gatos, campana y bancos. Sonidos de vida cotidiana.
+- Escalera de caracol de la plaza a la superficie (también en aldeas ya generadas; sustituye los bloques de esa columna).
+- Las recámaras nuevas solo aparecen en chunks nuevos. Si se regeneran plantillas: `python tools/aldeas_vivas.py`.
+
+## 1.16.0 — Pesebre, mesas y sillas
+
+- Acebo, hiedra, laurel, corona, cruz de paja y demás decoraciones pasan a modelos 3D.
+- Silla rústica nueva; sillas y bancos sirven para sentarse. Las mesas sirven comida (clic para poner o recoger).
+- Portal de Belén con figuras 3D en la aldea salvaje y en la subterránea (chunks nuevos). En aldeas ya generadas:
+  `/place template wolfwalkers:nativity/stable`. Sustituye al nacimiento anterior de aldeanos y animales.
+- Si se regeneran las plantillas, ejecutar después `python tools/pesebre.py`.
 
 ## 1.15.0 — Navidad irlandesa del siglo XVII
 
