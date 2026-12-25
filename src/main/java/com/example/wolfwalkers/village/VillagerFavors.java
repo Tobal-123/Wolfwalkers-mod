@@ -3,6 +3,7 @@ package com.example.wolfwalkers.village;
 import com.example.wolfwalkers.entity.WolfwalkerNpc;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import com.example.wolfwalkers.WolfwalkersMod;
+import com.example.wolfwalkers.christmas.ChristmasContent;
 import com.example.wolfwalkers.network.QuestListPacket;
 import com.example.wolfwalkers.registry.ModEffects;
 import com.example.wolfwalkers.util.Lang;
@@ -171,6 +172,13 @@ public final class VillagerFavors {
             table = map;
         }
         return table.getOrDefault(job, common);
+    }
+
+    private static List<Want> christmasWants() {
+        return List.of(w(ChristmasContent.HOLLY.get().asItem(), 3, 6, 1), w(ChristmasContent.IVY.get().asItem(), 3, 6, 1),
+                w(ChristmasContent.CANDLE.get().asItem(), 2, 4, 2), w(ChristmasContent.STRAW_CROSS.get().asItem(), 1, 3, 1),
+                w(ChristmasContent.OAT_BREAD.get(), 2, 4, 1), w(ChristmasContent.HAZELNUT.get(), 4, 8, 1),
+                w(ChristmasContent.YULE_LOG.get().asItem(), 1, 1, 2));
     }
 
     private static synchronized List<Want> commonWants() {
@@ -557,6 +565,7 @@ public final class VillagerFavors {
 
     private static CompoundTag fetchTask(ServerLevel level, AbstractVillager villager, RandomSource random, long now) {
         List<Want> wants = random.nextInt(3) == 0 ? commonWants() : wantsOf(VillagerTalk.jobOf(villager));
+        if (random.nextInt(4) == 0) wants = christmasWants();   // preparativos de Navidad
         Want want = wants.get(random.nextInt(wants.size()));
         CompoundTag task = baseTask(level, villager, FETCH, want.value(), now);
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(want.item());
