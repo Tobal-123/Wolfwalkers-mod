@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "celtic_stone": "wolfwalkers:block/celtic_stone",
+    "particle": "wolfwalkers:block/celtic_stone"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        6
+      ],
+      "to": [
+        13,
+        16,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#celtic_stone"
+        },
+        "south": {
+          "texture": "#celtic_stone"
+        },
+        "east": {
+          "texture": "#celtic_stone"
+        },
+        "west": {
+          "texture": "#celtic_stone"
+        },
+        "up": {
+          "texture": "#celtic_stone"
+        },
+        "down": {
+          "texture": "#celtic_stone"
+        }
+      }
+    }
+  ]
+}

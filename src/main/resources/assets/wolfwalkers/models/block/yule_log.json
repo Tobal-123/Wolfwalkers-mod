@@ -1,0 +1,173 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "fx_wood_dark": "wolfwalkers:block/fx_wood_dark",
+    "fx_wood": "wolfwalkers:block/fx_wood",
+    "fx_flame": "wolfwalkers:block/fx_flame",
+    "fx_moss": "wolfwalkers:block/fx_moss",
+    "particle": "wolfwalkers:block/fx_wood_dark"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        5
+      ],
+      "to": [
+        16,
+        6,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_wood_dark"
+        },
+        "south": {
+          "texture": "#fx_wood_dark"
+        },
+        "east": {
+          "texture": "#fx_wood_dark"
+        },
+        "west": {
+          "texture": "#fx_wood_dark"
+        },
+        "up": {
+          "texture": "#fx_wood_dark"
+        },
+        "down": {
+          "texture": "#fx_wood_dark"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        6,
+        7
+      ],
+      "to": [
+        5,
+        8,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_wood"
+        },
+        "south": {
+          "texture": "#fx_wood"
+        },
+        "east": {
+          "texture": "#fx_wood"
+        },
+        "west": {
+          "texture": "#fx_wood"
+        },
+        "up": {
+          "texture": "#fx_wood"
+        },
+        "down": {
+          "texture": "#fx_wood"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        6,
+        7
+      ],
+      "to": [
+        9,
+        9,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_flame"
+        },
+        "south": {
+          "texture": "#fx_flame"
+        },
+        "east": {
+          "texture": "#fx_flame"
+        },
+        "west": {
+          "texture": "#fx_flame"
+        },
+        "up": {
+          "texture": "#fx_flame"
+        },
+        "down": {
+          "texture": "#fx_flame"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        6,
+        7
+      ],
+      "to": [
+        12,
+        8,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_flame"
+        },
+        "south": {
+          "texture": "#fx_flame"
+        },
+        "east": {
+          "texture": "#fx_flame"
+        },
+        "west": {
+          "texture": "#fx_flame"
+        },
+        "up": {
+          "texture": "#fx_flame"
+        },
+        "down": {
+          "texture": "#fx_flame"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        6,
+        6
+      ],
+      "to": [
+        3,
+        7,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_moss"
+        },
+        "south": {
+          "texture": "#fx_moss"
+        },
+        "east": {
+          "texture": "#fx_moss"
+        },
+        "west": {
+          "texture": "#fx_moss"
+        },
+        "up": {
+          "texture": "#fx_moss"
+        },
+        "down": {
+          "texture": "#fx_moss"
+        }
+      }
+    }
+  ]
+}

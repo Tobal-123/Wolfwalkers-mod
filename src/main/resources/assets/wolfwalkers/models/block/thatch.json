@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "wolfwalkers:block/thatch_top",
+    "side": "wolfwalkers:block/thatch_side"
+  }
+}

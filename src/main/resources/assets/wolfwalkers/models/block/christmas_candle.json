@@ -1,0 +1,108 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "fx_linen": "wolfwalkers:block/fx_linen",
+    "fx_iron": "wolfwalkers:block/fx_iron",
+    "fx_flame": "wolfwalkers:block/fx_flame",
+    "particle": "wolfwalkers:block/fx_linen"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        0,
+        7
+      ],
+      "to": [
+        9,
+        10,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_linen"
+        },
+        "south": {
+          "texture": "#fx_linen"
+        },
+        "east": {
+          "texture": "#fx_linen"
+        },
+        "west": {
+          "texture": "#fx_linen"
+        },
+        "up": {
+          "texture": "#fx_linen"
+        },
+        "down": {
+          "texture": "#fx_linen"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        0,
+        6
+      ],
+      "to": [
+        10,
+        1,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_iron"
+        },
+        "south": {
+          "texture": "#fx_iron"
+        },
+        "east": {
+          "texture": "#fx_iron"
+        },
+        "west": {
+          "texture": "#fx_iron"
+        },
+        "up": {
+          "texture": "#fx_iron"
+        },
+        "down": {
+          "texture": "#fx_iron"
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        10,
+        7.5
+      ],
+      "to": [
+        8.5,
+        12,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fx_flame"
+        },
+        "south": {
+          "texture": "#fx_flame"
+        },
+        "east": {
+          "texture": "#fx_flame"
+        },
+        "west": {
+          "texture": "#fx_flame"
+        },
+        "up": {
+          "texture": "#fx_flame"
+        },
+        "down": {
+          "texture": "#fx_flame"
+        }
+      }
+    }
+  ]
+}
