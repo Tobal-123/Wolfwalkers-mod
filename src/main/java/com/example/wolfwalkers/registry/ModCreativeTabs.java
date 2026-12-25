@@ -47,6 +47,7 @@ public class ModCreativeTabs {
                         out.accept(ModItems.MUSIC_DISC_STONES_BENEATH_THE_BROOK.get());
                         out.accept(ModItems.MUSIC_DISC_TALES_BY_THE_HEARTH.get());
                         out.accept(ModItems.MUSIC_DISC_BREATH_OF_THE_ANCIENT_GROVE.get());
+                        com.example.wolfwalkers.christmas.ChristmasContent.TAB.forEach(item -> out.accept(item.get()));
                     })
                     .build());
 

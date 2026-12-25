@@ -24,7 +24,7 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> CHESS_MOVE = register("chess.move");
     public static final RegistryObject<SoundEvent> CHESS_CAPTURE = register("chess.capture");
 
-    private static RegistryObject<SoundEvent> register(String name) {
+    public static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name,
                 () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(WolfwalkersMod.MODID, name)));
     }

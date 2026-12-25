@@ -64,6 +64,7 @@ public class PackEvents {
             wolf.goalSelector.addGoal(6, new OrderedFollowGoal(wolf));
             wolf.goalSelector.addGoal(6, new HomeWanderGoal(wolf));
             wolf.goalSelector.addGoal(6, new UseBedGoal(wolf));
+            wolf.goalSelector.addGoal(6, new HearthRestGoal(wolf));
             wolf.goalSelector.addGoal(6, new PackRestGoal(wolf, true));
             wolf.goalSelector.addGoal(7, new PackRestGoal(wolf, false));
             wolf.goalSelector.addGoal(7, new PackWanderGoal(wolf));
