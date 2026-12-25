@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wolfwalkers:block/nativity_mary"
+    },
+    "facing=east": {
+      "model": "wolfwalkers:block/nativity_mary",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wolfwalkers:block/nativity_mary",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wolfwalkers:block/nativity_mary",
+      "y": 270
+    }
+  }
+}

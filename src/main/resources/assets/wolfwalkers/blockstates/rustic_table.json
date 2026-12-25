@@ -1,19 +1,103 @@
 {
-  "variants": {
-    "facing=north": {
-      "model": "wolfwalkers:block/rustic_table"
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "wolfwalkers:block/rustic_table"
+      }
     },
-    "facing=east": {
-      "model": "wolfwalkers:block/rustic_table",
-      "y": 90
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "wolfwalkers:block/rustic_table",
+        "y": 90
+      }
     },
-    "facing=south": {
-      "model": "wolfwalkers:block/rustic_table",
-      "y": 180
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "wolfwalkers:block/rustic_table",
+        "y": 180
+      }
     },
-    "facing=west": {
-      "model": "wolfwalkers:block/rustic_table",
-      "y": 270
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "wolfwalkers:block/rustic_table",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "dish": "1"
+      },
+      "apply": {
+        "model": "wolfwalkers:block/dish_1"
+      }
+    },
+    {
+      "when": {
+        "dish": "2"
+      },
+      "apply": {
+        "model": "wolfwalkers:block/dish_2"
+      }
+    },
+    {
+      "when": {
+        "dish": "3"
+      },
+      "apply": {
+        "model": "wolfwalkers:block/dish_3"
+      }
+    },
+    {
+      "when": {
+        "dish": "4"
+      },
+      "apply": {
+        "model": "wolfwalkers:block/dish_4"
+      }
+    },
+    {
+      "when": {
+        "dish": "5"
+      },
+      "apply": {
+        "model": "wolfwalkers:block/dish_5"
+      }
+    },
+    {
+      "when": {
+        "dish": "6"
+      },
+      "apply": {
+        "model": "wolfwalkers:block/dish_6"
+      }
+    },
+    {
+      "when": {
+        "dish": "7"
+      },
+      "apply": {
+        "model": "wolfwalkers:block/dish_7"
+      }
+    },
+    {
+      "when": {
+        "dish": "8"
+      },
+      "apply": {
+        "model": "wolfwalkers:block/dish_8"
+      }
     }
-  }
+  ]
 }
