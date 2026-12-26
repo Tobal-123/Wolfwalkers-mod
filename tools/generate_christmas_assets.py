@@ -115,17 +115,15 @@ solid = {
 }
 for n, parts in solid.items():
     model(n, parts)
-for n in wall:
-    dump(A / f"models/block/{n}.json", {"render_type": "minecraft:cutout", "ambientocclusion": False,
-         "textures": {"t": f"wolfwalkers:block/{n}", "particle": f"wolfwalkers:block/{n}"},
-         "elements": [{"from": [0, 0, 15.2], "to": [16, 16, 15.2],
-                       "faces": {"north": {"texture": "#t"}, "south": {"texture": "#t"}}}]})
-    dump(A / f"models/item/{n}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"wolfwalkers:block/{n}"}})
+exec((pathlib.Path(__file__).parent / "christmas_models.py").read_text(encoding="utf-8"))
 rot = {"north": 0, "east": 90, "south": 180, "west": 270}
 for n in list(wall) + list(solid):
     dump(A / f"blockstates/{n}.json", {"variants": {f"facing={f}": {"model": f"wolfwalkers:block/{n}", **({"y": y} if y else {})} for f, y in rot.items()}})
 for n in solid:
     dump(A / f"models/item/{n}.json", {"parent": f"wolfwalkers:block/{n}"})
+table = [{"when": {"facing": f}, "apply": {"model": "wolfwalkers:block/rustic_table", **({"y": y} if y else {})}} for f, y in rot.items()]
+table += [{"when": {"dish": str(i)}, "apply": {"model": f"wolfwalkers:block/dish_{i}"}} for i in range(1, 9)]
+dump(A / "blockstates/rustic_table.json", {"multipart": table})
 dump(A / "models/block/thatch.json", {"parent": "minecraft:block/cube_column", "textures": {"end": "wolfwalkers:block/thatch_top", "side": "wolfwalkers:block/thatch_side"}})
 dump(A / "models/item/thatch.json", {"parent": "wolfwalkers:block/thatch"})
 m = "wolfwalkers:block/thatch"
@@ -148,6 +146,11 @@ def shaped(name, pattern, key, count=1):
     dump(D / f"recipes/{name}.json", {"type": "minecraft:crafting_shaped", "pattern": pattern, "key": {k: ing(v) for k, v in key.items()}, "result": {"item": "wolfwalkers:" + name, "count": count}})
 
 ww = "wolfwalkers:"
+shaped("rustic_chair", ["S ", "SS", "TT"], {"S": "spruce_slab", "T": "stick"}, 2)
+for figure, extra in [("mary", "blue_wool"), ("joseph", "brown_wool"), ("child", "wheat"), ("ox", "leather"),
+                      ("donkey", "gray_wool"), ("sheep", "white_wool")]:
+    shapeless("nativity_" + figure, ["spruce_planks", "stick", extra])
+shaped("nativity_star", [" S ", "SSS", " S "], {"S": "stick"})
 shapeless("holly_bough", ["oak_leaves", "sweet_berries"], 3)
 shapeless("ivy_garland", ["vine", "vine"], 3)
 shapeless("laurel_bough", ["birch_leaves", "stick"], 3)
@@ -180,7 +183,11 @@ names = {  # id: (en, es)
     "oat_bread": ("Oat Bread", "Pan de avena"), "barley_bread": ("Barley Bread", "Pan de cebada"),
     "roast_goose": ("Roast Goose", "Ganso asado"), "meat_pie": ("Meat Pie", "Pastel de carne"),
     "walnut": ("Walnut", "Nuez"), "hazelnut": ("Hazelnut", "Avellana"), "dried_fruit": ("Dried Fruit", "Frutas secas"),
-    "cabbage": ("Cabbage", "Col"), "turnip": ("Turnip", "Nabo")}
+    "cabbage": ("Cabbage", "Col"), "turnip": ("Turnip", "Nabo"), "rustic_chair": ("Rustic Chair", "Silla rústica"),
+    "nativity_mary": ("Nativity: Mary", "Pesebre: María"), "nativity_joseph": ("Nativity: Joseph", "Pesebre: José"),
+    "nativity_child": ("Nativity: Child in the Manger", "Pesebre: Niño en el pesebre"), "nativity_ox": ("Nativity: Ox", "Pesebre: buey"),
+    "nativity_donkey": ("Nativity: Donkey", "Pesebre: burro"), "nativity_sheep": ("Nativity: Sheep", "Pesebre: oveja"),
+    "nativity_star": ("Nativity Star", "Estrella del pesebre")}
 text = {
     "christmas.wolfwalkers.gift": ("A gift for a gift. Happy Christmas!", "Un regalo por otro. ¡Feliz Navidad!"),
     "christmas.wolfwalkers.tale.0": ("Leave the latch up tonight. No one should be turned from the door at Christmas.", "Deja la aldaba sin echar esta noche. En Navidad no se le cierra la puerta a nadie."),
@@ -307,3 +314,5 @@ p.set(3, 2, 2, "wolfwalkers:christmas_candle[facing=north]")
 (D / "structures/cottage").mkdir(parents=True, exist_ok=True)
 p.save(str(D / "structures/cottage/irish_cottage.nbt"))
 print("Listo")
+
+exec((pathlib.Path(__file__).parent / "arreglar_figuras.py").read_text(encoding="utf-8"), {"__file__": __file__})

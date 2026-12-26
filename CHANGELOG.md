@@ -6,6 +6,11 @@ armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola v
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
 `mod_version` en `gradle.properties` está en **1.17.0**.
 
+## Arreglos: figuras del pesebre y luz en la aldea subterránea
+
+- María y José: cara y túnica nuevas; UV corregidas en los modelos de más de un bloque (se veían con texturas ajenas).
+- Taberna, mercado, escuela, termas, corral y telar: más faroles y detalles (chunks nuevos; `tools/mejorar_aldeas.py`).
+
 ## 1.17.0 — Aldeas subterráneas más vivas
 
 - Recámaras nuevas: taberna, mercado, escuela, termas, corral y telar, unidas por galerías.
