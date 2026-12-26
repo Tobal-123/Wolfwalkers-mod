@@ -4,7 +4,33 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.17.0**.
+`mod_version` en `gradle.properties` está en **1.18.0**.
+
+## 1.18.0 — Gansos, plazas nuevas y torre de escalera
+
+> No compilado contra Forge ni probado en juego.
+
+**Nuevo**
+- Ganso (`wolfwalkers:goose`): modelo, textura y animaciones propias (picoteo, amenaza con el cuello estirado, aleteo). Aparece en llanuras, prados, pantanos y ríos; nada; huye de los lobos; se cría con semillas.
+- Ganso relleno en dos pasos (antes «ganso asado»; el identificador `roast_goose` no cambia): ganso crudo + manzana en la mesa de trabajo da el ganso relleno crudo, que se asa en horno, ahumador o fogata. Sustituye a la receta con pollo. Etiquetas `forge:raw_meats` y `forge:cooked_meats`.
+- Brillo nocturno en los ojos de los lobos vanilla y de los lobos del mod con ojos naturales.
+
+**Cambiado**
+- Plazas subterráneas: plaza de adobe (pórtico, puestos, jardineras), gruta (puente, roquedos, azaleas) y santuario en ruinas (columnas, arco, estatua de lobo).
+- Pozo entre niveles: octogonal y abovedado, con rellanos y balcón. Torre a la superficie: entramado de madera, barandilla y tejado.
+- Texturas navideñas a 32×32.
+
+**Corregido**
+- Vecinos y gatos aparecen sobre suelo firme, fuera de donde se levanta la torre; los que estén allí se apartan antes.
+- Cama de la habitación superior de la taberna aldeana (la alfombra sustituía el pie).
+
+**Eliminado**
+- La col propia. Los mundos antiguos ignoran el objeto retirado.
+
+**Aldeas ya generadas:** conservan su plaza, su torre y su taberna; los cambios de estructuras se ven en chunks nuevos.
+La torre nueva también se levanta en aldeas antiguas que aún no tuvieran escalera.
+
+Orden al regenerar: los generadores anteriores, después `tools/texturas_navidad.py`, `tools/goose_texture.py` y, al final, `tools/mejorar_plazas.py`.
 
 ## Arreglos: figuras del pesebre y luz en la aldea subterránea
 

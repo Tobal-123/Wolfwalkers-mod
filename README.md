@@ -2,7 +2,7 @@
 
 A fan-made mod for **Minecraft 1.20.1** (Forge 47.4.0), inspired by the Irish folklore of wolfwalkers. It uses no assets from the film.
 
-**Author:** Tobal Studio · **Version:** 1.17.0 · **License:** MIT · [Full changelog (Spanish)](CHANGELOG.md)
+**Author:** Tobal Studio · **Version:** 1.18.0 · **License:** MIT · [Full changelog (Spanish)](CHANGELOG.md)
 
 ## Features
 
@@ -34,7 +34,11 @@ The quest log key is **ñ** by default and can be changed in Controls. In multip
 
 ## Version history
 
-### Unreleased
+### 1.18.0: Geese, new plazas and a stair tower
+- Geese with their own model and animations; craft their meat with an apple, then cook it into stuffed goose.
+- Three distinct underground plazas, a rebuilt inner stairwell and a timber tower up to the surface.
+- Night eyeshine for wolves, 32×32 Christmas textures, safer spawn points and a fixed tavern bed.
+- The mod's own cabbage was removed.
 - Rebuilt the Mary and Joseph nativity figures to fix their distorted faces.
 
 ### 1.17.0: Livelier underground villages
