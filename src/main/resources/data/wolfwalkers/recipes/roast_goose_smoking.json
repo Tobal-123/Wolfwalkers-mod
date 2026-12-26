@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "wolfwalkers:raw_roast_goose"
+  },
+  "result": "wolfwalkers:roast_goose",
+  "experience": 0.35,
+  "cookingtime": 100
+}
