@@ -32,6 +32,7 @@ public class ModCreativeTabs {
                         out.accept(ModItems.STRAW_BED.get());
                         out.accept(ModItems.PACK_STAFF.get());
                         out.accept(ModItems.WILD_WOLF_SPAWN_EGG.get());
+                        out.accept(ModItems.GOOSE_SPAWN_EGG.get());
                         out.accept(ModItems.WOLFWALKER_SPAWN_EGG.get());
                         out.accept(ModItems.SPIRIT_WOLF_SPAWN_EGG.get());
                         out.accept(ModItems.WOLF_HUNTER_SPAWN_EGG.get());

@@ -27,6 +27,7 @@ public class ModBusEvents {
         event.put(ModEntities.SPIRIT_WOLF.get(), Wolf.createAttributes().build());
         event.put(ModEntities.WILD_WOLF.get(), Wolf.createAttributes().build());
         event.put(ModEntities.WOLFWALKER.get(), WolfwalkerNpc.createAttributes().build());
+        event.put(ModEntities.GOOSE.get(), com.example.wolfwalkers.entity.Goose.createAttributes().build());
         event.put(ModEntities.WOLF_HUNTER.get(), WolfHunter.createAttributes().build());
         event.put(ModEntities.TRAVELING_VILLAGER.get(), net.minecraft.world.entity.npc.Villager.createAttributes().build());
         event.put(ModEntities.WOLFWALKER_TRADER.get(), WolfwalkerNpc.createAttributes().build());
@@ -40,6 +41,9 @@ public class ModBusEvents {
         event.register(ModEntities.WILD_WOLF.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.GOOSE.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
         // vanilla wolves also spawn on coarse dirt, podzol and snow (needed for the 1.20.5 variant biomes)
         // null placement and heightmap: Forge only accepts values there together with REPLACE
         event.register(net.minecraft.world.entity.EntityType.WOLF, null, null,

@@ -47,6 +47,12 @@ public class ModEntities {
                     .clientTrackingRange(10)
                     .build(new ResourceLocation(WolfwalkersMod.MODID, "wolfwalker_trader").toString()));
 
+    public static final RegistryObject<EntityType<com.example.wolfwalkers.entity.Goose>> GOOSE = ENTITIES.register("goose",
+            () -> EntityType.Builder.of(com.example.wolfwalkers.entity.Goose::new, MobCategory.CREATURE)
+                    .sized(0.7F, 1.0F)
+                    .clientTrackingRange(10)
+                    .build(new ResourceLocation(WolfwalkersMod.MODID, "goose").toString()));
+
     /** The wolf hunters: villagers who patrol the woods looking for wolves (see {@link WolfHunter}). */
     public static final RegistryObject<EntityType<WolfHunter>> WOLF_HUNTER = ENTITIES.register("wolf_hunter",
             () -> EntityType.Builder.of(WolfHunter::new, MobCategory.MONSTER)

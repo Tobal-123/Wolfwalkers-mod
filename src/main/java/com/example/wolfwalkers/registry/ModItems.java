@@ -35,6 +35,9 @@ public class ModItems {
     public static final RegistryObject<Item> SPIRIT_WOLF_SPAWN_EGG = ITEMS.register("spirit_wolf_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.SPIRIT_WOLF, 0xBFE3FF, 0x3A6EA5, new Item.Properties()));
 
+    public static final RegistryObject<Item> GOOSE_SPAWN_EGG = ITEMS.register("goose_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.GOOSE, 0xEDEAE0, 0xE8892B, new Item.Properties()));
+
     public static final RegistryObject<Item> PEACE_SOUP = ITEMS.register("peace_soup",
             () -> new PeaceSoupItem(new Item.Properties().stacksTo(1).food(new FoodProperties.Builder()
                     .nutrition(6).saturationMod(0.6F).alwaysEat().build())));
