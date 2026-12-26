@@ -205,7 +205,7 @@ def village_tavern():
         t.set(20, 3, z, "glass_pane")
     for z in (1, 4):
         t.set(16, 1, z, "barrel[facing=up,open=false]"); t.set(16, 2, z, "lantern[hanging=false]")
-    for x in (16, 17, 18):
+    for x in (16, 17):                        # la alfombra no llega a la columna de la cama
         for z in (7, 8):
             t.set(x, 1, z, "red_carpet")
     t.set(16, 1, 9, "bookshelf"); t.set(17, 1, 9, "bookshelf"); t.set(17, 2, 9, "potted_poppy")

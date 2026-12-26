@@ -83,7 +83,6 @@ foods = {
     "meat_pie": icon(lambda d: (d.pieslice([1, 3, 14, 15], 180, 360, fill=(204, 160, 90), outline=WOOD2), d.rectangle([1, 9, 14, 12], fill=WOOD))),
     "walnut": nut((150, 110, 70)), "hazelnut": nut((172, 104, 52)),
     "dried_fruit": icon(lambda d: [d.ellipse([x, y, x + 5, y + 4], fill=c) for x, y, c in [(2, 8, RED), (8, 9, (130, 70, 30)), (5, 4, (176, 120, 40))]]),
-    "cabbage": icon(lambda d: (d.ellipse([2, 3, 13, 13], fill=(120, 164, 90), outline=DARK), d.arc([4, 5, 11, 12], 90, 300, fill=(184, 210, 140)))),
     "turnip": icon(lambda d: (d.ellipse([4, 6, 11, 13], fill=LINEN, outline=(130, 70, 110)), d.line([8, 6, 6, 1], fill=MOSS, width=2), d.line([8, 6, 11, 2], fill=MOSS, width=2))),
 }
 for n, img in foods.items():
@@ -167,7 +166,7 @@ shaped("celtic_stone", ["M", "M", "M"], {"M": "mossy_cobblestone"})
 shaped("thatch", ["WW", "WW"], {"W": "wheat"}, 2)
 shapeless("oat_bread", ["wheat", "wheat", "wheat_seeds"])
 shapeless("barley_bread", ["wheat", "wheat", "beetroot_seeds"])
-shapeless("roast_goose", ["cooked_chicken", "cooked_chicken", "apple"])
+shapeless("raw_roast_goose", [ww + "raw_goose", "apple"])
 shapeless("meat_pie", ["wheat", "wheat", "cooked_beef", "egg"])
 shapeless("dried_fruit", ["apple", "sweet_berries", "sweet_berries"], 3)
 
@@ -181,9 +180,9 @@ names = {  # id: (en, es)
     "rustic_bench": ("Rustic Bench", "Banco rústico"), "yule_log": ("Hearth Log", "Leño de Navidad"),
     "celtic_stone": ("Ancient Carved Stone", "Antigua piedra celta"), "thatch": ("Thatch", "Paja de techar"),
     "oat_bread": ("Oat Bread", "Pan de avena"), "barley_bread": ("Barley Bread", "Pan de cebada"),
-    "roast_goose": ("Roast Goose", "Ganso asado"), "meat_pie": ("Meat Pie", "Pastel de carne"),
+    "roast_goose": ("Stuffed Goose", "Ganso relleno"), "meat_pie": ("Meat Pie", "Pastel de carne"),
     "walnut": ("Walnut", "Nuez"), "hazelnut": ("Hazelnut", "Avellana"), "dried_fruit": ("Dried Fruit", "Frutas secas"),
-    "cabbage": ("Cabbage", "Col"), "turnip": ("Turnip", "Nabo"), "rustic_chair": ("Rustic Chair", "Silla rústica"),
+    "turnip": ("Turnip", "Nabo"), "rustic_chair": ("Rustic Chair", "Silla rústica"),
     "nativity_mary": ("Nativity: Mary", "Pesebre: María"), "nativity_joseph": ("Nativity: Joseph", "Pesebre: José"),
     "nativity_child": ("Nativity: Child in the Manger", "Pesebre: Niño en el pesebre"), "nativity_ox": ("Nativity: Ox", "Pesebre: buey"),
     "nativity_donkey": ("Nativity: Donkey", "Pesebre: burro"), "nativity_sheep": ("Nativity: Sheep", "Pesebre: oveja"),
