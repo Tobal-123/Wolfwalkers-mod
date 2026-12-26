@@ -29,6 +29,12 @@ public final class ClientWolfVariants {
         return VARIANTS.getOrDefault(wolf.getId(), VanillaVariant.PALE) == VanillaVariant.PALE;
     }
 
+    /** El pelaje equivalente de un lobo vanilla (para saber dónde y de qué color son sus ojos). */
+    public static com.example.wolfwalkers.entity.WolfCoat coat(Wolf wolf) {
+        VanillaVariant v = VARIANTS.getOrDefault(wolf.getId(), VanillaVariant.PALE);
+        return com.example.wolfwalkers.entity.WolfCoat.valueOf("VANILLA_" + v.name());
+    }
+
     /** The variant texture, or null for PALE (it is the original 1.20.1 wolf, so vanilla draws it). */
     @Nullable
     public static ResourceLocation texture(Wolf wolf) {

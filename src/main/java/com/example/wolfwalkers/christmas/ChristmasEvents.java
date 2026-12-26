@@ -199,7 +199,7 @@ public final class ChristmasEvents {
         if (!player.getAbilities().instabuild) held.shrink(1);
         List<Item> gifts = List.of(ChristmasContent.OAT_BREAD.get(), ChristmasContent.HAZELNUT.get(),
                 ChristmasContent.WALNUT.get(), ChristmasContent.DRIED_FRUIT.get(), ChristmasContent.TURNIP.get(),
-                ChristmasContent.CABBAGE.get(), ChristmasContent.STRAW_CROSS.get().asItem(),
+                ChristmasContent.STRAW_CROSS.get().asItem(),
                 ChristmasContent.WOODEN_WREN.get().asItem());
         ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(gifts.get(level.random.nextInt(gifts.size()))));
         level.sendParticles(ParticleTypes.HEART, villager.getX(), villager.getEyeY() + 0.4D, villager.getZ(), 5, 0.3D, 0.2D, 0.3D, 0);
@@ -226,8 +226,7 @@ public final class ChristmasEvents {
         else if (state.is(Blocks.DARK_OAK_LEAVES)) drop = ChristmasContent.WALNUT.get();
         else if (state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state)) {
             chance = 0.15F;
-            if (state.is(Blocks.WHEAT)) drop = ChristmasContent.CABBAGE.get();
-            else if (state.is(Blocks.BEETROOTS)) drop = ChristmasContent.TURNIP.get();
+            if (state.is(Blocks.BEETROOTS)) drop = ChristmasContent.TURNIP.get();
         }
         if (drop != null && level.random.nextFloat() < chance) {
             net.minecraft.world.level.block.Block.popResource((Level) level, event.getPos(), new ItemStack(drop));

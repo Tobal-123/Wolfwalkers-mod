@@ -29,6 +29,7 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.WILD_WOLF.get(), WildWolfRenderer::new);
         event.registerEntityRenderer(ModEntities.WOLFWALKER.get(), WolfwalkerRenderer::new);
         event.registerEntityRenderer(ModEntities.WOLF_HUNTER.get(), HunterRenderer::new);
+        event.registerEntityRenderer(ModEntities.GOOSE.get(), GooseRenderer::new);
         event.registerEntityRenderer(com.example.wolfwalkers.christmas.ChristmasContent.SEAT.get(),
                 net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAVELING_VILLAGER.get(), TravelingVillagerRenderer::new);
@@ -38,6 +39,11 @@ public class ClientModEvents {
         event.registerEntityRenderer(EntityType.WOLF, EasterWolfRenderer::new);
         event.registerEntityRenderer(EntityType.CAT, EasterCatRenderer::new);
         event.registerEntityRenderer(EntityType.VILLAGER, SeatedVillagerRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(GooseModel.LAYER, GooseModel::createLayer);
     }
 
     @SubscribeEvent

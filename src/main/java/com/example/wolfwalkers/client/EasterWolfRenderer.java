@@ -12,6 +12,7 @@ public class EasterWolfRenderer extends WolfRenderer {
         super(context);
         this.model = new SleepingWolfModel(context.bakeLayer(ModelLayers.WOLF));
         this.addLayer(new SleepEyesLayer(this));    // closed eyes while a vanilla wolf sleeps
+        this.addLayer(new WolfEyesLayer(this));     // night eyeshine, like the mod's wolves
     }
 
     @Override

@@ -66,11 +66,12 @@ public final class ChristmasContent {
     public static final RegistryObject<Item> OAT_BREAD = food("oat_bread", 5, 0.6F, false);
     public static final RegistryObject<Item> BARLEY_BREAD = food("barley_bread", 5, 0.6F, false);
     public static final RegistryObject<Item> ROAST_GOOSE = food("roast_goose", 10, 0.8F, true);
+    public static final RegistryObject<Item> RAW_GOOSE = food("raw_goose", 3, 0.3F, true);
+    public static final RegistryObject<Item> RAW_ROAST_GOOSE = food("raw_roast_goose", 4, 0.3F, true);
     public static final RegistryObject<Item> MEAT_PIE = food("meat_pie", 8, 0.8F, true);
     public static final RegistryObject<Item> WALNUT = food("walnut", 2, 0.4F, false);
     public static final RegistryObject<Item> HAZELNUT = food("hazelnut", 2, 0.4F, false);
     public static final RegistryObject<Item> DRIED_FRUIT = food("dried_fruit", 3, 0.5F, false);
-    public static final RegistryObject<Item> CABBAGE = food("cabbage", 3, 0.3F, false);
     public static final RegistryObject<Item> TURNIP = food("turnip", 3, 0.3F, false);
 
     public static final RegistryObject<SoundEvent> CAROL_HARP = ModSounds.register("christmas.carol_harp");
