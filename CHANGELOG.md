@@ -4,7 +4,22 @@ Autor: **Tobal Studio**. Formato: una sección por versión; dentro, lo nuevo, l
 Todo lo desarrollado desde la 1.6.0 (manadas, Madre Loba → Tótem de la Sabiduría, cuidados y aldeas subterráneas,
 armaduras, guardia, aldeas vivas y opiniones de los aldeanos) forma **una sola versión: la 1.7.0**. Los números
 1.8.0, 1.9.x y 2.0.0 que aparecían antes eran etapas internas de esta misma entrega y ya no son versiones.
-`mod_version` en `gradle.properties` está en **1.18.0**.
+`mod_version` en `gradle.properties` está en **1.19.0**.
+
+## 1.19.0 — Aldeas subterráneas que crecen
+
+> No compilado contra Forge ni probado en juego (verificado solo con una simulación del ensamblado jigsaw).
+
+**Nuevo**
+- Túneles que hacen de caminos: recto, codo a izquierda y derecha, zigzag, bifurcación y cruce, con versión en ruinas.
+
+**Corregido**
+- Las plazas de adobe y de ruinas generaban solo la plaza: sus jigsaw estaban un bloque dentro de la pieza.
+
+**Cambiado**
+- Profundidad jigsaw de `cave_village` y `cave_ruin`: 6 → 7.
+
+Los cambios se ven en chunks nuevos. Al regenerar estructuras, ejecutar al final `python tools/aldeas_tuneles.py`.
 
 ## 1.18.0 — Gansos, plazas nuevas y torre de escalera
 
