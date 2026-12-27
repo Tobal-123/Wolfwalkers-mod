@@ -198,6 +198,60 @@
         "processors": "minecraft:empty",
         "projection": "rigid"
       }
+    },
+    {
+      "weight": 5,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_tunnel_straight",
+        "processors": "wolfwalkers:ruin_light",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_tunnel_bend_left",
+        "processors": "wolfwalkers:ruin_light",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_tunnel_bend_right",
+        "processors": "wolfwalkers:ruin_light",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_tunnel_zigzag",
+        "processors": "wolfwalkers:ruin_light",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 5,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_tunnel_fork",
+        "processors": "wolfwalkers:ruin_light",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 4,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wolfwalkers:cave_village/ruin_tunnel_cross",
+        "processors": "wolfwalkers:ruin_light",
+        "projection": "rigid"
+      }
     }
   ]
 }
