@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#wolfwalkers:has_geese",
+  "spawners": {
+    "type": "wolfwalkers:goose",
+    "weight": 8,
+    "minCount": 2,
+    "maxCount": 4
+  }
+}
